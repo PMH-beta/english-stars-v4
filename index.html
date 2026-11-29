@@ -203,7 +203,7 @@
 <!-- ═══ MAIN MENU ═══ -->
 <div id="menu-screen" class="p-screen p-ton-mint" style="display:none">
   <div class="p-kopf">
-    <!-- Spielerbanner: Avatar, Name, Kronen und Taler, rechts der Weg zum Fortschritt -->
+    <!-- Spielerbanner: Avatar, Name, Kronen und Taler, rechts Wochenziel und Einstellungen -->
     <div class="p-banner" onclick="showProfile()" style="cursor:pointer">
       <div class="p-banner-links">
         <div style="position:relative;flex:none">
@@ -221,11 +221,11 @@
       <div class="p-banner-rechts">
         <!-- Schnellmodus an (2.11) -->
         <span class="p-chip p-chip--icon p-chip--gold p-schnell-chip"><canvas data-icon="flame" data-ui="swap" data-seq="flame,flameR,flame,flameL" data-d="0" width="14" height="14" style="width:14px;height:14px;image-rendering:pixelated;flex:none"></canvas>Schnellmodus</span>
-        <button class="p-fortschritt" onclick="event.stopPropagation();showStats()"><canvas data-icon="trophy" width="14" height="14" style="width:14px;height:14px;image-rendering:pixelated;flex:none"></canvas>Fortschritt</button>
+        <!-- Wochenziel (29.11.2026): Kalender mit Feuer, gefüllt von renderWochenBanner() -->
+        <span id="menu-woche-knopf" class="p-woche-platz"></span>
+        <button class="p-einst-knopf" aria-label="Einstellungen" title="Einstellungen" onclick="event.stopPropagation();showEinstellungen()"><canvas data-icon="gear" width="14" height="14" style="width:28px;height:28px;image-rendering:pixelated;flex:none"></canvas></button>
       </div>
     </div>
-    <!-- LU-14: Wochenziel als feste Leiste; Tipp öffnet die Wochenkarte -->
-    <div id="menu-woche-hinweis"></div>
 
     <!-- Drei Tabs. Jeder traegt seinen eigenen Grundton; der aktive faerbt den
          ganzen Screen (ui.js, _renderModeToggle). Die farbige Flaeche des aktiven
@@ -285,6 +285,10 @@
       <div class="pf-kopf-text">
         <div id="prof-name" class="pf-name"></div>
         <div id="prof-since" class="pf-seit"></div>
+        <div class="fs-werte">
+          <div class="fs-wert"><div id="prof-hs" class="fs-wert-zahl">0</div><div class="fs-wert-lbl">Highscore</div></div>
+          <div class="fs-wert"><div id="prof-pts" class="fs-wert-zahl">0</div><div class="fs-wert-lbl">Punkte</div></div>
+        </div>
       </div>
     </div>
   </div>
@@ -295,6 +299,23 @@
   <!-- FREUNDE — gefüllt durch renderFriendsSection() -->
   <div id="prof-friends-section" class="pf-freunde"></div>
 
+  <!-- FORTSCHRITT (29.11.2026: früher eigene Seite) — gefüllt durch showProfile() -->
+  <div id="prof-fortschritt"></div>
+  </div>
+</div>
+
+<!-- ═══ EINSTELLUNGEN ═══ -->
+<!-- 29.11.2026 (Wunsch des Nutzers): App-Tour, Installieren, Ton und Cloud-Konto
+     aus dem Profil hierher; erreichbar über das Zahnrad im Spielerbanner. -->
+<div id="settings-screen" class="p-screen p-ton-blau" style="display:none">
+  <div class="p-kopf">
+    <div class="p-titel">
+      <button class="p-back" aria-label="Zurück" onclick="showMenu()"><canvas data-icon="back" width="14" height="14" style="width:28px;height:28px;image-rendering:pixelated;flex:none"></canvas></button>
+      <div class="p-titel-text">Einstellungen</div>
+      <div class="p-back-platz"></div>
+    </div>
+  </div>
+  <div class="p-blatt">
   <!-- APP-TOUR (8.1, F-14): die Tour jederzeit erneut ansehen -->
   <div class="pf-tour">
     <div class="pf-tour-kachel"><canvas data-icon="map" width="14" height="14" style="width:28px;height:28px;image-rendering:pixelated;flex:none"></canvas></div>
@@ -322,7 +343,7 @@
     <a class="vm-lizenz pf-ton-lizenz" href="music/LIZENZEN.txt" target="_blank" rel="noopener">Musik: Rolemusic, Andrey Avkhimovich, Sirkoto51 (CC BY), HydroGene u. a. (CC0) – Lizenzen</a>
   </div>
 
-  <!-- CLOUD-KONTO — gefüllt durch showProfile() -->
+  <!-- CLOUD-KONTO — gefüllt durch showEinstellungen() -->
   <div id="prof-cloud-section" class="pf-cloud"></div>
   </div>
 </div>

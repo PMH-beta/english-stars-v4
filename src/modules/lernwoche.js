@@ -1,8 +1,8 @@
 // src/modules/lernwoche.js
 // LU-14 Wochenziel (24.11.2026, Entscheidungen des Nutzers):
 // - Gezählt werden richtige Antworten überall (Runde, Probetest, Schmiede, Kampf).
-// - Wochenziel = Summe einer Woche; das Kind wählt 60 / 100 / 150 (Standard 100).
-//   Eine Änderung gilt ab der nächsten Woche, sobald in dieser schon gezählt wurde.
+// - Wochenziel = Summe einer Woche, fest 100 (29.11.2026, Nutzer: keine Auswahl mehr;
+//   vorher 60 / 100 / 150). Gilt sofort, auch für Wochen, die mit 60 oder 150 laufen.
 // - 25.11.2026 (Nutzer): Eine Woche beginnt mit dem ersten richtigen Wort und dauert
 //   7 Tage. Danach beginnt die nächste erst wieder mit dem nächsten Wort. Alte Stände
 //   (Wochen ab Montag) passen ohne Umbau: ihr Schlüssel ist einfach ihr Starttag.
@@ -11,15 +11,12 @@
 // - Freunde sehen „diese Woche“ und „Wochenziel x-mal geschafft“ (jeder seine eigene Woche).
 //
 // Speicher: SD.lernTage → eigene Spalte profiles.lern_tage (jsonb).
-//   ziel:   Wahl des Kindes (60/100/150)
+//   ziel:   immer 100 (früher die Wahl des Kindes)
 //   tage:   { 'JJJJ-MM-TT': richtige }  — nur die letzten 14 Tage
 //   wochen: { 'JJJJ-MM-TT' (Starttag): { z: Ziel der Woche, ok: 1 wenn geschafft } }
 import { markDirty } from './sync.js';
-import { persist } from './storage.js';
-import { commitDirty } from './dialog.js';
 import { iconHTML } from './pixel-icons.js';
 
-export const WOCHEN_ZIELE = [60, 100, 150];
 export const ZIEL_STANDARD = 100;
 export const TAG_SCHWELLE = 20;
 export const WOCHE_TALER = 2;
@@ -35,7 +32,8 @@ const _ausKey = (k) => { const [j, m, t] = k.split('-').map(Number); return new 
 const _vorTagen = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - n);
 const _istTagKey = (k) => /^\d{4}-\d\d-\d\d$/.test(k);
 const _zahl = (v) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0; };
-const _zielOk = (z) => WOCHEN_ZIELE.includes(Number(z)) ? Number(z) : ZIEL_STANDARD;
+// Fest 100 (29.11.2026): alte Werte 60/150 aus Speicher, Cloud oder Freund zählen als 100.
+const _zielOk = () => ZIEL_STANDARD;
 
 // Rohwert (Cloud, Freund, lokaler Speicher) → sauberer Stand. Fremde Werte werden
 // dabei auf Zahlen und gültige Schlüssel gestutzt (Freund-Ansicht: kein HTML).
@@ -115,8 +113,6 @@ export function wochenStand(sd = window.SD, jetzt = new Date()) {
     fehlt: Math.max(0, ziel - summe),
     restTage: 7 - heuteIdx,                  // inkl. heute (So = 1)
     tage, geschafftGesamt,
-    zielNaechste: lt.ziel,                   // Wahl für kommende Wochen
-    zielGesperrt: !!w,                       // diese Woche läuft schon mit festem Ziel
   };
 }
 
@@ -139,6 +135,7 @@ export function zaehleRichtig(n = 1) {
   let startKey = _laufendeWoche(lt, jetzt);
   if (!startKey) { startKey = heute; lt.wochen[startKey] = { z: lt.ziel }; }   // neue Woche ab jetzt
   const w = lt.wochen[startKey];
+  w.z = ZIEL_STANDARD;   // laufende 60er/150er-Woche gilt seit 29.11.2026 auch mit 100
   let neu = false;
   if (!w.ok && wochenStand(sd, jetzt).summe >= w.z) {
     w.ok = 1;
@@ -157,37 +154,17 @@ export function frischGeschafftAbholen() {
   return f;
 }
 
-export function setzeWochenZiel(z) {
-  const sd = window.SD;
-  if (!sd || sd._freundAnsicht || !WOCHEN_ZIELE.includes(z)) return;
-  const lt = _lt(sd);
-  if (lt.ziel === z) return;
-  lt.ziel = z;
-  try { persist(sd); } catch (e) {}
-  if (window.currentUser) { markDirty('profile'); try { commitDirty(); } catch (e) {} }
-}
-
 // ── Anzeige ──
 const _fmt = (n) => String(n);
 const _richtige = (n) => n === 1 ? 'eine richtige Antwort' : n + ' richtige Antworten';
 
-// Feste Leiste im Menü unter dem Spielerbanner (25.11.2026, Nutzer): immer da,
-// Tipp öffnet die Wochenkarte. Ab dem 4. Tag der Woche (Wunsch: „mein Wochenziel
-// läuft ab“) steht dort die Erinnerung, solange das Ziel offen ist.
-export function wochenHinweisText(st = wochenStand()) {
-  if (!st.laeuft || st.ok || st.restTage > 4) return '';
-  if (st.restTage === 1) return `Heute ist der letzte Tag: noch ${_richtige(st.fehlt)} bis zu deinem Wochenziel!`;
-  return `Noch ${st.restTage} Tage: ${st.summe} von ${st.ziel} richtig. Mach gern weiter!`;
-}
-export function wochenLeisteHTML(st = wochenStand()) {
-  const erinnerung = wochenHinweisText(st);
-  const text = st.ok ? 'Wochenziel geschafft!'
-    : !st.laeuft ? 'Wochenziel: Deine Woche startet mit dem nächsten richtigen Wort.'
-    : erinnerung || `Wochenziel: ${_fmt(st.summe)} von ${_fmt(st.ziel)} richtig`;
-  return `<div class="lw-hinweis lw-leiste${erinnerung ? ' is-erinnerung' : ''}" role="button" tabindex="0" aria-label="Wochenziel öffnen"`
-    + ` onclick="zeigeWochenkarte()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();zeigeWochenkarte();}">`
-    + iconHTML(st.ok ? 'check' : 'calendar', 28)
-    + `<span class="lw-hinweis-text">${text}${st.laeuft ? wochenBalkenHTML(st) : ''}</span></div>`;
+// Kalender-Knopf im Spielerbanner (29.11.2026, Nutzer): ersetzt die feste Leiste
+// darunter. Das Feuer um den Knopf (wochenfeuer.js) zeigt, wie weit die Woche ist;
+// ein Tipp öffnet die Wochenkarte.
+export function wochenKnopfText(st = wochenStand()) {
+  if (st.ok) return 'Wochenziel geschafft';
+  if (!st.laeuft) return 'Wochenziel: startet mit dem nächsten richtigen Wort';
+  return `Wochenziel: ${_fmt(st.summe)} von ${_fmt(st.ziel)} richtig`;
 }
 
 // Sieben Tagesfelder ab dem Starttag der Woche (Wochenkarte, Fortschritt-Seite).
@@ -228,8 +205,6 @@ export function zeigeWochenkarte() {
     ? `Geschafft! Die ${WOCHE_TALER} Taler hast du schon bekommen.`
     : !st.laeuft ? 'Deine Woche startet mit dem nächsten richtigen Wort und dauert 7 Tage.'
     : `Noch ${_richtige(st.fehlt)} · ${st.restTage === 1 ? 'heute letzter Tag' : 'noch ' + st.restTage + ' Tage'}`;
-  const zielKnoepfe = WOCHEN_ZIELE.map((z) =>
-    `<button type="button" class="lw-ziel${z === st.zielNaechste ? ' is-an' : ''}" data-ziel="${z}">${z}</button>`).join('');
   overlay.innerHTML = `<div class="p-dlg-karte lw-karte" role="dialog" aria-label="Wochenziel">
       <div class="p-dlg-emblem p-ton-pfirsich">${iconHTML('calendar', 28)}</div>
       <div class="p-dlg-titel">Wochenziel</div>
@@ -239,29 +214,12 @@ export function zeigeWochenkarte() {
       ${wochenTageHTML(st)}
       <div class="lw-legende">${iconHTML('check', 14)}ab ${TAG_SCHWELLE} richtigen am Tag</div>
       <div class="lw-trenner"></div>
-      <div class="lw-zeile"><span>Mein Ziel pro Woche</span><div class="lw-ziele">${zielKnoepfe}</div></div>
-      <div class="lw-klein" id="lw-ziel-hinweis">${st.zielGesperrt && st.zielNaechste !== st.ziel ? 'Gilt ab nächster Woche.' : ''}</div>
       <div class="lw-zeile"><span>Wochenziel geschafft</span><b>${st.geschafftGesamt}×</b></div>
       <div class="lw-klein">Jede geschaffte Woche bringt ${WOCHE_TALER} Taler.</div>
       <div class="p-dlg-knoepfe"><button type="button" class="p-dlg-btn p-dlg-btn--ok" data-zu>OK</button></div>
     </div>`;
   overlay.addEventListener('click', (e) => {
-    if (e.target === overlay || e.target.closest('[data-zu]')) { overlay.remove(); return; }
-    const b = e.target.closest('[data-ziel]');
-    if (!b) return;
-    const z = Number(b.dataset.ziel);
-    setzeWochenZiel(z);
-    overlay.querySelectorAll('[data-ziel]').forEach((x) => x.classList.toggle('is-an', x === b));
-    const neu = wochenStand();
-    const h = overlay.querySelector('#lw-ziel-hinweis');
-    if (h) h.textContent = neu.zielGesperrt && z !== neu.ziel ? 'Gilt ab nächster Woche.' : '';
-    if (!neu.zielGesperrt) {   // Woche hat noch nicht begonnen → Ziel gilt sofort
-      const zahl = overlay.querySelector('.lw-zahl');
-      if (zahl) zahl.innerHTML = `<b>${neu.summe}</b> von ${neu.ziel} richtig`;
-      const bal = overlay.querySelector('.lw-balken');
-      if (bal) bal.outerHTML = wochenBalkenHTML(neu);
-    }
-    try { window.renderWochenBanner?.(); } catch (e2) {}
+    if (e.target === overlay || e.target.closest('[data-zu]')) overlay.remove();
   });
   (document.body || document.documentElement).appendChild(overlay);
   overlay.querySelector('[data-zu]')?.focus();

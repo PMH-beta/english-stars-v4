@@ -26,6 +26,10 @@ let _t = 0;
 let _timer = null;
 let _haupt = null;
 const _neu = new Map();   // Wurzel → { ui, bis }
+const _hoerer = new Set();   // eigene Bilderfolgen im selben Takt (wochenfeuer.js)
+
+/** fn läuft in jedem Takt mit (auch ohne data-ui-Elemente). */
+export function aufTakt(fn) { _hoerer.add(fn); }
 
 function _sofort(root) {
   if (!root) return;
@@ -56,6 +60,7 @@ function _ohneUebergang(vorher) {
 }
 
 function _tick() {
+  for (const fn of _hoerer) { try { fn(); } catch (e) {} }
   // 5.2 (24.11.2026): Ohne ein einziges data-ui-Element gibt es nichts zu bewegen —
   // dann nicht das ganze Dokument durchsuchen. Neu eingefügte fängt der Sofort-Start.
   if (!_neu.size && !document.querySelector('[data-ui]')) return;

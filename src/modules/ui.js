@@ -22,7 +22,8 @@ import { renderFriendsSection, refreshFriendBadge, friendProgress, subscribeFrie
 import { renderCampaign, renderCampaignDemo, updateTalerBadge, refreshClaimedTaler } from './campaign.js';
 import { tourStarten, tourLaeuft, tourZurueck, tourAbbrechen, TOUR_SCHRITTE } from './tour.js';
 import { itemTag, forgeTag, forgeGrauTag, PART_ANIM } from './world.js';
-import { wochenStand, wochenLeisteHTML, wochenTageHTML, wochenBalkenHTML, wochenLetzteHTML, lernTageFrom, frischGeschafftAbholen, WOCHE_TALER } from './lernwoche.js';
+import { wochenStand, wochenKnopfText, wochenTageHTML, wochenBalkenHTML, wochenLetzteHTML, lernTageFrom, frischGeschafftAbholen, WOCHE_TALER } from './lernwoche.js';
+import { wochenKnopfHTML, feuerStufe, feuerAnmalen } from './wochenfeuer.js';
 
 // ────────────────────────────────────────────────
 //  AUTH UI STATE
@@ -52,6 +53,7 @@ const P_TON = {
   // hier steht nur der Anfangswert, damit die Schale nicht kurz alt aussieht.
   'game-screen': 'mint',
   'profile-screen': 'blau',
+  'settings-screen': 'blau',
   'character-screen': 'rosa',
   'stats-screen': 'lila',
   'scan-screen': 'mint',
@@ -76,7 +78,7 @@ export function showScreen(id) {
     try { aufnahmeBeenden(); } catch(e) {}   // beendet auch Vosk und seine Timer (T1/H2)
     try { stopVisualizer(); } catch(e) {}
   }
-  ['loading-screen','name-screen','menu-screen','game-screen','end-screen','stats-screen','profile-screen','character-screen','scan-screen','review-screen','auth-screen','email-confirm-screen','password-reset-screen','password-reset-sent-screen','new-password-screen'].forEach(s => {
+  ['loading-screen','name-screen','menu-screen','game-screen','end-screen','stats-screen','profile-screen','settings-screen','character-screen','scan-screen','review-screen','auth-screen','email-confirm-screen','password-reset-screen','password-reset-sent-screen','new-password-screen'].forEach(s => {
     const el = document.getElementById(s); if (el) el.style.display = 'none';
   });
   const el = document.getElementById(id);
@@ -94,8 +96,8 @@ export function showScreen(id) {
   el.scrollTop = 0;
   if (id === 'game-screen') document.body.classList.add('in-game');
   else document.body.classList.remove('in-game');
-  // Schnell-Dark-Mode nur auf Menü/Deck-nahen Screens — Profil & Fortschritt bleiben hell.
-  const _noDark = id === 'profile-screen' || id === 'stats-screen';
+  // Schnell-Dark-Mode nur auf Menü/Deck-nahen Screens — Profil, Fortschritt und Einstellungen bleiben hell.
+  const _noDark = id === 'profile-screen' || id === 'stats-screen' || id === 'settings-screen';
   document.body.classList.toggle('schnell-active', !!window.isSchnellModus && !_noDark);
   const ft = document.getElementById('menu-footer');
   if (ft) ft.style.display = (id === 'menu-screen') ? 'flex' : 'none';
@@ -104,8 +106,9 @@ export function showScreen(id) {
   const versionBadge = document.getElementById('version-badge');
   if (versionBadge) versionBadge.style.display = el.querySelector('.p-version') ? 'none' : '';
   // Letzten "wiederherstellbaren" Screen merken — ein Relaunch landet so näher dran.
-  // Bewusst nur Menü/Profil/Fortschritt (kein mitten-im-Spiel/Scan/Review-Restore).
-  if (['menu-screen','profile-screen','stats-screen'].includes(id)) {
+  // Bewusst nur Menü/Profil/Einstellungen (kein mitten-im-Spiel/Scan/Review-Restore).
+  // Die Fortschritt-Seite zeigt seit 29.11.2026 nur noch Freunde — nicht merken.
+  if (['menu-screen','profile-screen','settings-screen'].includes(id)) {
     try { localStorage.setItem('es_last_screen', id); } catch(e) {}
   }
   _currentScreen = id; // aktuellen Screen merken (Android-Back-Layer)
@@ -427,6 +430,7 @@ export function renderMenuDemo(sd, mode, aufgeklappt = null) {
     document.getElementById('menu-avatar')?.classList.remove('is-leer');
     renderAvatarInto('menu-avatar', sd, { bust: true, scale: 2 });
     updateTalerBadge();
+    renderWochenBanner();   // Demo-Stand: Kalender ohne Feuer
     const bereiche = { free: 'mode-free', student: 'mode-student', campaign: 'mode-campaign' };
     for (const m in bereiche) {
       const el = document.getElementById(bereiche[m]);
@@ -1826,12 +1830,15 @@ export function showMenu() {
   else installHinweisEinmal();  // 9.2: einmal beim dritten Start im Browser (iPhone/iPad)
 }
 
-// LU-14 Wochenziel im Menü: Zahl im Spielerbanner und die Erinnerung darunter
-// (Wunsch: „mein Wochenziel läuft ab“ — ab Donnerstag, solange es offen ist).
+// LU-14 Wochenziel im Menü: seit 29.11.2026 ein Kalender-Knopf im Spielerbanner
+// (statt der Leiste darunter). Das Feuer um ihn wächst mit der Woche (wochenfeuer.js);
+// ein Tipp öffnet die Wochenkarte. Der Demo-Stand der Tour zeigt ihn ohne Feuer.
 export function renderWochenBanner() {
-  // 25.11.2026: feste Leiste unter dem Spielerbanner (lernwoche.js), Tipp öffnet die Wochenkarte.
-  const h = document.getElementById('menu-woche-hinweis');
-  if (h) h.innerHTML = window.SD && !window.SD._tourDemo ? wochenLeisteHTML(wochenStand()) : '';
+  const h = document.getElementById('menu-woche-knopf');
+  if (!h) return;
+  const st = window.SD && !window.SD._tourDemo ? wochenStand() : null;
+  h.innerHTML = wochenKnopfHTML(feuerStufe(st), st ? wochenKnopfText(st) : 'Wochenziel');
+  feuerAnmalen(h);
 }
 
 // ────────────────────────────────────────────────
@@ -1855,6 +1862,24 @@ export function showProfile() {
       ps.textContent = 'Dabei seit ' + d.toLocaleDateString('de-DE', {day:'2-digit',month:'2-digit',year:'numeric'});
     } else ps.textContent = '';
   }
+  // Highscore und Punkte (früher im Kopf der Fortschritt-Seite).
+  const hs = document.getElementById('prof-hs'); if (hs) hs.textContent = _fsZahl(SD.highscore || 0);
+  const pt = document.getElementById('prof-pts'); if (pt) pt.textContent = _fsZahl(SD.totalPoints || 0);
+  // Fortschritt (29.11.2026: früher eigene Seite) ganz unten im Profil.
+  const fh = document.getElementById('prof-fortschritt');
+  if (fh) {
+    fh.innerHTML = '<div class="fs-leer">Lade Fortschritt…</div>';
+    _fortschrittHTML().then((html) => {
+      // Nur einsetzen, wenn noch das eigene Profil offen ist (nicht inzwischen ein Freund).
+      if (_currentScreen === 'profile-screen' && !_statsFriendMode && fh.isConnected) fh.innerHTML = html;
+    }).catch(() => {});
+  }
+}
+
+// Einstellungen (29.11.2026): App-Tour, App installieren, Ton und Cloud-Konto —
+// vorher unten im Profil. Erreichbar über das Zahnrad im Spielerbanner.
+export function showEinstellungen() {
+  showScreen('settings-screen');
   // „App installieren" (F-61) nur im Browser — die installierte App braucht sie nicht.
   const inst = document.getElementById('pf-install');
   if (inst) inst.style.display = installMoeglich() ? '' : 'none';
@@ -2070,17 +2095,24 @@ export async function showStats() {
 
   const host = document.getElementById('profile-decks-summary');
   if (!host) return;
+  host.innerHTML = '<div class="fs-leer">Lade Fortschritt…</div>';
+  const html = await _fortschrittHTML();
+  if (_currentScreen === 'stats-screen') host.innerHTML = html;
+}
+
+// Die Abschnitte der Fortschritt-Ansicht über window.SD — im eigenen Profil
+// (ganz unten) und in der Freund-Ansicht (Fortschritt-Seite).
+async function _fortschrittHTML() {
+  const SD = window.SD;
   const allDecks = Object.values(SD.decks || {});
   const freeDecks = allDecks.filter(d => deckMode(d) === 'free');
-
-  host.innerHTML = '<div class="fs-leer">Lade Fortschritt…</div>';
 
   // Vorlagen-Namen (async) — für die „Aktive Vorlagen"-Karten der Vokabeln.
   const categories = await getPresetCategories();
   const catById = Object.fromEntries((categories || []).map(c => [c.id, c]));
 
   // Reihenfolge wie im Hauptmenü-Toggle: Kampagne · Vokabeln · Probetest · Unregelmäßige.
-  host.innerHTML = _fsAbschnitt('calendar', 'Wochenziel', _wocheBlock())
+  return _fsAbschnitt('calendar', 'Wochenziel', _wocheBlock())
     + _fsAbschnitt('map', 'Kampagne', _campaignBlock())
     + _fsAbschnitt('book', 'Vokabeln', _activePresetsBlock(freeDecks, catById) + _customWordsBlock(freeDecks))
     + _fsAbschnitt('test', 'Probetest', _probetestBlock())
@@ -2998,7 +3030,7 @@ export async function softRefresh() {
   if (_statsFriendMode) return 'skipped';   // Freund-Ansicht zeigt fremde Daten
   // Nur die Übersichts-Screens: in Spiel/Scan/Charakter würde ein Datentausch
   // unter der Hand einen laufenden Entwurf bzw. eine Runde zerreißen.
-  if (!['menu-screen', 'profile-screen', 'stats-screen'].includes(_currentScreen) || _overlayOffen()) return 'skipped';
+  if (!['menu-screen', 'profile-screen', 'settings-screen'].includes(_currentScreen) || _overlayOffen()) return 'skipped';
   _softRefreshInFlight = true;
   try {
     const r = await loadFromCloud();
@@ -3006,7 +3038,7 @@ export async function softRefresh() {
     // sonst stünde man nach einer Wischgeste im Namens- oder Anmeldescreen.
     if (r !== 'ok') return r;
     if (_currentScreen === 'profile-screen') showProfile();
-    else if (_currentScreen === 'stats-screen') showStats();
+    else if (_currentScreen === 'settings-screen') showEinstellungen();
     else showMenu();
     return 'ok';
   } catch (e) {
@@ -3032,7 +3064,7 @@ function showMenuSkeleton(mode = window.SD?.activeMode || 'free') {
   if (nm) nm.innerHTML = 'Lädt<span data-ui="dots" style="display:inline-block;width:1.2em;text-align:left">…</span>';
   const tl = document.getElementById('menu-taler');       if (tl) tl.textContent = '–';
   const bs = document.getElementById('menu-bosses');      if (bs) bs.textContent = '–';
-  const wh = document.getElementById('menu-woche-hinweis'); if (wh) wh.innerHTML = '';
+  const wh = document.getElementById('menu-woche-knopf');  if (wh) wh.innerHTML = wochenKnopfHTML(0, 'Wochenziel');
   const av = document.getElementById('menu-avatar');      if (av) { av.innerHTML = ''; av.classList.add('is-leer'); }
   const ft = document.getElementById('menu-footer');      if (ft) ft.style.display = 'flex';
   const pt = document.getElementById('probetest-section');
@@ -3094,8 +3126,8 @@ function restoreLastScreen() {
   showMenu();
   let last = null;
   try { last = localStorage.getItem('es_last_screen'); } catch(e) {}
-  if (last === 'profile-screen') showProfile();
-  else if (last === 'stats-screen') showStats();
+  if (last === 'profile-screen' || last === 'stats-screen') showProfile();   // Fortschritt steht jetzt im Profil
+  else if (last === 'settings-screen') showEinstellungen();
 }
 
 export function handleLogout() {

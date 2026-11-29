@@ -2,7 +2,7 @@
 // App-Tour 1.11–1.15 (F-14): fünf Schritte mit Vondu auf einem neutralen
 // Demo-Stand. Sie kommt genau einmal nach der Charakter-Erstellung eines neuen
 // Spielstands (campaign.tourSeen === false, gesetzt in finishCharacterOnboarding)
-// und jederzeit über „App-Tour ansehen" im Profil (8.1). Beenden UND Überspringen
+// und jederzeit über „App-Tour ansehen" in den Einstellungen (früher Profil 8.1). Beenden UND Überspringen
 // setzen tourSeen: true. Ältere Spielstände haben das Feld nicht und gelten als
 // „gesehen" — sie sehen die Tour nicht von selbst.
 //
@@ -11,7 +11,7 @@
 // Schritt 1 entstehen würde. Gezeichnet wird er mit renderMenuDemo (ui.js):
 // window.SD zeigt nur während des synchronen Zeichnens auf den Demo-Stand,
 // Speichern und Sync sind so lange gesperrt. Der echte Stand wird dabei weder
-// angezeigt noch verändert; am Ende zeichnet showMenu/showProfile ihn neu.
+// angezeigt noch verändert; am Ende zeichnet showMenu/showEinstellungen ihn neu.
 
 import { VONDU_FRAMES, decodeSprite } from './pixel-world-fine.js';
 import { werkstueckBild } from './world.js';
@@ -25,7 +25,7 @@ import { objectPerkText, ohneEmoji } from './campaign-equipment.js';
 import { UNLOCK_NEED } from './campaign.js';
 import { persist } from './storage.js';
 import { markDirty } from './sync.js';
-import { renderMenuDemo, showMenu, showProfile } from './ui.js';
+import { renderMenuDemo, showMenu, showEinstellungen } from './ui.js';
 
 const DEMO_DECK = 'tour_tiere';
 // Beispiel in Schritt 3: Speer in Stahl, zwei Teile fertig, das dritte glüht.
@@ -62,18 +62,18 @@ const SCHRITTE = [
   },
   {
     tab: 'free', box: 'unten', titel: 'Dein Profil',
-    text: () => 'Tipp oben auf dein Bild: Dort passt du deinen Charakter an, legst Ausrüstung an und findest Freunde. Und mich samt Tour findest du dort jederzeit wieder.',
+    text: () => 'Tipp oben auf dein Bild: Dort passt du deinen Charakter an, legst Ausrüstung an, findest Freunde und siehst deinen Fortschritt. Mich samt Tour findest du jederzeit beim Zahnrad oben rechts.',
     ziel: () => _markiere(document.querySelector('#menu-screen .p-banner'), ''),
   },
 ];
 export const TOUR_SCHRITTE = SCHRITTE.length;
 
-let _lauf = null;   // { schritt, herkunft: 'start' | 'profil', dunkel, box, ziel, gruppe }
+let _lauf = null;   // { schritt, herkunft: 'start' | 'einstellungen', dunkel, box, ziel, gruppe }
 
 export const tourLaeuft = () => !!_lauf;
 
-/** Tour starten: 'start' nach der Charakter-Erstellung, 'profil' aus 8.1. */
-export function tourStarten(herkunft = 'profil') {
+/** Tour starten: 'start' nach der Charakter-Erstellung, 'einstellungen' aus den Einstellungen. */
+export function tourStarten(herkunft = 'einstellungen') {
   if (_lauf) return;
   _lauf = { schritt: 0, herkunft, dunkel: null, box: null, ziel: null, gruppe: null };
   document.body.classList.add('tour-aktiv');
@@ -92,8 +92,8 @@ export function tourStarten(herkunft = 'profil') {
   _zeige();
 }
 
-/** „App-Tour ansehen" → Starten (8.1). Am Ende zurück ins Profil. */
-export function tourAnsehen() { tourStarten('profil'); }
+/** „App-Tour ansehen" → Starten (Einstellungen, früher Profil 8.1). Am Ende zurück dorthin. */
+export function tourAnsehen() { tourStarten('einstellungen'); }
 
 /** Zurück-Taste während der Tour: einen Schritt zurück (im ersten Schritt nichts). */
 export function tourZurueck() {
@@ -138,7 +138,7 @@ function _ende() {
   }
   // Der Demo-Stand hatte den Schnellmodus abgeschaltet — echten Zustand spiegeln.
   try { window.syncSchnellForMode?.(sd?.activeMode || 'free'); } catch (e) {}
-  if (herkunft === 'profil') showProfile(); else showMenu();
+  if (herkunft === 'einstellungen') showEinstellungen(); else showMenu();
 }
 
 // ── Demo-Stand ──────────────────────────────────────────────────────────────

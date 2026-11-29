@@ -1157,12 +1157,26 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
 .p-einblenden{ animation:p-einblenden .2s cubic-bezier(.65,0,.35,1) both; }
 @keyframes p-einblenden{ from{ opacity:0; } }
 @media (prefers-reduced-motion:reduce){ .p-einblenden{ animation:none; } }
-/* „Fortschritt": 44 px hoch, Trophäe davor (Fragment 2.3). */
-.p-fortschritt{
-  display:inline-flex; align-items:center; gap:6px; flex:none;
-  height:44px; padding:0 12px 0 10px; border:none; border-radius:15px;
-  background:var(--p-inaktiv); color:var(--p-text-2);
-  font:800 11px var(--p-font); white-space:nowrap; cursor:pointer;
+/* Rechts im Banner (29.11.2026, statt „Fortschritt“): Kalender fürs Wochenziel
+   und das Zahnrad für die Einstellungen — je 44 × 44 wie der frühere Knopf
+   (Fragment 2.3: 44 hoch, Radius 15, Fläche --p-inaktiv). */
+.p-einst-knopf, .p-woche-kern{
+  width:44px; height:44px; flex:none; box-sizing:border-box;
+  display:flex; align-items:center; justify-content:center;
+  border:none; border-radius:15px; background:var(--p-inaktiv); cursor:pointer;
+}
+.p-woche-platz{ display:flex; flex:none; }
+.p-woche-knopf{
+  position:relative; width:44px; height:44px; flex:none; padding:0;
+  border:none; background:none; cursor:pointer;
+}
+.p-woche-kern{ position:relative; z-index:1; }
+.p-woche-stufe-5 .p-woche-kern{ background:var(--p-gold); }   /* Wochenziel geschafft */
+/* Feuer (wochenfeuer.js): 40 × 41 Zellen zu 2 px, Knopf ab Zelle 9/16. Liegt
+   hinter dem Kalender und schlägt über den Banner hinaus. */
+.p-woche-feuer{
+  position:absolute; left:-18px; top:-32px; width:80px; height:82px; z-index:0;
+  image-rendering:pixelated; pointer-events:none;
 }
 .p-banner-name{ font:900 17px var(--p-font); }
 .p-banner-stats{
@@ -3836,7 +3850,7 @@ button.p-chip{ cursor:pointer; }
   color:var(--p-text-akzent); margin-top:4px;
 }
 /* Blatt 16 px unter dem Kopf. */
-#stats-screen .p-blatt{ margin-top:16px; }
+#stats-screen .p-blatt, #settings-screen .p-blatt{ margin-top:16px; }
 
 .fs-abschnitt{ display:flex; align-items:center; gap:9px; margin-top:24px; }
 #profile-decks-summary > .fs-abschnitt:first-child{ margin-top:0; }
@@ -4701,7 +4715,7 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
   .tv-ziel, .tv-nudge{ animation:none !important; }
 }
 
-/* Profil 8.1: „App-Tour ansehen" zwischen Freunden und Cloud-Konto. */
+/* „App-Tour ansehen", Installieren, Ton (seit 29.11.2026 in den Einstellungen). */
 .pf-tour{
   margin-top:11px; display:flex; align-items:center; gap:12px;
   border:var(--p-rahmen); border-radius:20px; background:var(--p-karte); padding:12px 12px 12px 14px;
@@ -4799,17 +4813,6 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
 .vm-lizenz{ display:block; margin-top:12px; text-align:center; font:700 11px var(--p-font); color:var(--p-text-2); }
 
 /* ── LU-14 Wochenziel (24.11.2026) ───────────────────────────────────────── */
-/* Feste Leiste unter dem Spielerbanner (25.11.2026); Tipp öffnet die Wochenkarte. */
-.lw-hinweis{
-  display:flex; align-items:center; gap:10px; margin-top:10px; cursor:pointer;
-  border:var(--p-rahmen); border-radius:var(--p-r-btn); background:var(--p-pfirsich);
-  padding:9px 8px 9px 11px; font:800 11.5px/1.4 var(--p-font); color:var(--p-ink);
-}
-.lw-hinweis > canvas, .lw-hinweis > img{ flex:none; }
-.lw-hinweis-text{ flex:1; min-width:0; }
-.lw-leiste{ min-height:44px; padding-right:12px; background:var(--p-karte); }
-.lw-leiste.is-erinnerung{ background:var(--p-pfirsich); }   /* ab dem 4. Tag, solange offen */
-.lw-leiste .lw-balken{ margin-top:6px; height:8px; border-radius:6px; }
 /* Wochenkarte (Dialog) */
 .lw-zahl{ font:800 13px var(--p-font); margin-top:10px; }
 .lw-zahl b{ font:900 26px var(--p-font); }
@@ -4831,19 +4834,11 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
 .lw-trenner{ border-top:var(--p-trenner); margin:14px 0 10px; }
 .lw-zeile{ display:flex; align-items:center; justify-content:space-between; gap:10px; font:800 12px var(--p-font); text-align:left; margin-top:6px; }
 .lw-zeile b{ font:900 15px var(--p-font); }
-.lw-ziele{ display:flex; gap:6px; }
-.lw-ziel{
-  min-width:48px; height:44px; padding:0 8px;
-  border:var(--p-rahmen); border-radius:var(--p-r-slot); background:var(--p-inaktiv);
-  font:900 13px var(--p-font); color:var(--p-ink); cursor:pointer;
-}
-.lw-ziel.is-an{ background:var(--p-ink); color:var(--p-gold); }
-.lw-klein{ font:700 10.5px var(--p-font); color:var(--p-text-2); text-align:left; margin-top:3px; min-height:1px; }
-.lw-klein:empty{ display:none; }
+.lw-klein{ font:700 10.5px var(--p-font); color:var(--p-text-2); text-align:left; margin-top:3px; }
 /* Rundenende */
 #end-woche{ display:flex; justify-content:center; margin-top:8px; }
 #end-woche:empty{ display:none; }
-/* Fortschritt-Seite */
+/* Fortschritt (Profil unten und Freund-Ansicht) */
 .lw-kacheln{ grid-template-columns:repeat(2,minmax(0,1fr)); }
 .lw-fs-woche .lw-balken{ margin-top:0; }
 /* LU-16: Tageszahl unter dem Wochentag, Vorwoche darunter */

@@ -169,6 +169,10 @@ export const ICONS = {
     'LLLLLLLLLLLL'] },
   cloud:{ rows:[
     '....SSSS....','..SSSSSSSS..','.SSSSSSSSSS.','SSSSSSSSSSSS','SSSSSSSSSSSS','.SSSSSSSSSS.'] },
+  // Zahnrad für „Einstellungen“ (29.11.2026, im Stil der übrigen Icons gezeichnet).
+  gear:{ rows:[
+    '.....GG.....','..G..GG..G..','.GGGGGGGGGG.','..GGGGGGGD..','..GGG..GDD..','GGGG....DDDD',
+    'GGGG....DDDD','..GGG..DDD..','..GGGGDDDD..','.GGDDDDDDDD.','..D..DD..D..','.....DD.....'] },
   calendar:{ rows:[
     '.KK.....KK.','.KK.....KK.','SSSSSSSSSSS','SSSSSSSSSSS','WWWWWWWWWWW','WKWKWKWKWKW','WWWWWWWWWWW','WKWKWKWKWKW',
     'WWWWWWWWWWW'] },
