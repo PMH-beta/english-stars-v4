@@ -17,9 +17,9 @@ import { ICON_PAL, iconHTML } from './pixel-icons.js';
 import { aufTakt } from './ui-takt.js';
 
 // Raster: Knopf 22 × 22 (= 44 CSS-px bei 2×), links/rechts 9 Zellen Luft,
-// darüber 16 für die Flammen, darunter 3.
-export const FEUER_W = 40, FEUER_H = 41;
-export const KNOPF = { x: 9, y: 16, w: 22, h: 22 };
+// darüber 12 für die Flammen (mehr ragte im Browser über den Bildschirmrand), darunter 3.
+export const FEUER_W = 40, FEUER_H = 37;
+export const KNOPF = { x: 9, y: 12, w: 22, h: 22 };
 // Hitze → Farbe: dunkelrot außen, orange, gold, hellgelb, weißer Kern.
 const FARBE = [null, ICON_PAL.E, ICON_PAL.F, ICON_PAL.F, ICON_PAL.A, ICON_PAL.A, ICON_PAL.Y, ICON_PAL.W];
 
@@ -42,9 +42,9 @@ const STUFEN = [
   { glut: 0.5, heiss: 5, seite: [[0.9, 6, 4], [0.6, 4, 3]], oben: [], funken: 0 },
   { glut: 0.8, heiss: 6, seite: [[0.95, 9, 5], [0.7, 8, 4], [0.45, 6, 3]], oben: [], funken: 1 },
   { glut: 1, heiss: 7, seite: [[0.97, 12, 5], [0.74, 11, 4], [0.5, 10, 4], [0.26, 9, 4]],
-    oben: [[4, 5, 4], [11, 8, 5], [18, 5, 4]], funken: 2 },
+    oben: [[4, 5, 4], [11, 7, 5], [18, 5, 4]], funken: 2 },
   { glut: 1, heiss: 7, seite: [[0.97, 15, 6], [0.76, 14, 5], [0.54, 13, 5], [0.3, 13, 5], [0.08, 12, 4]],
-    oben: [[2, 8, 5], [6, 12, 6], [11, 16, 7], [16, 12, 6], [20, 8, 5]], funken: 5 },
+    oben: [[2, 7, 5], [6, 9, 6], [11, 11, 7], [16, 9, 6], [20, 7, 5]], funken: 5 },
 ];
 
 const _imKnopf = (x, y) => x >= KNOPF.x && x < KNOPF.x + KNOPF.w && y >= KNOPF.y && y < KNOPF.y + KNOPF.h;

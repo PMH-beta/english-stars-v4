@@ -1171,11 +1171,12 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
   border:none; background:none; cursor:pointer;
 }
 .p-woche-kern{ position:relative; z-index:1; }
+.p-einst-knopf{ position:relative; z-index:2; }
 .p-woche-stufe-5 .p-woche-kern{ background:var(--p-gold); }   /* Wochenziel geschafft */
-/* Feuer (wochenfeuer.js): 40 × 41 Zellen zu 2 px, Knopf ab Zelle 9/16. Liegt
-   hinter dem Kalender und schlägt über den Banner hinaus. */
+/* Feuer (wochenfeuer.js): 40 × 37 Zellen zu 2 px, Knopf ab Zelle 9/12. Liegt
+   hinter dem Kalender und schlägt über den Banner hinaus — aber nie übers Zahnrad. */
 .p-woche-feuer{
-  position:absolute; left:-18px; top:-32px; width:80px; height:82px; z-index:0;
+  position:absolute; left:-18px; top:-24px; width:80px; height:74px; z-index:0;
   image-rendering:pixelated; pointer-events:none;
 }
 .p-banner-name{ font:900 17px var(--p-font); }
