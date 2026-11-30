@@ -2954,6 +2954,9 @@ function _finishLoginUI() {
   subscribeFriendRealtime();   // Freundschaftsanfragen live empfangen (WebSocket statt Polling)
   if (!window.SD?.playerName) showScreen('name-screen');
   else restoreLastScreen();
+  // 30.11.2026: Vorlagen kurz nach dem Start holen, damit Profil-Fortschritt und
+  // Deck-Statistik beim ersten Öffnen nicht auf das Netz warten.
+  setTimeout(() => { getPresetCategories().catch(() => {}); }, 1500);
 
   // Vosk ganz zum Schluss und nur im Leerlauf. Es sind zwei dicke Brocken:
   // vendor/vosk.js (5,6 MB mit eingebettetem WASM — muss auch aus dem Cache jedes

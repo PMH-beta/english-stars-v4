@@ -1145,6 +1145,21 @@ function _presetKopieLesen() {
 async function _loadPresetCategories() {
   // null = noch nicht (erfolgreich) geladen
   if (_presetCache !== null && (!_presetAusKopie || Date.now() - _presetAusKopie < 60000)) return _presetCache;
+  // 30.11.2026: Liegt eine lokale Kopie vor, sofort mit ihr antworten und den Server
+  // im Hintergrund fragen. Vorher wartete der erste Blick nach jedem App-Start
+  // (Profil-Fortschritt, Deck-Statistik, Vorlagen) auf das Netz — am Handy oft Sekunden.
+  if (_presetCache === null) {
+    const kopie = _presetKopieLesen();
+    if (kopie) { _presetCache = kopie; _presetAusKopie = Date.now(); }
+  }
+  if (_presetCache !== null) {
+    if (!_presetLoading) _presetVomServer().catch(() => {});
+    return _presetCache;
+  }
+  return _presetVomServer();
+}
+
+async function _presetVomServer() {
   if (_presetLoading) {
     while (_presetLoading) await new Promise(r => setTimeout(r, 80));
     return _presetCache || [];
