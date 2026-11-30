@@ -341,4 +341,4 @@ Boss-Krone. Es gelten weiter die Regeln oben.
 | Start-Reiter | Auf Wunsch (30.11.2026): Harter Neustart der App landet immer im Menü auf Vokabeln (Mitte); kurz raus und wieder rein (auch wenn das Handy die Seite neu lädt) bleibt man, wo man war. Ersetzt „App öffnet im letzten Reiter“ (15.10.). | 30.11.2026 |
 | Grundton der Menü-Reiter | Auf Rückfrage (30.11.2026): Kampagne/Vokabeln/Formen behalten ihre eigenen Farben; nur die Verzögerung oben so klein wie möglich machen. | 30.11.2026 |
 | Lagerfeuer in laufenden Läufen | Auf Rückfrage (30.11.2026): Laufende Läufe bekommen beim Laden die neue Feuer-Verteilung für alle Reihen vor dem Kind; Position, Leben und Erreichtes bleiben. Gilt für alle Konten. | 30.11.2026 |
-| D-30d | „Los geht's“ nach Verwerfen durch Android überspringen? | So lassen (Knopf bleibt, schaltet Ton frei) | Nutzerwunsch | 30.11.2026 |
+| „Los geht's“ nach Neustart durch Android | Auf Rückfrage (30.11.2026): bleibt wie heute — hat Android die App im Hintergrund verworfen, kommen Ladescreen und „Los geht's“ (schaltet den Ton frei). | 30.11.2026 |
