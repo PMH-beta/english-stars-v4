@@ -376,7 +376,11 @@ function _feuerprobe(ov, run) {
         if (!ov.isConnected) return;
         const geschafft = treffer >= FUNKEN_ZIEL;
         if (geschafft) {
-          run.feuer = feuerWuerfeln((_camp().round || 0) + 1);
+          // 30.11.2026: gleiche Art wie ein schon gewonnener Bonus → Werte addieren;
+          // andere Art → ersetzt (wie bisher).
+          const neu = feuerWuerfeln((_camp().round || 0) + 1);
+          if (run.feuer && run.feuer.art === neu.art) run.feuer = { ...run.feuer, wert: (Number(run.feuer.wert) || 0) + neu.wert };
+          else run.feuer = neu;
           _saveCampaign();
           renderCampaign();
           try { playSfx('streak'); } catch (e) {}
