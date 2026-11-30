@@ -23,7 +23,7 @@ import { renderCampaign, renderCampaignDemo, updateTalerBadge, refreshClaimedTal
 import { tourStarten, tourLaeuft, tourZurueck, tourAbbrechen, TOUR_SCHRITTE } from './tour.js';
 import { itemTag, forgeTag, forgeGrauTag, PART_ANIM } from './world.js';
 import { wochenStand, wochenKnopfText, wochenTageHTML, wochenBalkenHTML, wochenLetzteHTML, lernTageFrom, frischGeschafftAbholen, WOCHE_TALER } from './lernwoche.js';
-import { wochenKnopfHTML, feuerStufe, feuerAnmalen } from './wochenfeuer.js';
+import { wochenKnopfHTML, feuerAnteil, feuerAnmalen } from './wochenfeuer.js';
 
 // ────────────────────────────────────────────────
 //  AUTH UI STATE
@@ -1837,7 +1837,7 @@ export function renderWochenBanner() {
   const h = document.getElementById('menu-woche-knopf');
   if (!h) return;
   const st = window.SD && !window.SD._tourDemo ? wochenStand() : null;
-  h.innerHTML = wochenKnopfHTML(feuerStufe(st), st ? wochenKnopfText(st) : 'Wochenziel');
+  h.innerHTML = wochenKnopfHTML(feuerAnteil(st), st ? wochenKnopfText(st) : 'Wochenziel');
   feuerAnmalen(h);
 }
 
@@ -3072,7 +3072,7 @@ function showMenuSkeleton(mode = window.SD?.activeMode || 'free') {
   if (nm) nm.innerHTML = 'Lädt<span data-ui="dots" style="display:inline-block;width:1.2em;text-align:left">…</span>';
   const tl = document.getElementById('menu-taler');       if (tl) tl.textContent = '–';
   const bs = document.getElementById('menu-bosses');      if (bs) bs.textContent = '–';
-  const wh = document.getElementById('menu-woche-knopf');  if (wh) wh.innerHTML = wochenKnopfHTML(0, 'Wochenziel');
+  const wh = document.getElementById('menu-woche-knopf');  if (wh) wh.innerHTML = wochenKnopfHTML(null, 'Wochenziel');
   const av = document.getElementById('menu-avatar');      if (av) { av.innerHTML = ''; av.classList.add('is-leer'); }
   const ft = document.getElementById('menu-footer');      if (ft) ft.style.display = 'flex';
   const pt = document.getElementById('probetest-section');

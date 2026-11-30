@@ -1165,13 +1165,19 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
   position:relative; width:44px; height:44px; flex:none; padding:0;
   border:none; background:none; cursor:pointer;
 }
-.p-woche-kern{ position:relative; z-index:1; }
+.p-woche-kern{ position:relative; z-index:1; overflow:hidden; }
+.p-woche-kern > canvas[data-icon]{ position:relative; z-index:1; }
 .p-einst-knopf{ position:relative; z-index:2; }
-.p-woche-stufe-5 .p-woche-kern{ background:var(--p-gold); }   /* Wochenziel geschafft */
-/* Feuer (wochenfeuer.js): 40 × 37 Zellen zu 2 px, Knopf ab Zelle 9/12. Liegt
-   hinter dem Kalender und schlägt über den Banner hinaus — aber nie übers Zahnrad. */
-.p-woche-feuer{
-  position:absolute; left:-18px; top:-24px; width:80px; height:74px; z-index:0;
+/* Feuer (wochenfeuer.js, 30.11.2026): Der Knopf selbst brennt. Füllung 22 × 22
+   Zellen zu 2 px im Knopf (vom Radius beschnitten, unter dem Kalender); darüber
+   28 × 33 Zellen für Glut am Rahmen, Funken, Glitzern und Zzz (3 Zellen Rand,
+   oben 8) — reicht nicht bis zum Zahnrad. */
+.p-woche-fuell{
+  position:absolute; left:0; top:0; width:44px; height:44px; z-index:0;
+  image-rendering:pixelated; pointer-events:none;
+}
+.p-woche-aussen{
+  position:absolute; left:-6px; top:-16px; width:56px; height:66px; z-index:2;
   image-rendering:pixelated; pointer-events:none;
 }
 .p-banner-name{ font:900 17px var(--p-font); }
