@@ -4,7 +4,8 @@
 // stageHTMLFor, petSVG) und der Charakter-Editor (1.9, 1.10, 8.4–8.12).
 //
 // Datenmodell: SD.avatar = { skin, hair, hairC, eyes, iris, mouth, top, topC,
-// pants, pantsC, build, pet, petColor, avatarVersion: 2 }.
+// pants, pantsC, build, pet, petColor, raum, avatarVersion: 2 }.
+// raum = Raum hinter der Figur (raum.js, seit 30.11.2026), fehlt er: 0 = Steinsaal.
 
 import { persist } from './storage.js';
 import { markDirty } from './sync.js';
@@ -13,6 +14,7 @@ import { commitDirty } from './dialog.js';
 import { imgTag, petTag, petURL, gearFor, fitScale, MASSE, ausschnitt, stageHTML, petKind, petColorHex, editorFigurHTML, editorPetHTML, kachelURL, paintStages } from './hero.js';
 import { SKIN as NEU_SKIN, HAIR as NEU_HAIR, CLOTH as NEU_CLOTH, IRIS as NEU_IRIS, HAIR_N as NEU_HAIR_N, EYES_N as NEU_EYES_N, MOUTH_N as NEU_MOUTH_N, TOPS_N as NEU_TOPS_N, PANTS_N as NEU_PANTS_N, PETS as NEU_PETS } from './pixel-hero-fine.js';
 import { iconHTML } from './pixel-icons.js';
+import { RAUM_NAMEN, raumMalen, raumKachelURL, raumBuesteURL } from './raum.js';
 
 // Varianten pro Merkmal: Charakter je 20, Gefährten-Teile je 10.
 const COUNTS = {
@@ -35,7 +37,7 @@ export const AVATAR_VERSION = 2;
 export const NEUE_COUNTS = {
   skin: 16, hair: 20, hairC: 12, eyes: 12, iris: 8, mouth: 12,
   top: 16, topC: 12, pants: 16, pantsC: 12, build: 3,
-  pet: 20, petColor: 6,
+  pet: 20, petColor: 6, raum: RAUM_NAMEN.length,
 };
 
 // Abstand im RGB-Würfel — reicht für „welcher Ton kommt dem alten am nächsten".
@@ -90,7 +92,7 @@ export function defaultAvatar() {
   return {
     skin: 1, hair: 0, hairC: 1, eyes: 0, iris: 0, mouth: 0,
     top: 1, topC: 0, pants: 0, pantsC: 6, build: 1,
-    pet: 0, petColor: 0,
+    pet: 0, petColor: 0, raum: 0,
     avatarVersion: AVATAR_VERSION,
   };
 }
@@ -196,6 +198,20 @@ export function renderAvatarInto(elId, sd, opts = {}) {
   // Rahmen (innen 60 px) bewusst beschnitten (Fragment 2.3). Ohne Angabe wird gemessen.
   const s = opts.scale ? Math.max(1, Math.round(opts.scale)) : fitScale(el, bw, bh, 2);
   el.innerHTML = imgTag(cfg, { ...opts, gear: gearFor(opts.gear), scale: s });
+  if (opts.bust) _raumHinterBueste(el, cfg.raum, s);
+}
+
+// Profilbild: der gewählte Raum als Hintergrund, genau der Ausschnitt hinter Kopf
+// und Schultern (unten bündig wie das Brustbild). Im Profilkopf liegt das Bild in
+// einem größeren Rahmen — dann bekommt der Rahmen den Raum.
+function _raumHinterBueste(el, raum, s) {
+  const ziel = el.closest('.pf-bild-innen') || el;
+  const cw = Math.ceil((ziel.clientWidth || MASSE.bust[0] * s) / s), ch = Math.ceil((ziel.clientHeight || MASSE.bust[1] * s) / s);
+  ziel.style.backgroundImage = `url(${raumBuesteURL(raum, cw, ch, s)})`;
+  ziel.style.backgroundSize = `${cw * s}px auto`;
+  ziel.style.backgroundPosition = 'center bottom';
+  ziel.style.backgroundRepeat = 'no-repeat';
+  ziel.style.imageRendering = 'pixelated';
 }
 
 /**
@@ -243,6 +259,7 @@ const _REITER = [
   { id: 'statur', label: 'Statur', icon: 'catBuild', key: 'build', namen: () => _STATUR, art: 'voll', s: 1, hoch: true },
   { id: 'gefaehrte', label: 'Gefährte', icon: 'paw', key: 'pet', namen: () => NEU_PETS.map((p) => p[1]), pet: true,
     farbe: { key: 'petColor', label: 'Farbe', namen: [1, 2, 3, 4, 5, 6].map((n) => 'Variante ' + n), pal: (cfg) => NEU_PETS[cfg.pet][2] } },
+  { id: 'raum', label: 'Raum', icon: 'bilder', key: 'raum', namen: () => RAUM_NAMEN, raum: true },
 ];
 
 let _modus = 'profil';          // 'start' (1.9/1.10) | 'profil' (8.4–8.10)
@@ -298,7 +315,7 @@ export function charAenderungenFragen() {
 }
 
 const _aktiverReiter = () => _REITER.find((r) => r.id === _reiter) || _REITER[0];
-const _sichtbareReiter = () => (_modus === 'start' ? _REITER.filter((r) => !r.pet) : _REITER);
+const _sichtbareReiter = () => (_modus === 'start' ? _REITER.filter((r) => !r.pet && !r.raum) : _REITER);
 
 export function renderCharacter() {
   const sd = window.SD;
@@ -314,6 +331,7 @@ export function renderCharacter() {
 }
 
 function _renderBuehne() {
+  raumMalen(document.querySelector('#character-screen .ce-buehne'), { fuss: 28, s: 3, thema: _entwurf.raum });
   const fig = document.getElementById('character-canvas');
   if (fig) { fig.innerHTML = editorFigurHTML(_entwurf, 3); paintStages(fig); }
   const pet = document.getElementById('character-pet-canvas');
@@ -393,7 +411,7 @@ function _fuelleKacheln(el, r) {
     if (lauf !== _fuellLauf) return;
     for (let n = 0; n < 4 && i < imgs.length; n++, i++) {
       const v = +imgs[i].parentElement.dataset.i;
-      imgs[i].src = r.pet ? petURL(v, cfg.petColor, { scale: 2 }) : kachelURL({ ...cfg, [r.key]: v }, r.art, r.s);
+      imgs[i].src = r.raum ? raumKachelURL(v) : r.pet ? petURL(v, cfg.petColor, { scale: 2 }) : kachelURL({ ...cfg, [r.key]: v }, r.art, r.s);
     }
     if (i < imgs.length) requestAnimationFrame(schritt);
   };

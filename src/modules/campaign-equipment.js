@@ -523,7 +523,7 @@ export function renderEquipmentPanel() {
   const cv = buehne && buehne.querySelector('canvas');
   const klein = !!(cv && buehne.clientWidth && cv.offsetWidth > buehne.clientWidth);
   if (klein) buehne.innerHTML = stageHTMLFor(window.SD, gear, 2);
-  raumMalen(buehne, { fuss: 6, s: klein ? 2 : 3 });   // schlichter Raum hinter der Figur (raum.js)
+  raumMalen(buehne, { fuss: 6, s: klein ? 2 : 3, thema: (window.SD.avatar || {}).raum || 0 });   // gewählter Raum hinter der Figur (raum.js)
   paintStages(host);   // Bühne und schillernde Bilder (Fach, Tasche, Karte): Bild 0 sofort
 
   const auswahl = host.querySelector('.pf-auswahl');
