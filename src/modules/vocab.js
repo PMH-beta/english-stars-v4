@@ -8,6 +8,7 @@ import { supabase } from './supabase.js';
 import { effectivePct, statKeyFor, wortScore, spellingStand, SP_TEILE } from './stats.js';
 import { MAX_PRESET_CATEGORIES } from './config.js';
 import { iconHTML } from './pixel-icons.js';
+import { deckUebersichtHTML, zahlenAnimieren } from './profil-statistik.js';
 import { ensureTesseract } from './lazyload.js';
 import { paddleLaden, paddleErkennen } from './scan-paddle.js';
 import { vokabelZeilen } from './scan-bild.js';
@@ -271,13 +272,17 @@ function _wordTablesHtml(deck) {
     const cls = stand.fertig ? 'ws-green' : stand.geschafft ? 'ws-yellow' : sum.asked ? 'ws-red' : 'ws-gray';
     return { s: sum.asked || stand.fertig ? sum : null, st: { cls, label: stand.geschafft + '/3' } };
   }
+  // 30.11.2026 (Wunsch „ein Ticken schöner, weniger listenhaft“): jede Übungsart
+  // als einklappbare Karte mit „x von N sicher“ und Balken; die Wörter stehen darin.
   function makeTable(suf, icon, title) {
+    let sicher = 0;
     const rows = vocab.map(v => {
       const ws = (v._presetId ? presetWs : deck.wordStats) || {};   // neue Sammlung: noch keine wordStats
       const sp = suf === '_sp' ? spStat(ws, v) : null;
       const s = sp ? sp.s : ws[statKeyFor(v.de, v.en, suf, v._presetId || null)];
       const st = sp ? sp.st : wordStatus(s, 3);
       const gefragt = !!(s && (s.asked || sp));
+      if (gefragt && st.cls === 'ws-green') sicher++;
       // Im Entwurf ist nur der grüne Chip ein inline-flex (Zeile 3 px höher).
       const stand = !gefragt
         ? '<span class="vm-st-leer">–</span>'
@@ -287,8 +292,12 @@ function _wordTablesHtml(deck) {
         : '<span class="vm-st-rf is-leer">– / –</span>';
       return `<div class="vm-st-zeile"><span class="vm-st-en">${window.escHtml(v.en)}</span><span class="vm-st-de">${window.escHtml(v.de)}</span><span>${stand}</span>${rf}</div>`;
     }).join('');
-    return `<div class="vm-st-kicker">${iconHTML(icon, 14)}<div>${title}</div></div>
-<div class="vm-st-karte"><div class="vm-st-kopf"><span>Englisch</span><span>Deutsch</span><span>Stand</span><span>R / F</span></div>${rows}</div>`;
+    const pct = vocab.length ? Math.round(sicher / vocab.length * 100) : 0;
+    return `<details class="fs-karte vm-st-klapp"><summary><div class="fs-karte-kopf"><span class="fs-art-ic">${iconHTML(icon, 28)}</span>`
+      + `<div class="fs-karte-text"><div class="fs-karte-titel">${title}</div><div class="fs-karte-sub">${sicher} von ${vocab.length} Wörtern sicher</div></div>`
+      + `<span class="fs-prozent">${pct}%</span><span class="fs-pfeil">${iconHTML('chevron', 14)}${iconHTML('chevronUpLight', 14)}</span></div>`
+      + `<div class="fs-balken"><i class="fs-balken--lila" style="width:${pct}%"></i></div></summary>`
+      + `<div class="vm-st-karte"><div class="vm-st-kopf"><span>Englisch</span><span>Deutsch</span><span>Stand</span><span>R / F</span></div>${rows}</div></details>`;
   }
   return makeTable('_mc', 'book', 'Vokabeln') + makeTable('_sp', 'pencil', 'Rechtschreibung') + makeTable('_pr', 'mic', 'Aussprache');
 }
@@ -299,7 +308,8 @@ function _renderDeckStatsPane() {
   const deck = _vmDeck();
   if (!deck) { pane.innerHTML = '<div class="vm-empty">Keine Sammlung ausgewählt.</div>'; return; }
   if (!(deck.vocab || []).length) { pane.innerHTML = '<div class="vm-empty">Noch keine Wörter.</div>'; return; }
-  pane.innerHTML = _wordTablesHtml(deck);
+  pane.innerHTML = deckUebersichtHTML(deck) + _wordTablesHtml(deck);
+  zahlenAnimieren(pane);
 }
 
 // BEREICH 1 — Vorlagen-Deck-Statistik: tablos, eine durchgehende Ansicht.
@@ -352,10 +362,11 @@ export async function openPresetDeckStats(deckId) {
   }
 
   const tablesHtml = (deck.vocab || []).length
-    ? _wordTablesHtml(deck)
+    ? deckUebersichtHTML(deck) + _wordTablesHtml(deck)
     : '<div class="vm-empty">Noch keine Wörter.</div>';
 
   pane.innerHTML = tilesHtml + tablesHtml;
+  zahlenAnimieren(pane);
 }
 
 function _updateVmCount() {

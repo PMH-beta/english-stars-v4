@@ -3965,6 +3965,8 @@ button.p-chip{ cursor:pointer; }
 .fs-punkt{
   width:10px; height:10px; border:var(--p-rahmen); border-radius:3px; background:var(--p-karte-hell);
 }
+.fs-punkt.fs-stapel--sicher{ background:var(--p-ok); }
+.fs-punkt.fs-stapel--uebung{ background:var(--p-lila); }
 .fs-staerke{
   display:inline-flex; align-items:center; gap:6px; margin-top:12px;
   border:var(--p-rahmen); border-radius:11px; background:var(--p-gold);
@@ -3980,6 +3982,15 @@ button.p-chip{ cursor:pointer; }
 .fs-note-saeule{ flex:1; max-width:28px; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:3px; }
 .fs-note-saeule i{ display:block; width:100%; min-height:6px; border:var(--p-rahmen); border-radius:5px; }
 .fs-note-saeule span{ font:900 10px var(--p-font); }
+
+/* Deck-Statistik (30.11.2026): Übersicht oben, Übungsarten als Klapp-Karten. */
+.vm-uebersicht{ margin-top:0; }
+.vm-gesamt-liste + .vm-uebersicht{ margin-top:12px; }
+.vm-st-klapp{ margin-top:10px; }
+.vm-st-klapp[open] .fs-pfeil{ background:var(--p-ink); }
+.vm-st-klapp[open] .fs-pfeil canvas:first-child{ display:none; }
+.vm-st-klapp[open] .fs-pfeil canvas + canvas{ display:block; }
+.vm-st-klapp .vm-st-karte{ margin-top:11px; }
 
 /* Fortschritt-Karte (Vorlagen, eigene Wörter, Schmiede, Trainingsplatz). */
 .fs-karte{

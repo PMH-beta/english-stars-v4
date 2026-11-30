@@ -249,6 +249,25 @@ export function uvZahlenHTML(z) {
     <div class="fs-lauf"><div class="fs-lauf-kopf"><span>Die Schmiede</span><span>${_fmt(u.teile)} / ${_fmt(u.teileMax)}</span></div>${_balken(pct, 'lila')}</div>`;
 }
 
+/** Deck-Statistik (Vokabeln → Sammlung → Statistik): Übersicht über eine Sammlung. */
+export function deckUebersichtHTML(deck) {
+  const d = _deckZahlen(deck || {}, window.SD?.globalPresetStats?.wordStats || {});
+  const fragen = MODI.reduce((s, m) => s + d.cp[m].p, 0);
+  const richtig = MODI.reduce((s, m) => s + d.cp[m].c, 0);
+  const quote = fragen ? Math.round(richtig / fragen * 100) : 0;
+  const z = { jetzt: { woerter: d.woerter, sicher: d.sicher, angefangen: d.angefangen } };
+  const neu = Math.max(0, d.woerter - d.sicher - d.angefangen);
+  const anteil = (x) => (d.woerter ? x / d.woerter * 100 : 0);
+  return `<div class="fs-kacheln vm-uebersicht">
+      ${_kachel('chart', fragen, 'Fragen', false)}${_kachel('target', quote, '% richtig', true)}${_kachel('flame', d.serie, 'Beste Serie', false)}
+    </div>
+    <div class="fs-lauf"><div class="fs-lauf-kopf"><span>Wörter</span><span>${_fmt(z.jetzt.woerter)}</span></div>
+      <div class="fs-stapel"><i class="fs-stapel--sicher" style="width:${anteil(d.sicher)}%"></i><i class="fs-stapel--uebung" style="width:${anteil(d.angefangen)}%"></i></div>
+      <div class="fs-legende"><span><b class="fs-punkt fs-stapel--sicher"></b>${_zahl(d.sicher)} sicher</span>
+      <span><b class="fs-punkt fs-stapel--uebung"></b>${_zahl(d.angefangen)} in Übung</span>
+      <span><b class="fs-punkt"></b>${_zahl(neu)} neu</span></div></div>`;
+}
+
 // ── Einklappen merken + Hochzählen ───────────────────────────────────
 
 const _KEY = 'fs_offen_v1';
@@ -287,6 +306,9 @@ function _animieren(root) {
   });
   // Balken füllen sich nicht (Wunsch 14.10.2026: „braucht man nicht“).
 }
+
+/** Zahlen in root hochzählen (Deck-Statistik). */
+export function zahlenAnimieren(root) { _animieren(root); }
 
 /** Nach dem Einsetzen der Seite: offene Abschnitte zählen hoch, Klappen wird gemerkt. */
 export function statistikBinden(host) {
