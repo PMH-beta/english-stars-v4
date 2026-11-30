@@ -381,7 +381,8 @@ export async function saveName() {
 //  MODUS-TOGGLE
 // ────────────────────────────────────────────────
 
-function _renderModeToggle(mode) {
+// Reiter + Schieber (billig, ohne Neuzeichnen des Inhalts).
+function _reiterSetzen(mode) {
   ['free', 'student', 'campaign'].forEach(m => {
     const btn = document.getElementById('mode-btn-' + m);
     if (btn) btn.classList.toggle('is-aktiv', m === mode);
@@ -389,6 +390,10 @@ function _renderModeToggle(mode) {
   // Schieber unter den Tabs: gleitet zum Platz des aktiven Tabs (style.css).
   const leiste = document.getElementById('mode-toggle');
   if (leiste) leiste.style.setProperty('--i', [...leiste.querySelectorAll('.p-tab')].findIndex(b => b.id === 'mode-btn-' + mode));
+}
+
+function _renderModeToggle(mode) {
+  _reiterSetzen(mode);
   // Der Grundton des ganzen Screens folgt dem aktiven Tab — Kampagne Amber,
   // Vokabeln Mint, Formen Flieder. Der aktive Tab erbt ihn ueber --p-ton.
   setGrundton(MENU_TON[mode] || 'mint', document.getElementById('menu-screen'));
@@ -467,13 +472,24 @@ function _applyModeActiveDeck(mode) {
 // campaign-JSON + 5 Signatur-Abfragen). Der Merker steht sofort (übersteht auch das
 // Schließen der App), hochgeladen wird gebündelt 3 s nach dem letzten Wechsel.
 let _modusSpeichern = null;
+// 30.11.2026 (Nutzer: „oben hakt“, „oben färbt sich schneller als unten“): Neu-
+// zeichnen des Reiters (Formen am Handy um 100 ms) lief im selben Bild wie der
+// Start des Schiebers — der stand so lange und sprang dann los. Jetzt gleitet der
+// Schieber sofort los; Grundton und Inhalt wechseln gemeinsam im nächsten Schritt
+// (ein Bild später), oben und unten also im selben Bild.
+let _modusWechsel = 0;
 export async function setActiveMode(mode) {
   const valid = ['free', 'student', 'campaign'];
   if (!valid.includes(mode)) mode = 'free';
   window.SD.activeMode = mode;
   _applyModeActiveDeck(mode);   // aktives Deck des Modus in den Spiegel
-  persist(window.SD);
-  renderModeContent(mode);   // sofort rendern (responsiv)
+  _reiterSetzen(mode);
+  const nr = ++_modusWechsel;
+  requestAnimationFrame(() => setTimeout(() => {
+    if (nr !== _modusWechsel) return;   // schneller weitergetippt: nur der letzte zählt
+    renderModeContent(mode);
+    persist(window.SD);
+  }, 0));
   if (window.currentUser) {
     markDirty('profile');
     clearTimeout(_modusSpeichern);

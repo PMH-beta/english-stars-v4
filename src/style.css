@@ -1102,7 +1102,9 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
   position:absolute; z-index:0; left:4px; top:4px; height:42px; width:calc((100% - 16px) / 3);
   border:var(--p-rahmen); border-radius:var(--p-r-kachel); background:var(--p-ton,var(--p-mint));
   transform:translateX(calc(var(--i, 1) * (100% + 4px)));
-  transition:transform .32s cubic-bezier(.65,0,.35,1), background-color .32s;   /* langsam – schnell – langsam */
+  /* langsam – schnell – langsam; die Farbe wechselt hart mit dem Grundton (30.11.2026:
+     sie zog 0,32 s nach, oben war schon die neue Farbe) */
+  transition:transform .32s cubic-bezier(.65,0,.35,1);
   pointer-events:none; will-change:transform;   /* eigene Ebene: gleitet ohne Neuzeichnen */
 }
 @media (prefers-reduced-motion:reduce){ .p-tabs-schieber{ transition:none; } }
