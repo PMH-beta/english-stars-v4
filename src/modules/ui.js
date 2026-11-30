@@ -13,6 +13,7 @@ import { iconHTML } from './pixel-icons.js';
 import { namenPrompt, nameErlaubt } from './pruefen.js';
 import { uvMap, uvLernstand, constellationWords, FORGE_DISC, SLOTS_PER_FORM, uvTrainProgress, uvTrainForms, uvTrainWords, uvPruneOrphanSlotStats, UV_TRAIN_MIN, migrateUvTrainStats } from './irregular-game.js';
 import { raumMalen } from './raum.js';
+import { statistikZahlen, sammlungArchivieren, klappAbschnitt, abschnittOffen, bilanzHTML, faehigkeitenHTML, probetestZahlenHTML, uvZahlenHTML, statistikBinden } from './profil-statistik.js';
 import { renderAvatarInto, renderCharacter, resetCharacterFeature, setCharacterCompanion, stageHTMLFor, charEditorOeffnen, charEditorGeaendert, charEditorUebernehmen, charAenderungenFragen } from './avatar.js';
 import { paintStages } from './hero.js';
 import { installHinweisEinmal, installMoeglich } from './pwa.js';
@@ -839,6 +840,7 @@ export async function uvTrainDelete(id) {
   // Der Stand liegt im Deck (deck.wordStats) — die Cloud löscht ihn mit dem Deck
   // (word_stats ON DELETE CASCADE). Zusätzlich alte globale Stände (vor 29.10.2026)
   // der geübten Formen wegräumen, falls die Umstellung sie noch nicht entfernt hat.
+  const archiviert = sammlungArchivieren(window.SD, deck);   // Gesamt-Zähler (30.11.2026)
   const ws = window.SD.globalPresetStats?.wordStats || {};
   const forms = uvTrainForms(deck);
   const statKeys = [];
@@ -852,10 +854,9 @@ export async function uvTrainDelete(id) {
     }
   }
   deleteDeck(id);
-  if (window.currentUser && statKeys.length) {
-    queuePresetStatDelete(statKeys);   // via Offline-Queue (mit Nachhol-Retry)
-    commitDirty();
-  }
+  if (window.currentUser && archiviert) markDirty('profile');
+  if (window.currentUser && statKeys.length) queuePresetStatDelete(statKeys);   // via Offline-Queue (mit Nachhol-Retry)
+  if (window.currentUser && (statKeys.length || archiviert)) commitDirty();
   renderUvTrainingSection();
 }
 
@@ -1871,7 +1872,7 @@ export function showProfile() {
     fh.innerHTML = '<div class="fs-leer">Lade Fortschritt…</div>';
     _fortschrittHTML().then((html) => {
       // Nur einsetzen, wenn noch das eigene Profil offen ist (nicht inzwischen ein Freund).
-      if (_currentScreen === 'profile-screen' && !_statsFriendMode && fh.isConnected) fh.innerHTML = html;
+      if (_currentScreen === 'profile-screen' && !_statsFriendMode && fh.isConnected) { fh.innerHTML = html; statistikBinden(fh); }
     }).catch(() => {});
   }
 }
@@ -2097,26 +2098,25 @@ export async function showStats() {
   if (!host) return;
   host.innerHTML = '<div class="fs-leer">Lade Fortschritt…</div>';
   const html = await _fortschrittHTML();
-  if (_currentScreen === 'stats-screen') host.innerHTML = html;
+  if (_currentScreen === 'stats-screen') { host.innerHTML = html; statistikBinden(host); }
 }
 
 // Die Abschnitte der Fortschritt-Ansicht über window.SD — im eigenen Profil
 // (ganz unten) und in der Freund-Ansicht (Fortschritt-Seite).
 async function _fortschrittHTML() {
-  const SD = window.SD;
-  const allDecks = Object.values(SD.decks || {});
-  const freeDecks = allDecks.filter(d => deckMode(d) === 'free');
-
-  // Vorlagen-Namen (async) — für die „Aktive Vorlagen"-Karten der Vokabeln.
-  const categories = await getPresetCategories();
-  const catById = Object.fromEntries((categories || []).map(c => [c.id, c]));
-
-  // Reihenfolge wie im Hauptmenü-Toggle: Kampagne · Vokabeln · Probetest · Unregelmäßige.
-  return _fsAbschnitt('calendar', 'Wochenziel', _wocheBlock())
-    + _fsAbschnitt('map', 'Kampagne', _campaignBlock())
-    + _fsAbschnitt('book', 'Vokabeln', _activePresetsBlock(freeDecks, catById) + _customWordsBlock(freeDecks))
-    + _fsAbschnitt('test', 'Probetest', _probetestBlock())
-    + _fsAbschnitt('hammer', 'Unregelmäßige', _uvLernstandBlock() + _uvTrainStatsBlock());
+  // 30.11.2026 (Wunsch des Nutzers): statt langer Listen je Sammlung zusammengefasste
+  // Werte über den ganzen Verlauf (profil-statistik.js), alle Abschnitte einklappbar.
+  // Die Wörter einzeln stehen in der Deck-Statistik (Vokabeln → Sammlung).
+  const z = statistikZahlen(window.SD);
+  const ichSD = _ichZumVergleich();
+  const ich = ichSD ? statistikZahlen(ichSD) : null;
+  const k = (id, icon, titel, inner, offen) => klappAbschnitt(id, icon, titel, inner, abschnittOffen(id, offen));
+  return k('bilanz', 'chart', 'Deine Bilanz', bilanzHTML(z, ich), true)
+    + k('lernen', 'target', 'So lernst du', faehigkeitenHTML(z), false)
+    + k('woche', 'calendar', 'Wochenziel', _wocheBlock(), false)
+    + k('kampagne', 'map', 'Kampagne', _campaignBlock(), false)
+    + k('probetest', 'test', 'Probetest', probetestZahlenHTML(z), false)
+    + k('uv', 'hammer', 'Unregelmäßige', uvZahlenHTML(z), false);
 }
 
 // Zahlen wie im Entwurf mit Leerzeichen als Tausendertrenner („1 240").

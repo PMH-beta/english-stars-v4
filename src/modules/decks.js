@@ -5,6 +5,7 @@ import { commitDirty } from './dialog.js';
 import { iconHTML } from './pixel-icons.js';
 import { TALER_MIN_WOERTER } from './campaign-balance.js';
 import { weichUmbauen } from './klapp-anim.js';
+import { sammlungArchivieren } from './profil-statistik.js';
 import { namenPrompt, pruefeEintrag, eintragFehlerText, fehlerSatz, liveUebersetzen } from './pruefen.js';
 
 // ────────────────────────────────────────────────
@@ -628,6 +629,9 @@ export function confirmDeleteDeck(id) {
   // Dialog wie Fragment 2.12: Papierkorb auf Rosa, Vondu trägt den Text.
   window.esConfirm({ icon: '🗑️', danger: true, title: 'Sammlung löschen?', body: bodyText, ok: 'Löschen', cancel: 'Abbrechen' }).then(async (ok) => {
     if (!ok) return;
+    // Gesamt-Zähler (30.11.2026): Summen der Sammlung bleiben in der Profil-Statistik.
+    // Vor dem Löschen der Stände, sonst zählen die Vorlagen-Wörter nicht mehr.
+    const archiviert = sammlungArchivieren(window.SD, cur);
     if (isPreset) {
       const SUFFIXES = ['_mc', '_sp', '_pr', '_sp_lu', '_sp_so'];   // mit den Rechtschreib-Teilen (F-71)
       const statKeys = [];
@@ -651,7 +655,8 @@ export function confirmDeleteDeck(id) {
       }
     }
     deleteDeck(id);
-    if (isPreset && window.currentUser) {
+    if (archiviert && window.currentUser) markDirty('profile');
+    if ((isPreset || archiviert) && window.currentUser) {
       await commitDirty();
     }
     if (_expandedDeckId === id) _expandedDeckId = null;

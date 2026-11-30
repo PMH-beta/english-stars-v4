@@ -3938,6 +3938,49 @@ button.p-chip{ cursor:pointer; }
   font:700 11px var(--p-font); color:var(--p-text-2);
 }
 
+/* Profil-Statistik (30.11.2026): einklappbare Abschnitte, Kopf wie .fs-abschnitt,
+   Pfeil wie bei der Fortschritt-Karte. */
+.fs-klapp > summary{ list-style:none; cursor:pointer; }
+.fs-klapp > summary::-webkit-details-marker{ display:none; }
+#profile-decks-summary > .fs-klapp:first-child > .fs-abschnitt,
+#prof-fortschritt > .fs-klapp:first-child > .fs-abschnitt{ margin-top:0; }
+.fs-klapp[open] > summary .fs-pfeil{ background:var(--p-ink); }
+.fs-klapp[open] > summary .fs-pfeil canvas:first-child{ display:none; }
+.fs-klapp[open] > summary .fs-pfeil canvas + canvas{ display:block; }
+.fs-klapp-inhalt{ padding-bottom:2px; }
+.fs-klapp-inhalt > .fs-kacheln:first-child, .fs-klapp-inhalt > .fs-rekord:first-child{ margin-top:12px; }
+/* Wortstand als ein gestapelter Balken: sicher · in Übung · neu. */
+.fs-stapel{
+  display:flex; margin-top:10px; height:14px; border:var(--p-rahmen); border-radius:7px;
+  overflow:hidden; background:var(--p-karte-hell);
+}
+.fs-stapel i{ display:block; height:100%; }
+.fs-stapel--sicher{ background:var(--p-ok); }
+.fs-stapel--uebung{ background:var(--p-lila); }
+.fs-legende{
+  display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:8px;
+  font:800 10.5px var(--p-font); color:var(--p-text-2);
+}
+.fs-legende span{ display:inline-flex; align-items:center; gap:5px; }
+.fs-punkt{
+  width:10px; height:10px; border:var(--p-rahmen); border-radius:3px; background:var(--p-karte-hell);
+}
+.fs-staerke{
+  display:inline-flex; align-items:center; gap:6px; margin-top:12px;
+  border:var(--p-rahmen); border-radius:11px; background:var(--p-gold);
+  padding:5px 10px; font:800 11px var(--p-font);
+}
+.fs-art-ic{
+  width:44px; height:44px; flex:none;
+  border:var(--p-rahmen); border-radius:12px; background:var(--p-karte-hell);
+  display:flex; align-items:center; justify-content:center;
+}
+/* Noten-Verlauf: eine Säule je Test, höher = besser. */
+.fs-noten{ display:flex; align-items:flex-end; gap:5px; height:84px; margin-top:12px; }
+.fs-note-saeule{ flex:1; max-width:28px; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:3px; }
+.fs-note-saeule i{ display:block; width:100%; min-height:6px; border:var(--p-rahmen); border-radius:5px; }
+.fs-note-saeule span{ font:900 10px var(--p-font); }
+
 /* Fortschritt-Karte (Vorlagen, eigene Wörter, Schmiede, Trainingsplatz). */
 .fs-karte{
   display:block; margin-top:8px;

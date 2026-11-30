@@ -332,6 +332,9 @@ function _campaignFrom(profile) {
       // rechnet campaign-fight.js sie aus den eigenen Decks neu.
       cfStufe:    (c.cfStufe && Number.isInteger(c.cfStufe.s) && c.cfStufe.s >= 0 && c.cfStufe.s <= 3)
                     ? { s: c.cfStufe.s, r: String(c.cfStufe.r || '').replace(/[^01]/g, '').slice(-10) } : undefined,
+      // Gesamt-Zähler gelöschter Sammlungen (Profil-Statistik, 30.11.2026); nur Zahlen,
+      // profil-statistik.js archivLesen bereinigt beim Lesen.
+      archiv:     (c.archiv && typeof c.archiv === 'object' && !Array.isArray(c.archiv)) ? c.archiv : undefined,
     };
   }
   return { claimed: [], talerSpent: 0, run: null, equipment: {}, bossWins: 0, round: 0, stats: {}, freeStart: false, carryPotions: null, runLen: 0 };
@@ -375,7 +378,8 @@ export async function saveProfile(sd, userId) {
     && Object.values(c.stats).some(v => Number(v) > 0);
   const campTrivial = !c || typeof c !== 'object'
     || (!(Array.isArray(c.claimed) && c.claimed.length) && !c.talerSpent && !c.run
-        && !c.bossWins && !statsAny && !Object.keys(c.equipment || {}).length);
+        && !c.bossWins && !statsAny && !Object.keys(c.equipment || {}).length
+        && !(c.archiv && typeof c.archiv === 'object' && Object.keys(c.archiv).length));
   if (!campTrivial) payload.campaign = c;
   const { data, error } = await fetchWithRetry(() => supabase
     .from('profiles')
