@@ -924,11 +924,9 @@ body.in-game .mode-progress{display:block;}
 body.p-app{
   padding:0; background-image:none; background-color:var(--p-ton,var(--p-lila));
   align-items:stretch; font-family:var(--p-font);
-  transition:background-color .2s;
-}
-/* Wer Bewegung reduziert haben will, bekommt den Wechsel hart. */
-@media (prefers-reduced-motion:reduce){
-  body.p-app, .p-screen{ transition:none; }
+  /* Grundton wechselt hart (Nutzer 30.11.2026): beim Blenden zog die Statusleiste
+     des Handys verzögert nach — oben stand auf allen Geräten eine Kante. */
+  transition:none;
 }
 
 /* Der Screen füllt die Höhe und ist auf Tablet-Breite begrenzt. Der Prototyp ist
@@ -942,7 +940,7 @@ body.p-app{
   font-family:var(--p-font);
   display:flex; flex-direction:column;
   overflow-x:clip;                  /* faengt die -2px des Blatts ab */
-  transition:background-color .2s; /* Grundton-Wechsel faded kurz */
+  transition:none;                  /* Grundton-Wechsel hart, s. body.p-app */
 }
 /* Kopfbereich: liegt auf dem Grundton, über dem Blatt. Seitliches Polster
    relativ (16px von 402px Referenzbreite = 4%), damit es auf schmalen und

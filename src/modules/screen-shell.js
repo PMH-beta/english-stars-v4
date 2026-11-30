@@ -92,7 +92,7 @@ function _obenFarbe() {
 }
 let _lauf = 0, _bis = 0, _farbe = '', _beob = null;
 function _nachfuehren() {
-  _bis = performance.now() + 400;   // Blende 0,2 s + Luft
+  _bis = performance.now() + 400;   // Kampf-Overlay und Dialoge blenden noch
   if (_lauf) return;
   const bild = () => {
     if (document.body.classList.contains('p-app')) {
@@ -124,21 +124,8 @@ function setThemeColor(hex) {
 // ton: einer aus GRUNDTOENE. el: das .p-screen-Element des Screens (optional).
 export function setGrundton(ton, el) {
   if (!GRUNDTOENE.includes(ton)) { console.warn('[screen-shell] unbekannter Grundton "' + ton + '"'); return; }
-  // Ganzer Screen-Wechsel (z. B. ins Profil): der neue Screen ist noch versteckt und
-  // käme sonst hart im neuen Ton, während Body und Statusleiste noch blenden — oben
-  // stand dann eine Kante (Wunsch des Nutzers 09.10.2026). Er beginnt deshalb im
-  // bisherigen Ton und blendet mit. Bei „Bewegung reduzieren“ bleibt es ein harter Schnitt.
-  const vorher = document.body.classList.contains('p-app') ? getComputedStyle(document.body).backgroundColor : '';
-  if (vorher && el?.classList.contains('p-screen') && getComputedStyle(el).display === 'none'
-      && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    el.style.transition = 'none';
-    el.style.backgroundColor = vorher;
-    requestAnimationFrame(() => {
-      void getComputedStyle(el).backgroundColor;   // Startfarbe festhalten, dann blenden
-      el.style.transition = '';
-      el.style.backgroundColor = '';
-    });
-  }
+  // Seit 30.11.2026 wechselt der Grundton hart (style.css, body.p-app): die Blende
+  // ließ oben eine Kante zur verzögert nachziehenden Statusleiste stehen.
   for (const ziel of [document.body, el]) {
     if (!ziel) continue;
     GRUNDTOENE.forEach(t => ziel.classList.remove('p-ton-' + t));
