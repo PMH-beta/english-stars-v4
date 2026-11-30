@@ -3025,12 +3025,17 @@ export async function onAppResume() {
 // (Profil, Kampagne, Schmiede) lesen den frischen Stand beim nächsten Rendern.
 // Rückgabe: 'ok' | 'new' | 'failed' | 'skipped'.
 let _softRefreshInFlight = false;
-export async function softRefresh() {
-  if (!window.currentUser || _loginInFlight || _resumeInFlight || _softRefreshInFlight) return 'skipped';
-  if (_statsFriendMode) return 'skipped';   // Freund-Ansicht zeigt fremde Daten
+// Ob die Geste hier überhaupt neu laden darf (main.js zeigt den Knopf sonst gar
+// nicht erst — vorher erschien „Lädt neu …“ und verschwand dann wortlos).
+export function softRefreshMoeglich() {
+  if (!window.currentUser || _loginInFlight || _resumeInFlight || _softRefreshInFlight) return false;
+  if (_statsFriendMode) return false;   // Freund-Ansicht zeigt fremde Daten
   // Nur die Übersichts-Screens: in Spiel/Scan/Charakter würde ein Datentausch
   // unter der Hand einen laufenden Entwurf bzw. eine Runde zerreißen.
-  if (!['menu-screen', 'profile-screen', 'settings-screen'].includes(_currentScreen) || _overlayOffen()) return 'skipped';
+  return ['menu-screen', 'profile-screen', 'settings-screen'].includes(_currentScreen) && !_overlayOffen();
+}
+export async function softRefresh() {
+  if (!softRefreshMoeglich()) return 'skipped';
   _softRefreshInFlight = true;
   try {
     const r = await loadFromCloud();

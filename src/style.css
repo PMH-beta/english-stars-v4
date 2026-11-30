@@ -85,12 +85,6 @@ html,body{
   user-select:none;
   overscroll-behavior:none;
 }
-/* Pull-to-Refresh-Hinweis (main.js): erscheint beim Ziehen ganz oben */
-#ptr-bar{position:fixed;top:-48px;left:50%;transform:translateX(-50%);z-index:9999;
-  background:#fff;color:var(--purple);font-family:'Nunito',system-ui,sans-serif;font-size:.85rem;
-  padding:9px 18px;border-radius:50px;box-shadow:0 4px 14px rgba(0,0,0,.18);
-  transition:top .2s;pointer-events:none;white-space:nowrap;}
-#ptr-bar.show{top:14px;}
 /* Akku sparen: alle Animationen anhalten wenn User ~3 Min inaktiv */
 body.idle *,body.idle *::before,body.idle *::after{
   animation-play-state:paused !important;
@@ -3813,20 +3807,25 @@ button.p-chip{ cursor:pointer; }
 /* „Zum Schließen erneut zurück“ unten statt oben (Wunsch des Nutzers 09.10.2026),
    an derselben Stelle wie der Hinweis unten (9.4). */
 #_es-exit-toast.p-toast{ top:auto; bottom:calc(30px + env(safe-area-inset-bottom,0px)); }
-/* Ziehen zum Neuladen (9.6): Balken oben, darunter Symbol + Text. */
-#ptr-bar{
-  position:fixed; top:env(safe-area-inset-top,0px); left:0; right:0; transform:none;
-  z-index:9999; display:none; padding:0; border-radius:0; background:none; box-shadow:none;
-  transition:none; pointer-events:none; white-space:nowrap;
+/* Ziehen zum Neuladen (main.js, neu 30.11.2026): ein Papier-Knopf rutscht über den
+   Inhalt herunter, der Screen bleibt stehen. Gold = jetzt loslassen. Mit Ergebnis
+   wird er zur Pille mit Text. Bewegt wird nur der Knopf (weich beim Zurückfahren),
+   das Pixel-Symbol darin dreht in 90°-Schritten ohne Übergang. */
+#ptr-knopf{
+  position:fixed; left:50%; top:calc(env(safe-area-inset-top,0px) - 56px); z-index:9999;
+  display:none; align-items:center; justify-content:center; gap:8px;
+  min-width:48px; height:48px; padding:0 9px; box-sizing:border-box;
+  border:var(--p-rahmen); border-radius:24px; background:var(--p-karte); color:var(--p-ink);
+  font:800 12px var(--p-font); white-space:nowrap; pointer-events:none;
+  transform:translate(-50%,0); opacity:0;
 }
-#ptr-bar.show{ display:block; top:env(safe-area-inset-top,0px); }
-.ptr-spur{ position:absolute; left:24px; right:24px; top:6px; height:8px; border-radius:5px; overflow:hidden; background:var(--p-karte); }
-.ptr-spur > i{ display:block; height:100%; width:0; background:var(--p-ink); }
-.ptr-zeile{
-  height:64px; display:flex; align-items:center; justify-content:center; gap:9px;
-  font:800 12px var(--p-font); color:var(--p-ink);
-}
-.ptr-ic{ display:flex; }
+#ptr-knopf.an{ display:flex; }
+#ptr-knopf.weich{ transition:transform .26s cubic-bezier(.2,.8,.3,1), opacity .2s linear; }
+#ptr-knopf.bereit{ background:var(--p-gold); }
+#ptr-knopf.mit-text{ padding:0 16px 0 9px; }
+#ptr-knopf .ptr-text:empty{ display:none; }
+.ptr-ic{ display:flex; width:28px; height:28px; align-items:center; justify-content:center; }
+@media (prefers-reduced-motion: reduce){ #ptr-knopf.weich{ transition:none; } }
 
 /* ══ FORTSCHRITT 8.2 · 8.3 ═════════════════════════════════════════════════
    Kopf auf dem Grundton: Figur (mit Gefährte, 2×) unten bündig mit den zwei

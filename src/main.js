@@ -9,7 +9,7 @@ import { buildPool, toggleSchnell, syncSchnellForMode, startGame, confirmHome, g
 import { syncMirrorFromActiveDeck, activeDeck, switchDeck, createDeck, deleteDeck, renameDeck, deckProgress, renderDecks, deckIdGetauscht, toggleDeck, activateDeck, startGameWithDeck, newDeckPrompt, renameDeckPrompt, confirmDeleteDeck, resetDeckProgress, vmDeleteWord, vmEditWord, vmAddManual, vmAddEingabe, vmAddVerlassen, vmAddRueckgaengig, openDeckStats } from './modules/decks.js';
 import { charReiter, charOption, charSchritt, charFarbe } from './modules/avatar.js';
 import { tourAnsehen } from './modules/tour.js';
-import { showScreen, saveName, showMenu, showProfile, showEinstellungen, editPlayerName, showCharacter, showCharacterOnboarding, finishCharacterOnboarding, closeCharacter, charSpeichern, charNameBearbeiten, charZurSchmiede, showStats, showFriendStats, closeFriendStats, confirmReset, showFeedback, hideFeedback, exportData, importData, showAuth, authToggleMode, authSubmit, authResend, authLogout, authGoogleSignIn, handleLogin, handleLogout, showPasswordReset, submitPasswordReset, showNewPasswordScreen, submitNewPassword, cancelNewPassword, setActiveMode, renderModeContent, openProbetestPicker, toggleProbetestHistory, deleteProbetestEntry, uvFlip, uvSlide, uvSetForm, uvInfo, uvWaffenInfo, uvOpenFill, uvTestForge, uvTestForgeRandom, toggleUvTraining, uvTrainOpenCreate, uvTrainDelete, uvTrainToggleDeck, uvTrainChooseForms, uvTrainReset, uvTrainOpenStats, uvTrainRename, onAppResume, resumeNachholen, checkForRemoteChange, softRefresh } from './modules/ui.js';
+import { showScreen, saveName, showMenu, showProfile, showEinstellungen, editPlayerName, showCharacter, showCharacterOnboarding, finishCharacterOnboarding, closeCharacter, charSpeichern, charNameBearbeiten, charZurSchmiede, showStats, showFriendStats, closeFriendStats, confirmReset, showFeedback, hideFeedback, exportData, importData, showAuth, authToggleMode, authSubmit, authResend, authLogout, authGoogleSignIn, handleLogin, handleLogout, showPasswordReset, submitPasswordReset, showNewPasswordScreen, submitNewPassword, cancelNewPassword, setActiveMode, renderModeContent, openProbetestPicker, toggleProbetestHistory, deleteProbetestEntry, uvFlip, uvSlide, uvSetForm, uvInfo, uvWaffenInfo, uvOpenFill, uvTestForge, uvTestForgeRandom, toggleUvTraining, uvTrainOpenCreate, uvTrainDelete, uvTrainToggleDeck, uvTrainChooseForms, uvTrainReset, uvTrainOpenStats, uvTrainRename, onAppResume, resumeNachholen, checkForRemoteChange, softRefresh, softRefreshMoeglich } from './modules/ui.js';
 import { pwaInstall } from './modules/pwa.js';
 import { zeigeWochenkarte } from './modules/lernwoche.js';
 import { renderWochenBanner } from './modules/ui.js';
@@ -22,7 +22,7 @@ import { startupSequence, finishStartup, showStartGate } from './modules/startup
 import { supabase, testConnection } from './modules/supabase.js';
 import { flushPendingSync } from './modules/sync.js';
 import { startIconAutoPaint, iconHTML } from './modules/pixel-icons.js';
-import { startUiTakt } from './modules/ui-takt.js';
+import { startUiTakt, aufTakt } from './modules/ui-takt.js';
 import { startKlappAnim } from './modules/klapp-anim.js';
 import { startUnschaerfe } from './modules/unschaerfe.js';
 import { startBilderWache } from './modules/bilder-wache.js';
@@ -318,79 +318,111 @@ startUnschaerfe();  // Bewegungsunschärfe beim Gleiten (Schieber, Schmiede, Ver
 // Seite weiterhin mit (bewusst kein Hinweis-Overlay).
 try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch (e) {}
 
-// ── Pull-to-Refresh ──────────────────────────────────────────────────────────
-// overscroll-behavior:none (style.css) deaktiviert den nativen Browser-Refresh
-// → eigener: ganz oben auf der Seite nach unten ziehen lädt die App neu (holt
-// dabei auch eine neue Version). Nicht im Spiel (versehentlicher Reload =
-// Runde weg) und nicht, wenn ein inneres Scroll-Element (z.B. eine Wortliste)
-// selbst gescrollt ist.
+// ── Ziehen zum Neuladen ──────────────────────────────────────────────────────
+// overscroll-behavior:none (style.css) schaltet das Neuladen des Browsers ab →
+// eigenes: ganz oben nach unten ziehen holt den Stand frisch (softRefresh).
+// Nicht im Spiel, nicht über Dialogen, nicht wenn eine innere Liste gescrollt ist.
+//
+// Seit 30.11.2026 (Nutzer: „springt … nicht intuitiv … Text über dem Inhalt“)
+// wie bei Chrome: ein runder Knopf rutscht über den Inhalt herunter, der Screen
+// selbst bleibt stehen. Früher wurde der Screen per transform verschoben — das
+// machte ihn zum Bezugsrahmen für alles mit position:fixed darin, und genau das
+// sprang beim Ziehen und Loslassen. Der Weg ist gedämpft (Gummiband), der Pfeil
+// dreht sich mit dem Finger in 90°-Schritten (Pixel-Regel: keine Zwischenwinkel)
+// und beim Laden im gemeinsamen 8-fps-Takt. Ab der Schwelle wird der Knopf gold:
+// jetzt loslassen lädt neu. Danach zeigt er kurz das Ergebnis und fährt hoch.
 (function initPullToRefresh() {
-  const THRESHOLD = 90;   // px Zugweg bis zum Auslösen
-  const bar = document.createElement('div');
-  bar.id = 'ptr-bar';
-  // Aussehen wie 9.6: Balken oben (füllt sich mit dem Zugweg), darunter Symbol
-  // + Text; der sichtbare Screen rutscht dabei bis zu 64 px nach unten.
-  bar.innerHTML = '<div class="ptr-spur"><i></i></div><div class="ptr-zeile"><span class="ptr-ic"></span><span class="ptr-text"></span></div>';
-  document.body.appendChild(bar);
-  const fill = bar.querySelector('.ptr-spur > i');
-  const icEl = bar.querySelector('.ptr-ic'), txtEl = bar.querySelector('.ptr-text');
-  let zustand = '';
-  const zeige = (icon, text, dreht) => {
-    if (zustand === icon + text) return;   // nur bei Wechsel neu zeichnen
-    zustand = icon + text;
-    icEl.innerHTML = iconHTML(icon, 28).replace('<canvas ', dreht ? '<canvas data-ui="rot90" data-a="2" ' : '<canvas ');
-    txtEl.textContent = text;
+  const MAX = 96;          // weiter rutscht der Knopf nicht (px unter der Statusleiste)
+  const DAEMPF = 90;       // Gummiband: y = MAX · (1 − e^(−Weg/DAEMPF))
+  const SCHWELLE = 64;     // ab hier löst Loslassen aus (≈ 100 px Fingerweg)
+  const RAST = 68;         // hier wartet der Knopf, solange geladen wird
+  const MIN_LADEN = 650;   // so lange dreht er mindestens (sonst nur ein Zucken)
+  const knopf = document.createElement('div');
+  knopf.id = 'ptr-knopf';
+  knopf.setAttribute('aria-hidden', 'true');
+  knopf.innerHTML = '<span class="ptr-ic"></span><span class="ptr-text"></span>';
+  document.body.appendChild(knopf);
+  const icEl = knopf.querySelector('.ptr-ic'), txtEl = knopf.querySelector('.ptr-text');
+  const ruhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let icName = '';
+  const symbol = (name) => { if (icName !== name) { icName = name; icEl.innerHTML = iconHTML(name, 28); } };
+  let viertel = 0;
+  const dreh = (n) => { viertel = n; icEl.style.transform = (n % 4) ? `rotate(${(n % 4) * 90}deg)` : ''; };
+  const stelle = (y, weich) => {
+    knopf.classList.toggle('weich', !!weich);
+    knopf.style.transform = `translate(-50%, ${Math.round(y)}px)`;
+    knopf.style.opacity = String(Math.min(1, y / 36));
   };
-  let geschoben = null;
-  const schiebe = (px) => {
-    if (!geschoben) geschoben = [...document.querySelectorAll('.p-screen')].find((s) => s.style.display !== 'none' && getComputedStyle(s).display !== 'none') || null;
-    if (!geschoben) return;
-    geschoben.style.transform = px ? `translateY(${px}px)` : '';
-    if (!px) geschoben = null;
-  };
-  let startY = 0, dist = 0, active = false;
+  const text = (t) => { txtEl.textContent = t; knopf.classList.toggle('mit-text', !!t); };
+  let phase = 'ruhe';      // ruhe | zieht | laedt | fertig
+  let startX = 0, startY = 0, weg = 0, aktiv = false, entschieden = false;
   const innerScrolled = (t) => {
     for (let n = t; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) return true;
     return false;
   };
+  const weg2y = (d) => MAX * (1 - Math.exp(-Math.max(0, d) / DAEMPF));
+  const zurueck = () => {
+    phase = 'ruhe';
+    stelle(0, true);
+    knopf.classList.remove('bereit');
+    setTimeout(() => { if (phase === 'ruhe') { knopf.classList.remove('an'); text(''); dreh(0); } }, 260);
+  };
+  aufTakt(() => { if (phase === 'laedt' && !ruhig()) dreh(viertel + 1); });
+
   document.addEventListener('touchstart', (e) => {
-    active = window.scrollY <= 0 && !document.body.classList.contains('in-game')
+    aktiv = phase === 'ruhe' && e.touches.length === 1 && window.scrollY <= 0
+      && !document.body.classList.contains('in-game')
       && !document.documentElement.classList.contains('popup-offen')
-      && !innerScrolled(e.target);
+      && !innerScrolled(e.target) && softRefreshMoeglich();
+    entschieden = false;
+    startX = e.touches[0].clientX;
     startY = e.touches[0].clientY;
-    dist = 0;
+    weg = 0;
   }, { passive: true });
+
   document.addEventListener('touchmove', (e) => {
-    if (!active) return;
-    if (window.scrollY > 0) { active = false; bar.classList.remove('show'); schiebe(0); return; }
-    dist = e.touches[0].clientY - startY;
-    if (dist <= 10) { bar.classList.remove('show'); schiebe(0); return; }
-    bar.classList.add('show');
-    fill.style.width = Math.min(100, Math.round(dist / THRESHOLD * 100)) + '%';
-    schiebe(Math.min(64, Math.round(dist * 0.6)));
-    if (dist > THRESHOLD) zeige('refresh', 'Loslassen zum Neuladen', true);
-    else zeige('refresh', 'Ziehen zum Aktualisieren', false);
-  }, { passive: true });
-  document.addEventListener('touchend', () => {
-    if (active && dist > THRESHOLD) {
-      // Kein location.reload() mehr: das bootete die App komplett neu und landete
-      // dadurch auf dem Ladescreen mit „Los geht's" (bzw. im Anmeldescreen, wenn
-      // die Sitzung abgelaufen war). softRefresh holt nur die Daten neu und baut
-      // den sichtbaren Screen wieder auf — man bleibt, wo man war.
-      zeige('refresh', 'Lädt neu …', true);
-      softRefresh().then((r) => {
-        schiebe(0);
-        if (r === 'ok') zeige('check', 'Aktueller Stand', false);
-        else if (r === 'failed') zeige('cloud', 'Keine Verbindung', false);
-        else { bar.classList.remove('show'); return; }   // 'new'/'skipped': stumm
-        setTimeout(() => bar.classList.remove('show'), 1000);
-      });
-    } else {
-      bar.classList.remove('show');
-      schiebe(0);
+    if (!aktiv) return;
+    const dx = e.touches[0].clientX - startX, dy = e.touches[0].clientY - startY;
+    // Richtung erst nach ein paar Pixeln festlegen: seitlich (Schieber, Schmiede)
+    // oder nach oben (Scrollen) gehört nicht zur Geste.
+    if (!entschieden) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      entschieden = true;
+      if (dy <= 0 || Math.abs(dx) > Math.abs(dy)) { aktiv = false; return; }
+      phase = 'zieht';
+      symbol('refresh'); text(''); dreh(0);
+      knopf.classList.add('an');
+      startY = e.touches[0].clientY;   // ab hier zählt der Weg (kein Sprung um die 8 px)
     }
-    active = false; dist = 0;
+    if (window.scrollY > 0) { aktiv = false; zurueck(); return; }
+    weg = e.touches[0].clientY - startY;
+    const y = weg2y(weg);
+    stelle(y, false);
+    knopf.classList.toggle('bereit', y >= SCHWELLE);
+    if (!ruhig()) dreh(Math.max(0, Math.floor(weg / 26)));
   }, { passive: true });
+
+  const ende = () => {
+    if (!aktiv) return;
+    aktiv = false;
+    if (phase !== 'zieht') return;
+    if (weg2y(weg) < SCHWELLE) { zurueck(); return; }
+    phase = 'laedt';
+    knopf.classList.remove('bereit');
+    stelle(RAST, true);
+    const t0 = Date.now();
+    softRefresh().catch(() => 'failed').then((r) => new Promise((ok) =>
+      setTimeout(() => ok(r), Math.max(0, MIN_LADEN - (Date.now() - t0))))).then((r) => {
+      phase = 'fertig';
+      dreh(0);
+      if (r === 'ok') { symbol('check'); text('Aktueller Stand'); }
+      else if (r === 'failed') { symbol('cloud'); text('Keine Verbindung'); }
+      else { zurueck(); return; }   // 'new'/'skipped': stumm
+      setTimeout(zurueck, 1100);
+    });
+  };
+  document.addEventListener('touchend', ende, { passive: true });
+  document.addEventListener('touchcancel', () => { if (aktiv && phase === 'zieht') { aktiv = false; zurueck(); } }, { passive: true });
 })();
 
 // Gedrückt-Zustand (Update 1 „Stil A", Fragmente A.1/A.2): alles Antippbare sinkt

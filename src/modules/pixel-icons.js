@@ -308,8 +308,45 @@ export function iconHTML(name, size = ICON_GRID, { cls = '', style = '' } = {}) 
 }
 
 // Einzelnes Canvas füllen. Bereits bemalte werden übersprungen.
+// Gestochen scharf auf jedem Handy (Wunsch des Nutzers 30.11.2026): Viele Handys
+// haben ein krummes devicePixelRatio (2,625 · 2,75). Ein Icon-Pixel wird dort mal
+// 5, mal 6 Gerätepixel breit — dünne Striche (Pfeil, Haken) wirken ausgefranst.
+// Deshalb rastet jedes Icon auf eine ganze Zahl Gerätepixel je Icon-Pixel ein.
+// Der Platz im Layout bleibt genau gleich: der Unterschied geht in den Rand,
+// das Bild bleibt mittig. Bei ganzzahligem Verhältnis (1, 2, 3) ändert sich nichts.
+function rasteIcon(c) {
+  const d = c.dataset;
+  if (!d.iconW) {
+    const w = c.style.width, h = c.style.height;
+    if (!/px$/.test(w) || !/px$/.test(h)) return;
+    d.iconW = parseFloat(w); d.iconH = parseFloat(h);
+    d.iconM = [c.style.marginTop, c.style.marginRight, c.style.marginBottom, c.style.marginLeft].join('|');
+  }
+  const dpr = window.devicePixelRatio || 1;
+  const w0 = +d.iconW, h0 = +d.iconH, m = d.iconM.split('|');
+  const ganz = (box, n) => { const g = box / n * dpr, r = Math.max(1, Math.round(g)); return Math.abs(g - r) < 0.02 ? box : n * r / dpr; };
+  const w = ganz(w0, c.width), h = ganz(h0, c.height);
+  const rand = (orig, delta) => (Math.abs(delta) < 0.001 ? orig : `calc(${orig || '0px'} + ${delta.toFixed(3)}px)`);
+  c.style.width = w + 'px'; c.style.height = h + 'px';
+  c.style.marginTop = rand(m[0], (h0 - h) / 2); c.style.marginBottom = rand(m[2], (h0 - h) / 2);
+  c.style.marginRight = rand(m[1], (w0 - w) / 2); c.style.marginLeft = rand(m[3], (w0 - w) / 2);
+}
+let _dprWache = null;
+function dprBeobachten() {
+  if (_dprWache || typeof matchMedia !== 'function') return;
+  const neu = () => {
+    _dprWache = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    _dprWache.addEventListener('change', () => {
+      document.querySelectorAll('canvas[data-icon-w]').forEach(rasteIcon);
+      neu();
+    }, { once: true });
+  };
+  neu();
+}
+
 export function paintIconCanvas(c) {
   if (!c || c.dataset.iconPainted === '1') return;
+  rasteIcon(c);
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, c.width, c.height);
   if (c.dataset.icon === 'meteor') { drawMeteor(ctx); c.dataset.iconPainted = '1'; return; }
@@ -357,6 +394,7 @@ export function paintIcons(root = document) {
 let _observer = null;
 export function startIconAutoPaint() {
   if (_observer) return;
+  dprBeobachten();
   paintIcons(document);
   let pending = false;
   _observer = new MutationObserver(() => {
