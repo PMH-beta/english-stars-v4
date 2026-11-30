@@ -282,7 +282,9 @@ function hero(c){
  mk('head');if(!fc)S.ell(15.6,21.5,2.3,3,'skin',{hard:true}).ell(38.4,21.5,2.3,3,'skin',{hard:true});
  S.ell(cx,19.5,fc?11.45:11.5,12,'skin',{g:'hd'}).ell(cx,24.8,9.6,7.4,'skin',{g:'hd'});
  if(fc){const ex=fc>0?18.2:35.8,er=Math.round(ex)-(fc>0?0:1);S.ell(ex,22,2.1,2.8,'skin',{nw:true,hard:true});S.rect(er,22,er,23,'skin',{nw:true,flat:1});}
- const E=PO.eyes||EYES[c.eyes];[22.5,31.5].forEach(x=>{const X=Math.round(x),hi=[X-1,20];
+ const E=c.zu?'zu':PO.eyes||EYES[c.eyes];[22.5,31.5].forEach(x=>{const X=Math.round(x),hi=[X-1,20];
+  // Blinzeln (30.11.2026): Lid als Strich, Brille und Wimpern bleiben.
+  if(E==='zu'){const A=EYES[c.eyes];if(A==='punkte')S.line(X-1,22,X,22,'void:1');else if(A==='brille')S.line(X-2,22,X,22,'void:1');else S.line(X-2,22,X+1,22,'void:1');if(A==='wimpern')S.px('void:1',x<27?[[X-3,21]]:[[X+2,21]]);if(A==='brille'){S.line(X-3,19,X+1,19,'void:2').line(X-3,24,X+1,24,'void:2').line(X-3,19,X-3,24,'void:2').line(X+1,19,X+1,24,'void:2');if(x<27)S.line(X+2,21,X+5,21,'void:2');}}
   if(E==='au'){if(x<27)S.px('void:1',[[X-2,20],[X-1,21],[X,21],[X-2,22]]);else S.px('void:1',[[X+1,20],[X-1,21],[X,21],[X+1,22]]);}
   if(E==='rund'){S.dot(x,21.6,1.4,1.9,'void:1');S.px('#ffffff',[hi]);}
   if(E==='gross'){S.dot(x,21.5,2,2.5,'void:1');S.dot(x+.2,22.6,1.2,1.1,'iris:4');S.px('#ffffff',[[X-1,20],[X-1,21]]);}

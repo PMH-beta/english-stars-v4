@@ -15,6 +15,10 @@ function createPixelAnimator(){
   const SHADOW='#1F1F2461',INK='#1F1F24',WHITE='#FFFFFF',GOLD='#FFD66B',HURT='#FF4D5E',GLOW='#C9B8FF',GLOW2='#8B6FE8';
   const ANIMS={
     idle:{fps:4,loop:true,frames:[{},{sq:1},{sq:1,nk:1},{nk:1}]},
+    // Stehen des Helden (30.11.2026, Wunsch: natürlicher): drei Atemzüge zu 2,5 s mit Halten
+    // oben und unten statt 1-s-Wippen, dazwischen Blinzeln (Pose blink = Augen zu, ein Bild,
+    // einmal doppelt). Bleibt 4 fps; Bild 0 = Ruhe (reduzierte Bewegung).
+    stand:{fps:4,loop:true,frames:[0,1,2].flatMap(n=>[{},{},{},{},{sq:1},{sq:1,nk:1},{sq:1,nk:1},{sq:1,nk:1},{sq:1,nk:1},{nk:1}].map((f,i)=>(n===0&&i===1)||(n===2&&(i===1||i===3))?Object.assign({pose:'blink'},f):f))},
     attack:{fps:8,hit:3,frames:[{pose:'wind',dx:-2,sh:-2,sq:1},{pose:'wind',dx:-3,sh:-3,sq:1},{pose:'smear',dx:10,sh:3,sq:-1,fx:'streak'},{pose:'strike',dx:14,sh:2,fx:'spark'},{pose:'strike',dx:10,sh:1},{dx:4}]},
     hurt:{fps:8,frames:[{pose:'ouch',flash:1,dx:-3,sh:-2},{pose:'ouch',tint:1,dx:-5,sh:-3,sq:1},{pose:'ouch',dx:-4,sh:-2},{pose:'ouch',dx:-2,sh:-1},{dx:-1}]},
     shoot:{fps:8,hit:4,launch:2,frames:[{pose:'wind',dx:-1,sq:1},{pose:'wind',dx:-2,sh:-1,sq:1},{pose:'smear',dx:-3,sh:-2},{pose:'strike',dx:-2,sh:-1},{pose:'strike',dx:-1},{dx:0}]},
@@ -46,7 +50,7 @@ function createPixelAnimator(){
   const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
   const CLAW=(()=>{const g=[];for(let y=0;y<9;y++){const r=Array(15).fill('.');for(let k=0;k<3;k++){const x=1+k*4+Math.floor((8-y)/2);if(y===0||y===8){r[x]='K';continue;}r[x]='W';if(r[x-1]==='.')r[x-1]='K';if(r[x+1]==='.')r[x+1]='K';}g.push(r.join(''));}return g;})();
   const CHOMP=['.KKKKKKK.','KWWWWWWWK','KWKWKWKWK','.K.K.K.K.','.K.K.K.K.','KWKWKWKWK','KWWWWWWWK','.KKKKKKK.'],SPLAT=['..K...K..','.KCK.KLK.','KCLCKCCCK','.KCCCCCK.','KCCKCCLCK','.K.KCCK.K','....KK...'];
-  const ATK={dolch:{fps:8,hit:3,frames:[{pose:'wind',dx:-2,sq:1},{pose:'strike',dx:7,sh:2,fx:'tick'},{pose:'wind2',dx:2},{pose:'strike2',dx:11,sh:3,fx:'spark'},{pose:'strike2',dx:8,sh:1},{dx:3}]},axt:{fps:8,hit:3,frames:[{pose:'wind',dx:-2,sh:-3},{pose:'wind',dx:-3,sh:-4},{pose:'smear',dx:7,sh:2},{pose:'strike',dx:12,sh:4,sq:1,fx:'spark',band:[.35,1]},{pose:'strike',dx:11,sh:3,sq:1},{dx:4}]},hammer:{fps:8,hit:3,frames:[{pose:'wind',dx:-2,sq:2},{pose:'lift',dx:3,dy:-5,sq:-1},{pose:'smear',dx:9,dy:-2},{pose:'strike',dx:12,sq:2,fx:'quake',band:[.5,1]},{pose:'strike',dx:12,sq:1,fx:'dust'},{dx:4}]},streitkolben:{fps:8,hit:3,frames:[{pose:'wind',dx:-3,sq:2,sh:-2},{pose:'wind',dx:-4,sq:2,sh:-2},{pose:'smear',dx:8,sh:2},{pose:'strike',dx:12,sh:2,sq:-1,fx:'spark',band:[0,.4]},{pose:'strike',dx:10,sh:1},{dx:4}]},stab:{fps:8,hit:4,launch:2,mz:[0,.45],frames:[{pose:'wind',sq:1},{pose:'wind',dx:-1,sq:1},{pose:'smear',dx:2},{pose:'strike',dx:1},{pose:'strike'},{}]}}; const IDLE_STYLE={hover:[{},{dy:-1},{dy:-2},{dy:-1}],wobble:[{},{sq:1,wd:1},{sq:2,wd:2},{sq:1,wd:1}]};
+  const ATK={dolch:{fps:8,hit:3,frames:[{pose:'wind',dx:-2,sq:1},{pose:'strike',dx:7,sh:2,fx:'tick'},{pose:'wind2',dx:2},{pose:'strike2',dx:11,sh:3,fx:'spark'},{pose:'strike2',dx:8,sh:1},{dx:3}]},axt:{fps:8,hit:3,frames:[{pose:'wind',dx:-2,sh:-3},{pose:'wind',dx:-3,sh:-4},{pose:'smear',dx:7,sh:2},{pose:'strike',dx:12,sh:4,sq:1,fx:'spark',band:[.35,1]},{pose:'strike',dx:11,sh:3,sq:1},{dx:4}]},hammer:{fps:8,hit:3,frames:[{pose:'wind',dx:-2,sq:2},{pose:'lift',dx:3,dy:-5,sq:-1},{pose:'smear',dx:9,dy:-2},{pose:'strike',dx:12,sq:2,fx:'quake',band:[.5,1]},{pose:'strike',dx:12,sq:1,fx:'dust'},{dx:4}]},streitkolben:{fps:8,hit:3,frames:[{pose:'wind',dx:-3,sq:2,sh:-2},{pose:'wind',dx:-4,sq:2,sh:-2},{pose:'smear',dx:8,sh:2},{pose:'strike',dx:12,sh:2,sq:-1,fx:'spark',band:[0,.4]},{pose:'strike',dx:10,sh:1},{dx:4}]},stab:{fps:8,hit:4,launch:2,mz:[0,.45],frames:[{pose:'wind',sq:1},{pose:'wind',dx:-1,sq:1},{pose:'smear',dx:2},{pose:'strike',dx:1},{pose:'strike'},{}]}}; const IDLE_STYLE={hover:[{},{},{dy:-1},{dy:-2},{dy:-2},{dy:-1}],wobble:[{},{},{sq:1,wd:1},{sq:2,wd:2},{sq:2,wd:2},{sq:1,wd:1}]},E_STAND=[{},{},{sq:1},{sq:1,nk:1},{sq:1,nk:1},{nk:1}];
   const STYLE={bat:'hover',batR:'hover',geist:'hover',auge:'hover',irrlicht:'hover',buch:'hover',schatten:'hover',kristall:'hover',slimeG:'wobble',slimeV:'wobble',slimeF:'wobble',slimeK:'wobble',kroete:'wobble',pilz:'wobble'};
   const TICK=['..K..','.KWK.','KWYWK','.KWK.','..K..'],PUFF=['...KKK..KK..','..KWWWKKWWK.','.KWWWWWWWWWK','KWWCWWWCWWWK','KCWCCWCCCWCK','.KCCCCCCCCK.','..KKKKKKKK..'],PUFF_S=['..KK.KK..','.KWWKWWK.','KWCWWCWWK','.KCCCCCK.','..KKKKK..'],DUSTC='#F3EBD8',PEB='#7A5A3A'; const SPARK=['....K....','...KWK...','.K.KWK.K.','..KWYWK..','KWWYYYWWK','..KWYWK..','.K.KWK.K.','...KWK...','....K....'];
   const rgba=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16),h.length>7?parseInt(h.slice(7,9),16):255];
@@ -102,14 +106,14 @@ function createPixelAnimator(){
     const gap=sh?Math.max(0,Math.round(sh.cy-1-bb.y1)):0;g.gap=gap;
     {const cnt={};B.col.forEach(c=>{if(!c||c===SHADOW||c===INK)return;const q=rgba(c);if(q[0]+q[1]+q[2]<150)return;cnt[c]=(cnt[c]||0)+1;});let best=null;for(const k in cnt)if(!best||cnt[k]>cnt[best])best=k;g.main=best;}
     const frames={},atk=role==='enemy'?(opt.atk||'lunge'):null,die=role==='enemy'?(opt.die||'fall'):null;
-    const AN=role==='enemy'?{idle:{fps:4,frames:IDLE_STYLE[style]||ANIMS.idle.frames},attack:E_ATK[atk]||E_ATK.lunge,hurt:{fps:8,frames:E_HURT[style]||ANIMS.hurt.frames},win:{fps:8,frames:(E_WIN[style]||E_WIN.breathe).map((f,i)=>atk==='cast'&&i>0&&i<4?Object.assign({glow:i===2?2:1},f):f)},die:{fps:8,frames:E_DIE[die]||E_DIE.fall},ko:{fps:4,frames:E_KO[die]||E_KO.fall}}
-      :{idle:ANIMS.idle,attack:(opt.attack&&ATK[opt.attack])||(opt.ranged?ANIMS.shoot:ANIMS.attack),hurt:ANIMS.hurt,win:ANIMS.win,die:ANIMS.die,ko:ANIMS.ko};
+    const AN=role==='enemy'?{idle:{fps:4,frames:IDLE_STYLE[style]||E_STAND},attack:E_ATK[atk]||E_ATK.lunge,hurt:{fps:8,frames:E_HURT[style]||ANIMS.hurt.frames},win:{fps:8,frames:(E_WIN[style]||E_WIN.breathe).map((f,i)=>atk==='cast'&&i>0&&i<4?Object.assign({glow:i===2?2:1},f):f)},die:{fps:8,frames:E_DIE[die]||E_DIE.fall},ko:{fps:4,frames:E_KO[die]||E_KO.fall}}
+      :{idle:PS.blink?ANIMS.stand:ANIMS.idle,attack:(opt.attack&&ATK[opt.attack])||(opt.ranged?ANIMS.shoot:ANIMS.attack),hurt:ANIMS.hurt,win:ANIMS.win,die:ANIMS.die,ko:ANIMS.ko};
     const ranged=role==='enemy'?atk==='cast':!!opt.ranged;
     for(const name in AN){const fr=(name==='idle'&&role!=='enemy'&&IDLE_STYLE[style])?IDLE_STYLE[style]:AN[name].frames;
-      frames[name]=fr.map(f=>{const P2=f.pose&&PS[f.pose];return frame(P2||B,sh,f,Object.assign({},g,{hasPose:!!P2}));});}
+      const memo={};frames[name]=fr.map(f=>{const mk=JSON.stringify(f);if(memo[mk])return memo[mk];const P2=f.pose&&PS[f.pose];return memo[mk]=frame(P2||B,sh,f,Object.assign({},g,{hasPose:!!P2}));});}   // gleiche Bilder (Stehen mit Halten) nur einmal
     const U={x0:1e9,x1:-1,y0:1e9,y1:-1};for(const k in frames)frames[k].forEach(im=>{const q=bounds(im,true);if(q.x1<0)return;U.x0=Math.min(U.x0,q.x0);U.x1=Math.max(U.x1,q.x1);U.y0=Math.min(U.y0,q.y0);U.y1=Math.max(U.y1,q.y1);});
     const fw=U.x1-U.x0+1,fh=U.y1-U.y0+1;
-    for(const k in frames)frames[k]=frames[k].map(im=>{const col=new Array(fw*fh);for(let y=0;y<fh;y++)for(let x=0;x<fw;x++)col[y*fw+x]=im.col[(y+U.y0)*im.w+x+U.x0];return {w:fw,h:fh,col};});
+    const cut=new Map();for(const k in frames)frames[k]=frames[k].map(im=>cut.get(im)||cut.set(im,(()=>{const col=new Array(fw*fh);for(let y=0;y<fh;y++)for(let x=0;x<fw;x++)col[y*fw+x]=im.col[(y+U.y0)*im.w+x+U.x0];return {w:fw,h:fh,col};})()).get(im));
     const OX=g.M-U.x0,OY=g.P-U.y0,AT=AN.attack;
     const hitPoint={x:OX+(dir>0?bb.x0+(bb.x1-bb.x0)*.7:bb.x0+(bb.x1-bb.x0)*.3),y:OY+bb.y0+(bb.y1-bb.y0)*.5},body={x:OX+(bb.x0+bb.x1+1)/2,y:OY+(bb.y0+bb.y1+1)/2};
     let muzzle=null;if(ranged){const im=frames.attack[AT.launch],q=bounds(im),ya=Math.round(q.y0+(q.y1-q.y0)*(AT.mz?AT.mz[0]:.2)),yz=Math.round(q.y0+(q.y1-q.y0)*(AT.mz?AT.mz[1]:.62));let mx=-1,my=0;
@@ -141,6 +145,7 @@ export function heroCombatSheet(cfg) {
   for (const [k, p] of Object.entries(posesFor(type))) poses[k] = draw({ W: 112, pose: p });
   // Niederlage: Zwischenbild (50° gekippt) und Liegebild (Waffe liegt vor dem Helden am Boden). img.ox = Versatz zum Kampfbild.
   poses.kneel = heroKneel(cfg); poses.fall = heroFall(cfg); poses.down = heroDown(cfg);
+  poses.blink = draw({ zu: 1 });   // Blinzeln im Stehen (ANIMS.stand)
   const sheet = PXA.build(shadowed(draw({})), poses, { role: 'hero', ysq: 50, ynk: 33, ranged, attack: PXA.ATK[type] ? type : undefined });
   if (type === 'bogen') sheet.projectile = decodeSprite(ARROWS[weapon.which === 'pp' ? 'pp' : 'past']);
   if (type === 'stab') { sheet.projectile = decodeSprite(MAGIC.orb); sheet.impact = decodeSprite(MAGIC.burst); sheet.projectileHead = .67; }
@@ -188,7 +193,8 @@ export class SpritePlayer {
     this.cv = canvas; this.sheet = sheet; this.scale = scale;
     this.reduced = reducedMotion ?? (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     this.frames = {};
-    for (const k in sheet.frames) this.frames[k] = sheet.frames[k].map(PXA.toCanvas);
+    const cv = new Map();   // gleiche Bilder (Stehen mit Halten) teilen sich ein Canvas
+    for (const k in sheet.frames) this.frames[k] = sheet.frames[k].map((im) => cv.get(im) || cv.set(im, PXA.toCanvas(im)).get(im));
     Object.assign(canvas, { width: sheet.fw, height: sheet.fh });
     Object.assign(canvas.style, { position: 'absolute', imageRendering: 'pixelated', width: sheet.fw * scale + 'px', height: sheet.fh * scale + 'px', left: -sheet.ox * scale + 'px', top: -sheet.oy * scale + 'px' });
     this.play('idle');

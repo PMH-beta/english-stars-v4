@@ -685,6 +685,18 @@ function _schutzMeldung(icon, titel, grund, ton) {
   setTimeout(() => d.remove(), 1600);
 }
 
+// Die Bühne ruckt kurz, wenn der Held getroffen wird (CSS .is-ruck). Klasse erst
+// entfernen und neu setzen, damit ein zweiter Treffer die Animation neu startet.
+function _ruck() {
+  const b = document.querySelector('.cf-buehne');
+  if (!b) return;
+  b.classList.remove('is-ruck');
+  void b.offsetWidth;
+  b.classList.add('is-ruck');
+  clearTimeout(_ruck.t);
+  _ruck.t = setTimeout(() => b.classList.remove('is-ruck'), 400);
+}
+
 // Aufschlag-Splitter: ein paar Pixel fliegen vom Getroffenen weg (CSS .cf-spark,
 // Richtung/Weite je Splitter über --dx/--dy). Kurz, hart gesteppt, kein Glow.
 function _impactBurst(overId, color) {
@@ -729,7 +741,7 @@ function _strike(wer, dmgText, color, treffer, danach) {
     playSchlag(held ? 'schlag' : 'treffer');
     _impactBurst(ziel, color);
     getroffen?.play('hurt');
-    if (!held) p.pet?.play('hurt');   // der Gefaehrte zuckt mit
+    if (!held) { p.pet?.play('hurt'); _ruck(); }   // der Gefaehrte zuckt mit, die Bühne ruckt
   };
   if (!angreifer) { onHit(); if (danach) danach(); return; }
   // Waehrend des Angriffs liegen Held und Gefaehrte vor dem Gegner.
@@ -756,6 +768,7 @@ function _onMiss() {
   _setBars();
   _ctx.players?.hero?.play('hurt');
   _ctx.players?.pet?.play('hurt');
+  _ruck();
   _impactBurst('cf-hero', '#ff8787');
   _damagePop('cf-hero', '−' + STORM_MISS_DMG, '#ff8787');
   save();

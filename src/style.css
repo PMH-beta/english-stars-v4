@@ -2574,6 +2574,11 @@ button.p-chip{ cursor:pointer; }
    und Gegner bei jedem Fenster an derselben Stelle der Kulisse stehen. Werte aus
    den Fragmenten bei 402 × 874 — die Bühne sind dort die unteren 314 px. */
 .cf-buehne{ position:relative; z-index:2; flex:none; height:314px; width:100%; max-width:402px; margin:0 auto; }
+/* Rucken der Bühne, wenn der Held getroffen wird (30.11.2026): 3 Takte à 125 ms,
+   ganze Pixel, hart gesteppt. Bei reduzierter Bewegung aus. */
+.cf-buehne.is-ruck{ animation:cfRuck .375s steps(1,end); }
+@keyframes cfRuck{ 0%{translate:-2px 0} 33.33%{translate:2px 0} 66.67%{translate:0 1px} 100%{translate:0 0} }
+@media (prefers-reduced-motion:reduce){ .cf-buehne.is-ruck{ animation:none; } }
 .cf-hero{ position:absolute; left:calc(50% - 161px); bottom:126px; width:108px; height:174px; }
 .cf-feind-platz{ position:absolute; left:calc(50% + 36px); bottom:128px; width:144px; height:156px; z-index:3; }
 .cf-feind-platz.boss{ left:calc(50% - 5px); bottom:124px; width:192px; height:204px; }

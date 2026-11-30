@@ -95,13 +95,32 @@ export function imgTag(cfg, opts = {}) {
 // ── Menü-Bühne (8.1–8.3) ────────────────────────────────────────────────────
 // Figur und Gefährte als EIN Bild (START-HERE „Menü-Bühne“: dx 26, dy 3, ein
 // gemeinsamer Schatten), ohne Gefährten shadowed(hero). Die Figur atmet
-// (data-ui="idle", 4 Bilder, 4 fps): Zeilen oberhalb der Taille (Figur Zeile 50,
+// (data-ui="idle", 4 fps, Ablauf siehe STEH_SCHRITTE): Zeilen oberhalb der Taille (Figur Zeile 50,
 // Gefährte Fußzeile − 6) rutschen 1 px nach unten, Schatten und Beine bleiben
 // stehen, der Gefährte atmet einen Takt versetzt. Nachgebaut nach der Methode
 // uiIdle der Referenzdatei — alle vier Bilder mit dem Zuschnitt von Bild 0,
 // damit nichts springt.
-const _ATEM = [0, 1, 1, 0];
-const _buehnen = new Map();   // Schlüssel → 4 Canvas-Bilder (der Takt malt daraus)
+// Stehen (30.11.2026, Wunsch: natürlicher, mit Blinzeln): statt vier Bildern ein
+// Ablauf aus 60 Schritten zu 4 fps (15 s). Die Figur atmet ruhig (2,5 s je
+// Atemzug, oben und unten gehalten), der Gefährte schneller (1,5 s), und die
+// Figur blinzelt ab und zu (ein Schritt = 250 ms, einmal doppelt). Gleiche
+// Bilder werden nur einmal gebaut; bilder.folge sagt, welches Bild je Schritt
+// dran ist (ui-takt.js). Bild 0 = Ruhe, so steht sie bei reduzierter Bewegung.
+const STEH_SCHRITTE = 60;
+const _hAtem = (q) => (q % 10 < 5 ? 0 : 1);
+const _pAtem = (q) => ((q + 2) % 6 < 3 ? 0 : 1);
+const _BLINZELN = new Set([1, 21, 23, 44]);
+function _ablauf(teil) {
+  const bilder = [], nr = new Map(), folge = [];
+  for (let q = 0; q < STEH_SCHRITTE; q++) {
+    const [k, mach] = teil(q);
+    if (!nr.has(k)) { nr.set(k, bilder.length); bilder.push(mach()); }
+    folge.push(nr.get(k));
+  }
+  bilder.folge = folge;
+  return bilder;
+}
+const _buehnen = new Map();   // Schlüssel → Canvas-Bilder + .folge (60 Schritte, der Takt malt daraus)
 // Schlüssel → die 4 Pixelbilder dazu. Handys verwerfen im Hintergrund manchmal den
 // Inhalt von Canvas-Bildern (13.10.2026: Figur weg bis zum Neustart) — dann baut
 // _bilderZu die Canvas-Bilder hieraus neu (buehnenVerwerfen).
@@ -122,6 +141,7 @@ function _bilderZu(k) {
     const q = _buehnenQuelle.get(k);
     if (!q) return null;
     b = q.map((img) => toCanvas(img, 1));
+    if (q.folge) b.folge = q.folge;
     _buehnen.set(k, b);
   }
   return b;
@@ -287,11 +307,8 @@ export function petHoloHTML(petIdx, colorIdx, scale = 1) {
 }
 
 function _atemBilder(cfg, gear, gefaehrte) {
-  const H = hero(gear ? { ...cfg, gear } : cfg).render();
-  if (!gefaehrte) {
-    const img = shadowed(H);
-    return _ATEM.map((f) => _senken(img, 50, f));
-  }
+  const c2 = gear ? { ...cfg, gear } : cfg, H = hero(c2).render(), Hz = hero({ ...c2, zu: 1 }).render();
+  if (!gefaehrte) return _figurAblauf(H, Hz);
   const Pt = pet(gefaehrte.kind, gefaehrte.color).render();
   const dx = 26, dy = 3, ps = _unterkante(Pt) - 6;
   const fh = _fuss(H), fp = _fuss(Pt), gH = fh.yb + 1, gP = gH + dy, oy = fp.fl ? gP - Pt.h : gP - (fp.yb + 1);
@@ -305,7 +322,7 @@ function _atemBilder(cfg, gear, gefaehrte) {
   const Y1 = Math.ceil(Math.max(H.h, oy + Pt.h, ...E.map((e) => e.cy + e.ry)));
   const W = X1 - X0, HH = Y1 - Y0;
   // ph = Holo-Schritt (nur beim Schillernden Gefährten, gefaehrte.holo).
-  const baue = (hf, pf, ph = 0) => {
+  const baue = (hf, pf, ph = 0, zu = 0) => {
     const col = new Array(W * HH).fill(null);
     for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) {
       const px = x + X0 + 0.5, py = y + Y0 + 0.5;
@@ -317,7 +334,7 @@ function _atemBilder(cfg, gear, gefaehrte) {
         if (v) col[(y + o2 - Y0) * W + x + ox - X0] = v;
       }
     };
-    setze(_senken(H, 50, hf), 0, 0);
+    setze(_senken(zu ? Hz : H, 50, hf), 0, 0);
     setze(gefaehrte.holo ? holoBild(_senken(Pt, ps, pf), ph) : _senken(Pt, ps, pf), dx, oy);
     return col;
   };
@@ -332,7 +349,18 @@ function _atemBilder(cfg, gear, gefaehrte) {
     for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) o[y * w2 + x] = col[(y + y0) * W + x + x0];
     return { w: w2, h: h2, col: o };
   };
-  return [0, 1, 2, 3].map((f) => schneide(f ? baue(_ATEM[f], _ATEM[(f + 1) % 4], f) : c0));
+  return _ablauf((q) => {
+    const hf = _hAtem(q), pf = _pAtem(q), ph = gefaehrte.holo ? q % 4 : 0, zu = _BLINZELN.has(q) ? 1 : 0;
+    return [`${hf}${pf}${ph}${zu}`, () => schneide(q ? baue(hf, pf, ph, zu) : c0)];
+  });
+}
+// Figur allein (Bühne ohne Gefährten, Editor): Atmen ab Zeile 50 und Blinzeln.
+function _figurAblauf(H, Hz) {
+  const a = shadowed(H), z = shadowed(Hz);
+  return _ablauf((q) => {
+    const hf = _hAtem(q), zu = _BLINZELN.has(q) ? 1 : 0;
+    return [`${hf}${zu}`, () => _senken(zu ? z : a, 50, hf)];
+  });
 }
 
 /**
@@ -354,7 +382,6 @@ export function stageHTML(cfg, { gear, gefaehrte = null, scale = 2 } = {}) {
 // Bühne: Figur mit Pixel-Schatten und Gefährte (Menü-Ansicht mit Schatten), je
 // 3×, beide atmend — die Figur ab Zeile 50, der Gefährte ab Fußzeile − 6
 // (wie uiIdle der Referenz für E_st…/E_pet…).
-function _atemEinzeln(img, split) { return _ATEM.map((f) => _senken(img, split, f)); }
 function _canvasAtem(k, bilder, scale, d) {
   const { width: w, height: h } = (_bilderZu(k) || _merkeBuehne(k, bilder()))[0];
   return `<canvas data-ui="idle"${d ? ` data-d="${d}"` : ''} data-idle="${encodeURIComponent(k)}" width="${w}" height="${h}"`
@@ -368,14 +395,16 @@ export function atemBilderHTML(k, bilder, scale = 2) {
   return _canvasAtem(JSON.stringify(['ab', k]), bilder, scale, 0);
 }
 export function editorFigurHTML(cfg, scale = 3) {
-  return _canvasAtem(JSON.stringify(['ef', cfg]), () => _atemEinzeln(shadowed(hero(cfg).render()), 50), scale, 0);
+  return _canvasAtem(JSON.stringify(['ef', cfg]), () => _figurAblauf(hero(cfg).render(), hero({ ...cfg, zu: 1 }).render()), scale, 0);
 }
 export function editorPetHTML(petIdx, colorIdx, scale = 3, holo = false) {
   const kind = petKind(petIdx), farbe = petColorHex(petIdx, colorIdx);
   return _canvasAtem(JSON.stringify(['ep', kind, farbe, holo ? 1 : 0]), () => {
-    const img = petMenuImage(kind, farbe);
-    const bilder = _atemEinzeln(img, _unterkante(img) - 6);
-    return holo ? bilder.map((b, f) => holoBild(b, f)) : bilder;   // Schillernder Gefährte
+    const img = petMenuImage(kind, farbe), s = _unterkante(img) - 6;
+    return _ablauf((q) => {
+      const pf = _pAtem(q), ph = holo ? q % 4 : 0;   // Schillernder Gefährte: Holo-Schritt
+      return [`${pf}${ph}`, () => (holo ? holoBild(_senken(img, s, pf), ph) : _senken(img, s, pf))];
+    });
   }, scale, 2);
 }
 
@@ -459,12 +488,15 @@ export function createPetPlayer(el, kind, color, scale = 2, holo = false) {
     Object.assign(cv.style, { imageRendering: 'pixelated', display: 'block' });
     el.replaceChildren(cv);
   };
-  let timer = null, idle = petBattleFrames(kind, color, 'idle');
+  // Stehen (30.11.2026, ruhiger): je 3 Takte unten und oben wie auf der Menü-Bühne
+  // (_pAtem) statt des schnellen 1-s-Wippens aus idle[0..3].
+  let timer = null;
+  const idle = petBattleFrames(kind, color, 'idle'), RUHE = [0, 0, 0, 1, 1, 1];
   const ruhe = () => {
     clearInterval(timer);
     let i = 0;
     zeig(idle[0]);
-    timer = setInterval(() => { i = (i + 1) % idle.length; zeig(idle[i]); }, 1000 / PET_BATTLE.idleFps);
+    timer = setInterval(() => { i = (i + 1) % RUHE.length; zeig(idle[RUHE[i]]); }, 1000 / PET_BATTLE.idleFps);
   };
   ruhe();
   return {

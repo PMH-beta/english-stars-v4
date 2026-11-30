@@ -20,7 +20,17 @@ import { stageFrames } from './hero.js';
 const TAKT_MS = 125;
 const icon = (ctx, name, w, h) => drawIcon(ctx, name, w, h);
 // Atem-Bilder der Menü-Bühne (data-ui="idle", Profil und Fortschritt).
-const idleFrames = (el) => stageFrames(el);
+// ui-anim.js zeigt fest Bild (Schritt % 4). Bühnen mit eigenem Ablauf
+// (bilder.folge, 30.11.2026: ruhiges Atmen und Blinzeln) bekommen deshalb vier
+// Verweise auf das Bild, das in diesem Schritt dran ist.
+let _jetzt = 0;
+const idleFrames = (el) => {
+  const b = stageFrames(el);
+  if (!b || !b.folge) return b;
+  const i = b.folge[Math.floor((_jetzt + (+el.dataset.d || 0)) / 2) % b.folge.length];
+  const v = b._vier || (b._vier = []);
+  return v[i] || (v[i] = [b[i], b[i], b[i], b[i]]);
+};
 
 let _t = 0;
 let _timer = null;
@@ -65,6 +75,7 @@ function _tick() {
   // dann nicht das ganze Dokument durchsuchen. Neu eingefügte fängt der Sofort-Start.
   if (!_neu.size && !document.querySelector('[data-ui]')) return;
   const t = _t++;
+  _jetzt = t;
   const vorher = _merke();
   _haupt.tick(t);
   for (const [root, e] of _neu) {
