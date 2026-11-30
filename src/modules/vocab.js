@@ -8,7 +8,7 @@ import { supabase } from './supabase.js';
 import { effectivePct, statKeyFor, wortScore, spellingStand, SP_TEILE } from './stats.js';
 import { MAX_PRESET_CATEGORIES } from './config.js';
 import { iconHTML } from './pixel-icons.js';
-import { deckUebersichtHTML, zahlenAnimieren } from './profil-statistik.js';
+import { deckUebersichtHTML, zahlenAnimieren, ringHTML, zahlHTML, knopfHTML } from './profil-statistik.js';
 import { ensureTesseract } from './lazyload.js';
 import { paddleLaden, paddleErkennen } from './scan-paddle.js';
 import { vokabelZeilen } from './scan-bild.js';
@@ -273,7 +273,7 @@ function _wordTablesHtml(deck) {
     return { s: sum.asked || stand.fertig ? sum : null, st: { cls, label: stand.geschafft + '/3' } };
   }
   // 30.11.2026 (Wunsch „ein Ticken schöner, weniger listenhaft“): jede Übungsart
-  // als einklappbare Karte mit „x von N sicher“ und Balken; die Wörter stehen darin.
+  // als einklappbare Tafel mit Ring und „x von N sicher“; die Wörter stehen darin.
   function makeTable(suf, icon, title) {
     let sicher = 0;
     const rows = vocab.map(v => {
@@ -293,10 +293,12 @@ function _wordTablesHtml(deck) {
       return `<div class="vm-st-zeile"><span class="vm-st-en">${window.escHtml(v.en)}</span><span class="vm-st-de">${window.escHtml(v.de)}</span><span>${stand}</span>${rf}</div>`;
     }).join('');
     const pct = vocab.length ? Math.round(sicher / vocab.length * 100) : 0;
-    return `<details class="fs-karte vm-st-klapp"><summary><div class="fs-karte-kopf"><span class="fs-art-ic">${iconHTML(icon, 28)}</span>`
-      + `<div class="fs-karte-text"><div class="fs-karte-titel">${title}</div><div class="fs-karte-sub">${sicher} von ${vocab.length} Wörtern sicher</div></div>`
-      + `<span class="fs-prozent">${pct}%</span><span class="fs-pfeil">${iconHTML('chevron', 14)}${iconHTML('chevronUpLight', 14)}</span></div>`
-      + `<div class="fs-balken"><i class="fs-balken--lila" style="width:${pct}%"></i></div></summary>`
+    // 30.11.2026 (Nutzer: Zahlen gehen unter, zu viele Flächen): Ring mit Prozent
+    // statt Kästchen + Balken; nur der runde Knopf rechts sinkt beim Antippen ein.
+    return `<details class="fs-tafel vm-st-klapp"><summary class="vm-st-sum">`
+      + ringHTML([[pct / 100, 'var(--p-ok)']], `<b>${zahlHTML(pct)}%</b>`, 's')
+      + `<div class="fs-art-text"><div class="fs-art-name">${iconHTML(icon, 14)}<span>${title}</span></div>`
+      + `<div class="fs-art-sub">${sicher} von ${vocab.length} Wörtern sicher</div></div>${knopfHTML()}</summary>`
       + `<div class="vm-st-karte"><div class="vm-st-kopf"><span>Englisch</span><span>Deutsch</span><span>Stand</span><span>R / F</span></div>${rows}</div></details>`;
   }
   return makeTable('_mc', 'book', 'Vokabeln') + makeTable('_sp', 'pencil', 'Rechtschreibung') + makeTable('_pr', 'mic', 'Aussprache');

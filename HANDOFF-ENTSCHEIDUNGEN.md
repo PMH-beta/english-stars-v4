@@ -337,3 +337,4 @@ Boss-Krone. Es gelten weiter die Regeln oben.
 | Feuerprobe mehrfach | Auf Wunsch (30.11.2026, mit mehreren Lagerfeuern je Weg): Bringt eine weitere bestandene Feuerprobe dieselbe Art wie der schon gewonnene Bonus, addieren sich die Werte (Stärke +1 → +2); eine andere Art ersetzt ihn wie bisher. | 30.11.2026 |
 | Ausrüstungs-Bühne: Räume | Auf Wunsch (30.11.2026): Der heutige Raum hinter der Figur war nur ein Platzhalter. Neue, verschiedene Räume entwerfen (Claude gestaltet), im Profil unter „Bearbeiten“ wählbar, und der gewählte Raum ist auch im Profilbild zu sehen. | 30.11.2026 |
 | Frisuren im Modul | Auf Wunsch (30.11.2026): Frisuren dürfen direkt in pixel-hero-fine.js geändert und ergänzt werden, jede Änderung mit Kommentar markiert; der Rest des Moduls bleibt unverändert. | 30.11.2026 |
+| Wochenziel in der Profil-Statistik | Auf Rückfrage (30.11.2026): bleibt als eigener Abschnitt wie heute (auch in der Freund-Ansicht), wird nur neu gestaltet. | 30.11.2026 |

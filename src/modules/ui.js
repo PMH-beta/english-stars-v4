@@ -13,7 +13,7 @@ import { iconHTML } from './pixel-icons.js';
 import { namenPrompt, nameErlaubt } from './pruefen.js';
 import { uvMap, uvLernstand, constellationWords, FORGE_DISC, SLOTS_PER_FORM, uvTrainProgress, uvTrainForms, uvTrainWords, uvPruneOrphanSlotStats, UV_TRAIN_MIN, migrateUvTrainStats } from './irregular-game.js';
 import { raumMalen } from './raum.js';
-import { statistikZahlen, sammlungArchivieren, klappAbschnitt, abschnittOffen, bilanzHTML, faehigkeitenHTML, probetestZahlenHTML, uvZahlenHTML, statistikBinden } from './profil-statistik.js';
+import { statistikZahlen, sammlungArchivieren, klappAbschnitt, abschnittOffen, bilanzHTML, faehigkeitenHTML, probetestZahlenHTML, uvZahlenHTML, statistikBinden, ringHTML, statHTML, zahlHTML } from './profil-statistik.js';
 import { renderAvatarInto, renderCharacter, resetCharacterFeature, setCharacterCompanion, stageHTMLFor, charEditorOeffnen, charEditorGeaendert, charEditorUebernehmen, charAenderungenFragen } from './avatar.js';
 import { paintStages } from './hero.js';
 import { installHinweisEinmal, installMoeglich } from './pwa.js';
@@ -23,7 +23,7 @@ import { renderFriendsSection, refreshFriendBadge, friendProgress, subscribeFrie
 import { renderCampaign, renderCampaignDemo, updateTalerBadge, refreshClaimedTaler } from './campaign.js';
 import { tourStarten, tourLaeuft, tourZurueck, tourAbbrechen, TOUR_SCHRITTE } from './tour.js';
 import { itemTag, forgeTag, forgeGrauTag, PART_ANIM } from './world.js';
-import { wochenStand, wochenKnopfText, wochenTageHTML, wochenBalkenHTML, wochenLetzteHTML, lernTageFrom, frischGeschafftAbholen, WOCHE_TALER } from './lernwoche.js';
+import { wochenStand, wochenKnopfText, lernTageFrom, frischGeschafftAbholen, WOCHE_TALER, TAG_SCHWELLE } from './lernwoche.js';
 import { wochenKnopfHTML, feuerAnteil, feuerAnmalen } from './wochenfeuer.js';
 
 // ────────────────────────────────────────────────
@@ -2116,7 +2116,7 @@ async function _fortschrittHTML() {
     + k('woche', 'calendar', 'Wochenziel', _wocheBlock(), false)
     + k('kampagne', 'map', 'Kampagne', _campaignBlock(), false)
     + k('probetest', 'test', 'Probetest', probetestZahlenHTML(z), false)
-    + k('uv', 'hammer', 'Unregelmäßige', uvZahlenHTML(z), false);
+    + k('uv', 'hammer', 'Formen', uvZahlenHTML(z), false);
 }
 
 // Zahlen wie im Entwurf mit Leerzeichen als Tausendertrenner („1 240").
@@ -2189,23 +2189,45 @@ function _vocabWordRows(words, ws, presetId) {
   return _fsWortListe(zeilen, 'lila', ['Wählen', 'Schreiben', 'Sprechen']);
 }
 
-// LU-14 Wochenziel: diese Woche und wie oft geschafft; in der Freund-Ansicht
-// darunter jeweils der eigene Wert („du …“). wochenStand bereinigt fremde Werte
-// zu Zahlen (lernTageFrom), es kommt also kein HTML aus dem Freundes-Konto durch.
+// LU-14 Wochenziel: Ring (diese Woche), wie oft geschafft, letzte Woche und die
+// sieben Tage als Säulen. In der Freund-Ansicht darunter jeweils der eigene Wert
+// („du …“). wochenStand bereinigt fremde Werte zu Zahlen (lernTageFrom), es kommt
+// also kein HTML aus dem Freundes-Konto durch.
 function _wocheBlock() {
   const st = wochenStand(window.SD);
   const ich = _ichZumVergleich();
   const du = ich ? wochenStand(ich) : null;
-  const kachel = (icon, zahl, label, gold, duText) => `<div class="fs-kachel${gold ? ' is-gold' : ''}">`
-    + `<div class="fs-kachel-kopf">${iconHTML(icon, 28)}<span class="fs-kachel-zahl">${zahl}</span></div>`
-    + `<div class="fs-kachel-lbl">${label}</div>${duText ? `<div class="fs-du">${duText}</div>` : ''}</div>`;
-  return `<div class="fs-kacheln lw-kacheln">`
-    + kachel(st.ok ? 'check' : 'calendar', `${st.summe}/${st.ziel}`, 'Diese Woche', st.ok, du && `du ${du.summe}/${du.ziel}`)
-    + kachel('trophy', `${st.geschafftGesamt}×`, 'Geschafft', false, du && `du ${du.geschafftGesamt}×`)
-    + `</div><div class="fs-lauf lw-fs-woche">${wochenBalkenHTML(st)}${wochenTageHTML(st, true)}${wochenLetzteHTML(st)}</div>`;
+  const n = (v) => _fsZahl(Math.max(0, Math.round(Number(v)) || 0));
+  const ring = ringHTML([[Math.min(1, st.summe / Math.max(1, st.ziel)), st.ok ? 'var(--p-ok)' : 'var(--p-gold)']],
+    `<b>${zahlHTML(st.summe)}</b><small>von ${n(st.ziel)}</small>`, 'l');
+  const status = st.ok ? 'Wochenziel geschafft!'
+    : !st.laeuft ? 'Startet mit dem nächsten richtigen Wort'
+    : `Noch ${n(st.fehlt)} ${st.fehlt === 1 ? 'richtige Antwort' : 'richtige Antworten'}`;
+  const rest = st.laeuft && !st.ok ? `<div class="fs-held-lbl">${st.restTage === 1 ? 'heute letzter Tag' : `noch ${n(st.restTage)} Tage`}</div>` : '';
+  const letzte = st.letzteDaten
+    ? `<div class="fs-held-zeile">${iconHTML('calendar', 14)}<span>Letzte Woche: <b>${n(st.letzte)}</b> richtig${st.letzteOk ? ' · geschafft' : ''}</span></div>` : '';
+  const kopf = `<div class="fs-held">${ring}<div class="fs-held-text"><div class="fs-held-titel">Diese Woche</div>`
+    + `<div class="fs-held-lbl">${status}</div>${rest}${du ? _fsDu(du.summe, ` von ${n(du.ziel)}`) : ''}`
+    + `<div class="fs-held-zeile">${iconHTML('trophy', 14)}<span>Wochenziel <b>${zahlHTML(st.geschafftGesamt)}×</b> geschafft</span></div>`
+    + `${du ? _fsDu(du.geschafftGesamt, '×') : ''}${letzte}</div></div>`;
+  // Säulen: Höhe nach richtigen Antworten des Tages, die Linie markiert die
+  // Schwelle, ab der ein Tag als gelernt zählt.
+  const max = Math.max(TAG_SCHWELLE, ...st.tage.map((t) => Number(t.n) || 0));
+  const linie = (TAG_SCHWELLE / max * 100).toFixed(1);
+  const saeulen = st.tage.map((t) => {
+    const h = t.zukunft ? 0 : (Number(t.n) || 0) / max * 100;
+    const cls = 'fs-tag' + (t.gearbeitet ? ' is-ja' : '') + (t.heute ? ' is-heute' : '') + (t.zukunft ? ' is-zukunft' : '');
+    return `<div class="${cls}"><span class="fs-tag-n">${t.zukunft ? '' : n(t.n)}</span>`
+      + `<div class="fs-tag-spur"><b class="fs-tag-linie" style="bottom:${linie}%"></b><i data-hoehe="${h.toFixed(1)}" style="height:${h.toFixed(1)}%"></i></div>`
+      + `<span class="fs-tag-k">${t.kurz}</span></div>`;
+  }).join('');
+  return `<div class="fs-tafel">${kopf}<div class="fs-trenn"></div>`
+    + `<div class="fs-tafel-kopf"><span>Richtige Antworten je Tag</span></div>`
+    + `<div class="fs-tage">${saeulen}</div>`
+    + `<div class="fs-fuss"><b class="fs-strich"></b><span>ab ${TAG_SCHWELLE} richtigen ist der Tag geschafft</span></div></div>`;
 }
 
-// Kampagne nach 8.3: Rekord-Karte, sechs Kennzahlen, aktueller Lauf.
+// Kampagne: Rekord, sechs Kennzahlen, aktueller Lauf — alles in einer Tafel.
 function _campaignBlock() {
   const c = (window.SD.campaign && typeof window.SD.campaign === 'object') ? window.SD.campaign : {};
   // Gleiche Rechnung wie talerAvailable() (claimed − ausgegeben), aber über das
@@ -2229,9 +2251,7 @@ function _campaignBlock() {
     taler: Math.max(0, (Array.isArray(ic.claimed) ? ic.claimed.length : 0) - (typeof ic.talerSpent === 'number' ? ic.talerSpent : 0)),
     fight: ist.fight || 0, irregular: ist.irregular || 0, potions: ist.potions || 0, treasures: ist.treasures || 0,
   } : null;
-  const kachel = (icon, zahl, label, gold, duWert) => `<div class="fs-kachel${gold ? ' is-gold' : ''}">`
-    + `<div class="fs-kachel-kopf">${iconHTML(icon, 28)}<span class="fs-kachel-zahl">${_fsZahl(zahl)}</span></div>`
-    + `<div class="fs-kachel-lbl">${label}</div>${du ? _fsDu(duWert) : ''}</div>`;
+  const stat = (icon, wert, label, duWert) => statHTML(icon, zahlHTML(zahl(wert)), label, du ? _fsDu(duWert) : '');
   let lauf;
   const run = c.run;
   if (run && run.map) {
@@ -2245,28 +2265,30 @@ function _campaignBlock() {
       const cls = i + 1 < row ? 'is-fertig' : i + 1 === row ? 'is-jetzt' : i === rows - 1 ? 'is-boss' : '';
       return `<span${cls ? ` class="${cls}"` : ''}></span>`;
     }).join('');
-    lauf = `<div class="fs-lauf-kopf"><span>Aktueller Lauf</span><span>Reihe ${row} / ${rows}</span></div>`
+    lauf = `<div class="fs-tafel-kopf"><span>Aktueller Lauf</span><span>Reihe ${row} / ${rows}</span></div>`
       + `<div class="fs-reihen" style="grid-template-columns:repeat(${rows},1fr)">${segs}</div>`
       + `<div class="fs-reihen-lbl"><span>Start</span><span>Boss</span></div>`
       + `<div class="fs-hp">${iconHTML('heart', 14)}<div class="fs-hp-spur"><i style="width:${hpPct}%"></i></div>`
       + `<span class="fs-hp-wert">${hp}/${hpMax}</span></div>`;
   } else {
-    lauf = `<div class="fs-lauf-kopf"><span>Aktueller Lauf</span></div><div class="fs-lauf-leer">Kein Lauf aktiv.</div>`;
+    lauf = `<div class="fs-tafel-kopf"><span>Aktueller Lauf</span></div><div class="fs-lauf-leer">Kein Lauf aktiv.</div>`;
   }
-  const lost = st.runsLost || 0;
-  return `<div class="fs-rekord">
-      <span class="fs-rekord-ic">${iconHTML('trophy', 42)}</span>
-      <div class="fs-rekord-text"><div class="fs-rekord-kicker">Rekord · längster Lauf</div>
-        <div class="fs-rekord-wert">${_fsZahl(rekord)} ${rekord === 1 ? 'Reihe' : 'Reihen'}</div>${du ? _fsDu(du.rekord, du.rekord === 1 ? ' Reihe' : ' Reihen') : ''}</div>
-      <span class="fs-rekord-chip">${iconHTML('crown', 14)}${rekordBosse} ${rekordBosse === 1 ? 'Boss' : 'Bosse'}</span>
-    </div>
-    <div class="fs-kacheln">
-      ${kachel('crown', bosses, 'Bosse', true, du && du.bosse)}${kachel('coin', taler, 'Taler', true, du && du.taler)}${kachel('sword', st.fight || 0, 'Gegner', false, du && du.fight)}
-      ${kachel('orb', st.irregular || 0, 'Unregelm.', false, du && du.irregular)}${kachel('potion', st.potions || 0, 'Tränke', false, du && du.potions)}${kachel('gem', st.treasures || 0, 'Schätze', false, du && du.treasures)}
-    </div>
-    <div class="fs-lauf">${lauf}
-      <div class="fs-gescheitert">${iconHTML('skull', 14)}${_fsZahl(lost)} ${lost === 1 ? 'Lauf' : 'Läufe'} gescheitert</div>
-    </div>`;
+  const lost = zahl(st.runsLost);
+  return `<div class="fs-tafel"><div class="fs-held">`
+    + `<span class="fs-pokal">${iconHTML('trophy', 42)}</span>`
+    + `<div class="fs-held-text"><div class="fs-held-titel">Rekord · längster Lauf</div>`
+    + `<div class="fs-held-zahl">${zahlHTML(rekord)}<small>${rekord === 1 ? 'Reihe' : 'Reihen'}</small></div>`
+    + `${du ? _fsDu(du.rekord, du.rekord === 1 ? ' Reihe' : ' Reihen') : ''}`
+    + `<span class="fs-best">${iconHTML('crown', 14)}${_fsZahl(rekordBosse)} ${rekordBosse === 1 ? 'Boss' : 'Bosse'} im Rekordlauf</span></div>`
+    + `</div><div class="fs-trenn"></div><div class="fs-stats">`
+    + stat('crown', bosses, bosses === 1 ? 'Boss besiegt' : 'Bosse besiegt', du && du.bosse)
+    + stat('coin', taler, 'Taler', du && du.taler)
+    + stat('sword', st.fight, 'Gegner', du && du.fight)
+    + stat('portal', st.irregular, 'Unregelmäßige', du && du.irregular)
+    + stat('potion', st.potions, 'Tränke', du && du.potions)
+    + stat('gem', st.treasures, 'Schätze', du && du.treasures)
+    + `</div><div class="fs-trenn"></div>${lauf}`
+    + `<div class="fs-fuss">${iconHTML('skull', 14)}<span>${_fsZahl(lost)} ${lost === 1 ? 'Lauf' : 'Läufe'} gescheitert</span></div></div>`;
 }
 
 // „Eigene Wörter": pro Sammlung mit selbst angelegten (nicht-Vorlage) Wörtern

@@ -2,7 +2,7 @@
 // Profil-Statistik (Wunsch des Nutzers, 30.11.2026): Statt langer Listen je
 // Sammlung zeigt das Profil zusammengefasste Werte über den ganzen Verlauf,
 // also wie viel, wie gut und wie man lernt. Die Abschnitte lassen sich
-// einklappen, die Zahlen zählen beim Öffnen im 8-fps-Takt hoch.
+// einklappen, die Zahlen zählen beim Öffnen hoch, die Ringe füllen sich.
 // Die Details je Wort stehen weiter in der Deck-Statistik (Vokabeln → Sammlung
 // → Statistik).
 //
@@ -12,7 +12,6 @@
 
 import { wortScore } from './stats.js';
 import { iconHTML } from './pixel-icons.js';
-import { aufTakt } from './ui-takt.js';
 import { uvLernstand, uvTrainProgress } from './irregular-game.js';
 
 const MODI = ['vocab', 'spelling', 'pronounce', 'mixed_vocab'];
@@ -152,101 +151,151 @@ export function statistikZahlen(SD) {
 }
 
 // ── HTML ─────────────────────────────────────────────────────────────
+// Neugestaltung 30.11.2026 (Nutzer: „Auswertung ok, Design passt nicht“): je
+// Abschnitt EINE Tafel statt vieler umrandeter Kacheln, Ringe statt Balken,
+// Begriffe wie im Spiel (Vokabeln, Rechtschreibung, Aussprache, Probetest).
 
-const _zahl = (n) => `<span data-zahl="${_n(n)}">${_fmt(n)}</span>`;
-const _du = (ich, wert, einheit = '') => ich ? `<div class="fs-du">du ${_fmt(wert)}${einheit}</div>` : '';
-function _kachel(icon, n, label, gold, duHTML = '') {
-  return `<div class="fs-kachel${gold ? ' is-gold' : ''}"><div class="fs-kachel-kopf">${iconHTML(icon, 28)}`
-    + `<span class="fs-kachel-zahl">${_zahl(n)}</span></div><div class="fs-kachel-lbl">${label}</div>${duHTML}</div>`;
+/** Zahl, die beim Öffnen hochzählt (nur Zahlen — auch aus fremden Ständen). */
+export const zahlHTML = (n) => `<span class="fs-z" data-zahl="${_n(n)}">${_fmt(n)}</span>`;
+const _zahl = zahlHTML;
+const _du = (ich, wert, einheit = '') => ich ? `<div class="fs-du">du ${_fmt(_n(wert))}${einheit}</div>` : '';
+const _q = (c, p) => (p ? Math.round(c / p * 100) : 0);
+const _plural = (n, eins, viele) => (n === 1 ? eins : viele);
+
+/**
+ * Ring (Kreisdiagramm): teile = [[Anteil 0…1, CSS-Farbe], …] ab 12 Uhr im
+ * Uhrzeigersinn, der Rest bleibt Spur. mitte = HTML in der Mitte. gr = s|m|l.
+ */
+export function ringHTML(teile, mitte, gr = 'm') {
+  let start = 0;
+  const boegen = teile.map(([a, ton]) => {
+    const len = Math.max(0, Math.min(100 - start, (Number(a) || 0) * 100));
+    const s = start;
+    start += len;
+    if (len < 0.05) return '';
+    return `<circle class="fs-ring-bogen" cx="50" cy="50" r="40" pathLength="100" style="stroke:${ton}"`
+      + ` data-l="${len.toFixed(2)}" data-s="${s.toFixed(2)}" stroke-dasharray="${len.toFixed(2)} 100" stroke-dashoffset="${(-s).toFixed(2)}"/>`;
+  }).join('');
+  return `<div class="fs-ring fs-ring--${gr}"><svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-90 50 50)">`
+    + `<circle class="fs-ring-spur" cx="50" cy="50" r="40"/>${boegen}</g>`
+    + `<circle class="fs-ring-rand" cx="50" cy="50" r="47"/><circle class="fs-ring-rand" cx="50" cy="50" r="33"/></svg>`
+    + `<div class="fs-ring-mitte">${mitte}</div></div>`;
 }
-const _balken = (pct, ton) => `<div class="fs-balken"><i class="fs-balken--${ton}" data-breite="${Math.max(0, Math.min(100, Math.round(pct)))}" style="width:${Math.max(0, Math.min(100, Math.round(pct)))}%"></i></div>`;
 
-/** Einklappbarer Abschnitt: Kopf wie bisher (Symbol, Titel, Linie) plus Pfeil. */
+/** Kennzahl ohne eigenen Rahmen: Symbol, Zahl, Beschriftung (in einer Tafel). */
+export function statHTML(icon, zahl, label, duHTML = '') {
+  return `<div class="fs-stat">${iconHTML(icon, 28)}<span class="fs-stat-zahl">${zahl}</span>`
+    + `<span class="fs-stat-lbl">${label}</span>${duHTML}</div>`;
+}
+
+/** Runder Knopf zum Auf- und Zuklappen: nur er sinkt beim Antippen ein (data-press). */
+export const knopfHTML = () => '<span class="fs-knopf" data-press aria-hidden="true"></span>';
+
+/** Einklappbarer Abschnitt: Symbol, Titel, rechts der Knopf. */
 export function klappAbschnitt(id, icon, titel, inner, offen) {
   return `<details class="fs-klapp" data-klapp="${id}"${offen ? ' open' : ''}><summary class="fs-abschnitt">`
     + `<span class="fs-abschnitt-ic">${iconHTML(icon, 28)}</span><span class="fs-abschnitt-titel">${titel}</span>`
-    + `<span class="fs-abschnitt-linie"></span><span class="fs-pfeil">${iconHTML('chevron', 14)}${iconHTML('chevronUpLight', 14)}</span>`
-    + `</summary><div class="fs-klapp-inhalt">${inner}</div></details>`;
+    + `${knopfHTML()}</summary><div class="fs-klapp-inhalt">${inner}</div></details>`;
+}
+
+// Wörter als Ring: sicher gelernt · am Üben · noch neu.
+function _woerterRing(woerter, sicher, angefangen, duHTML = '') {
+  const neu = Math.max(0, woerter - sicher - angefangen);
+  const a = (x) => (woerter ? x / woerter : 0);
+  return `<div class="fs-held">`
+    + ringHTML([[a(sicher), 'var(--p-ok)'], [a(angefangen), 'var(--p-lila)']],
+      `<b>${_zahl(woerter)}</b><small>${_plural(woerter, 'Wort', 'Wörter')}</small>`, 'm')
+    + `<div class="fs-legende2">`
+    + `<div><b class="fs-punkt fs-punkt--ok"></b>${_zahl(sicher)}<span>sicher gelernt</span></div>`
+    + `<div><b class="fs-punkt fs-punkt--lila"></b>${_zahl(angefangen)}<span>am Üben</span></div>`
+    + `<div><b class="fs-punkt"></b>${_zahl(neu)}<span>noch neu</span></div>${duHTML}</div></div>`;
 }
 
 /** „Deine Bilanz": wie viel, wie gut, wie viele Wörter sicher. */
 export function bilanzHTML(z, ich) {
   const j = z.jetzt;
-  const neu = Math.max(0, j.woerter - j.sicher - j.angefangen);
-  const anteil = (x) => (j.woerter ? x / j.woerter * 100 : 0);
-  const wortstand = j.woerter
-    ? `<div class="fs-lauf"><div class="fs-lauf-kopf"><span>Deine Wörter jetzt</span><span>${_fmt(j.woerter)}</span></div>`
-      + `<div class="fs-stapel"><i class="fs-stapel--sicher" data-breite="${anteil(j.sicher).toFixed(2)}" style="width:${anteil(j.sicher)}%"></i>`
-      + `<i class="fs-stapel--uebung" data-breite="${anteil(j.angefangen).toFixed(2)}" style="width:${anteil(j.angefangen)}%"></i></div>`
-      + `<div class="fs-legende"><span><b class="fs-punkt fs-stapel--sicher"></b>${_zahl(j.sicher)} sicher</span>`
-      + `<span><b class="fs-punkt fs-stapel--uebung"></b>${_zahl(j.angefangen)} in Übung</span>`
-      + `<span><b class="fs-punkt"></b>${_zahl(neu)} neu</span></div></div>`
-    : '';
+  const kopf = `<div class="fs-held">`
+    + ringHTML([[z.quote / 100, 'var(--p-ok)']], `<b>${_zahl(z.quote)}%</b><small>richtig</small>`, 'l')
+    + `<div class="fs-held-text"><div class="fs-held-zahl">${_zahl(z.fragen)}</div>`
+    + `<div class="fs-held-lbl">${_plural(z.fragen, 'Frage', 'Fragen')} beantwortet</div>${_du(ich, ich && ich.fragen)}`
+    + `<div class="fs-held-zeile">${iconHTML('flame', 14)}<span>Beste Serie: <b>${_zahl(z.serie)}</b> richtig hintereinander</span></div>`
+    + `${_du(ich, ich && ich.serie)}</div></div>`;
+  const duW = ich ? `<div class="fs-du">du ${_fmt(ich.jetzt.sicher)} von ${_fmt(ich.jetzt.woerter)} sicher</div>` : '';
+  const woerter = j.woerter
+    ? `<div class="fs-trenn"></div><div class="fs-tafel-kopf"><span>Deine Wörter</span></div>${_woerterRing(j.woerter, j.sicher, j.angefangen, duW)}`
+    : `<div class="fs-trenn"></div><div class="fs-leer">Noch keine Wörter — leg im Reiter „Vokabeln“ eine Sammlung an.</div>`;
+  const altW = Math.max(0, z.woerter - j.woerter), altS = Math.max(0, z.sicher - j.sicher);
   const archiv = z.geloescht
-    ? `<div class="fs-gescheitert">${iconHTML('box', 14)}inklusive ${_fmt(z.geloescht)} gelöschter ${z.geloescht === 1 ? 'Sammlung' : 'Sammlungen'}</div>`
+    ? `<div class="fs-fuss">${iconHTML('box', 14)}<span>Dazu ${_fmt(altW)} ${_plural(altW, 'Wort', 'Wörter')} aus ${_fmt(z.geloescht)} gelöschten ${_plural(z.geloescht, 'Sammlung', 'Sammlungen')}, ${_fmt(altS)} davon sicher</span></div>`
     : '';
-  return `<div class="fs-rekord">
-      <span class="fs-rekord-ic">${iconHTML('chart', 42)}</span>
-      <div class="fs-rekord-text"><div class="fs-rekord-kicker">Fragen beantwortet</div>
-        <div class="fs-rekord-wert">${_zahl(z.fragen)}</div>${_du(ich, ich && ich.fragen)}</div>
-      <span class="fs-rekord-chip">${iconHTML('target', 14)}<span>${_zahl(z.quote)}% richtig</span></span>
-    </div>
-    <div class="fs-kacheln">
-      ${_kachel('check', z.sicher, 'Wörter sicher', true, _du(ich, ich && ich.sicher))}${_kachel('flame', z.serie, 'Beste Serie', false, _du(ich, ich && ich.serie))}${_kachel('book', z.woerter, 'Wörter', false, _du(ich, ich && ich.woerter))}
-    </div>${wortstand}${archiv}`;
+  return `<div class="fs-tafel">${kopf}${woerter}${archiv}</div>`;
 }
 
-/** „So lernst du": Trefferquote und sichere Wörter je Übungsart, dazu die Stärke. */
+/** „So lernst du": je Übungsart, wie viel davon richtig war, dazu die Stärke. */
 export function faehigkeitenHTML(z) {
   const ARTEN = [
-    { m: 'vocab', icon: 'check', name: 'Wählen' },
-    { m: 'spelling', icon: 'pencil', name: 'Schreiben' },
-    { m: 'pronounce', icon: 'mic', name: 'Sprechen' },
-    { m: 'mixed_vocab', icon: 'orb', name: 'Gemischt' },
+    { m: 'vocab', icon: 'book', name: 'Vokabeln' },
+    { m: 'spelling', icon: 'pencil', name: 'Rechtschreibung' },
+    { m: 'pronounce', icon: 'mic', name: 'Aussprache' },
+    { m: 'mixed_vocab', icon: 'test', name: 'Probetest' },
   ];
-  const q = (m) => (z.cp[m].p ? Math.round(z.cp[m].c / z.cp[m].p * 100) : 0);
-  // Stärke: beste Quote unter den Übungsarten mit mindestens 10 Fragen.
-  const kandidaten = ARTEN.filter((a) => a.m !== 'mixed_vocab' && z.cp[a.m].p >= 10);
-  const staerke = kandidaten.sort((x, y) => q(y.m) - q(x.m))[0];
-  const kopf = staerke
-    ? `<div class="fs-staerke">${iconHTML('star', 14)}Deine Stärke: ${staerke.name}</div>` : '';
+  const q = (m) => _q(z.cp[m].c, z.cp[m].p);
+  // Stärke: beste Quote unter den drei Übungsarten mit mindestens 10 Fragen.
+  const staerke = ARTEN.filter((a) => a.m !== 'mixed_vocab' && z.cp[a.m].p >= 10)
+    .sort((x, y) => q(y.m) - q(x.m))[0];
   const zeilen = ARTEN.map((a) => {
     const p = z.cp[a.m].p;
-    const sub = `${_fmt(p)} ${p === 1 ? 'Frage' : 'Fragen'}` + (SUF[a.m] ? ` · ${_fmt(z.sicherJe[a.m])} Wörter sicher` : '');
-    return `<div class="fs-karte"><div class="fs-karte-kopf"><span class="fs-art-ic">${iconHTML(a.icon, 28)}</span>`
-      + `<div class="fs-karte-text"><div class="fs-karte-titel">${a.name}</div><div class="fs-karte-sub">${sub}</div></div>`
-      + `<span class="fs-prozent">${_zahl(q(a.m))}%</span></div>${_balken(q(a.m), 'lila')}</div>`;
+    const sicher = SUF[a.m] ? ` · ${_fmt(z.sicherJe[a.m])} ${_plural(z.sicherJe[a.m], 'Wort', 'Wörter')} sicher` : '';
+    const sub = p ? `${_fmt(p)} ${_plural(p, 'Frage', 'Fragen')}${sicher}` : 'Noch nicht geübt';
+    const mitte = p ? `<b>${_zahl(q(a.m))}%</b>` : '<b>–</b>';
+    const best = staerke === a ? `<span class="fs-best">${iconHTML('star', 14)}klappt am besten</span>` : '';
+    return `<div class="fs-art">${ringHTML([[p ? q(a.m) / 100 : 0, 'var(--p-ok)']], mitte, 's')}`
+      + `<div class="fs-art-text"><div class="fs-art-name">${iconHTML(a.icon, 14)}<span>${a.name}</span></div>`
+      + `<div class="fs-art-sub">${sub}</div>${best}</div></div>`;
   }).join('');
-  return (z.fragen ? kopf : '') + zeilen;
+  return `<div class="fs-tafel"><div class="fs-tafel-kopf"><span>So viel war richtig</span></div>${zeilen}</div>`;
+}
+
+// Noten-Verlauf als Linie: oben Note 1, unten Note 6, je Test ein Punkt.
+const _notenTon = (n) => (n <= 2 ? 'var(--p-ok)' : n <= 4 ? 'var(--p-gold-hell)' : 'var(--p-falsch)');
+function _notenVerlauf(noten) {
+  const y = (n) => 8 + (n - 1) / 5 * 84;
+  const x = (i) => (noten.length === 1 ? 50 : 4 + i / (noten.length - 1) * 92);
+  const linien = [1, 2, 3, 4, 5, 6].map((n) => `<div class="fs-verlauf-linie" style="top:${y(n)}%"><span>${n}</span></div>`).join('');
+  const pfad = noten.length > 1
+    ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${noten.map((n, i) => `${x(i).toFixed(2)},${y(n).toFixed(2)}`).join(' ')}"/></svg>`
+    : '';
+  const punkte = noten.map((n, i) => `<span class="fs-pkt" style="left:${x(i).toFixed(2)}%;top:${y(n).toFixed(2)}%;background:${_notenTon(n)}">${n}</span>`).join('');
+  return `<div class="fs-verlauf">${linien}<div class="fs-verlauf-feld">${pfad}${punkte}</div></div>`
+    + `<div class="fs-verlauf-achse"><span>älter</span><span>neuer</span></div>`;
 }
 
 /** Probetest: Anzahl, beste Note, Schnitt und der Verlauf der letzten Noten. */
 export function probetestZahlenHTML(z) {
   const t = z.tests;
-  if (!t.n) return '<div class="fs-leer">Noch keine Probetests durchgeführt.</div>';
-  const ton = (n) => (n <= 2 ? 'var(--p-ok)' : n <= 4 ? 'var(--p-gold-hell)' : 'var(--p-falsch)');
-  const saeulen = t.verlauf.map((n) => `<div class="fs-note-saeule"><i data-hoehe="${(7 - n) / 6 * 78}" style="height:${(7 - n) / 6 * 78}%;background:${ton(n)}"></i><span>${n}</span></div>`).join('');
+  if (!t.n) return '<div class="fs-tafel"><div class="fs-leer">Noch keine Probetests gemacht.</div></div>';
   const schnitt = t.schnitt.toFixed(1).replace('.', ',');
-  return `<div class="fs-kacheln">
-      <div class="fs-kachel is-gold"><div class="fs-kachel-kopf">${iconHTML('trophy', 28)}<span class="fs-kachel-zahl">${t.beste}</span></div><div class="fs-kachel-lbl">Beste Note</div></div>
-      <div class="fs-kachel"><div class="fs-kachel-kopf">${iconHTML('chart', 28)}<span class="fs-kachel-zahl">${schnitt}</span></div><div class="fs-kachel-lbl">Schnitt</div></div>
-      ${_kachel('test', t.n, t.n === 1 ? 'Test' : 'Tests', false)}
-    </div>
-    <div class="fs-lauf"><div class="fs-lauf-kopf"><span>Deine Noten</span><span>${_fmt(t.fragen)} Fragen</span></div>
-      <div class="fs-noten">${saeulen}</div></div>`;
+  return `<div class="fs-tafel"><div class="fs-stats">`
+    + statHTML('trophy', String(t.beste), 'Beste Note')
+    + statHTML('chart', schnitt, 'Schnitt')
+    + statHTML('test', _zahl(t.n), _plural(t.n, 'Test', 'Tests'))
+    + `</div><div class="fs-trenn"></div>`
+    + `<div class="fs-tafel-kopf"><span>Deine Noten</span><span>${_fmt(t.fragen)} ${_plural(t.fragen, 'Frage', 'Fragen')}</span></div>`
+    + `${_notenVerlauf(t.verlauf)}</div>`;
 }
 
-/** Unregelmäßige: geschmiedete Teile, fertige Werkstücke, sichere Formen. */
+/** Formen: geschmiedete Teile, fertige Werkstücke, sichere Formen. */
 export function uvZahlenHTML(z) {
   const u = z.uv;
   if (!u.teile && !u.trSicher && !u.trGesamt) {
-    return '<div class="fs-leer">Noch nicht geübt — leg im Tab „Unregelmäßige“ einen Schmiede-Auftrag an.</div>';
+    return '<div class="fs-tafel"><div class="fs-leer">Noch nicht geübt — leg im Reiter „Formen“ einen Schmiede-Auftrag an.</div></div>';
   }
-  const pct = u.teileMax ? u.teile / u.teileMax * 100 : 0;
-  return `<div class="fs-kacheln">
-      ${_kachel('hammer', u.teile, 'Teile', true)}${_kachel('sword', u.fertig, 'Werkstücke', false)}${_kachel('check', u.trSicher, 'Formen sicher', false)}
-    </div>
-    <div class="fs-lauf"><div class="fs-lauf-kopf"><span>Die Schmiede</span><span>${_fmt(u.teile)} / ${_fmt(u.teileMax)}</span></div>${_balken(pct, 'lila')}</div>`;
+  return `<div class="fs-tafel"><div class="fs-held">`
+    + ringHTML([[u.teileMax ? u.teile / u.teileMax : 0, 'var(--p-lila)']], `<b>${_zahl(u.teile)}</b><small>von ${_fmt(u.teileMax)}</small>`, 'm')
+    + `<div class="fs-held-text"><div class="fs-held-titel">Teile geschmiedet</div>`
+    + `<div class="fs-held-lbl">in der Schmiede</div></div></div><div class="fs-trenn"></div>`
+    + `<div class="fs-stats fs-stats--2">${statHTML('sword', _zahl(u.fertig), _plural(u.fertig, 'Werkstück fertig', 'Werkstücke fertig'))}`
+    + `${statHTML('star', _zahl(u.trSicher), _plural(u.trSicher, 'Form sicher', 'Formen sicher'))}</div></div>`;
 }
 
 /** Deck-Statistik (Vokabeln → Sammlung → Statistik): Übersicht über eine Sammlung. */
@@ -254,18 +303,13 @@ export function deckUebersichtHTML(deck) {
   const d = _deckZahlen(deck || {}, window.SD?.globalPresetStats?.wordStats || {});
   const fragen = MODI.reduce((s, m) => s + d.cp[m].p, 0);
   const richtig = MODI.reduce((s, m) => s + d.cp[m].c, 0);
-  const quote = fragen ? Math.round(richtig / fragen * 100) : 0;
-  const z = { jetzt: { woerter: d.woerter, sicher: d.sicher, angefangen: d.angefangen } };
-  const neu = Math.max(0, d.woerter - d.sicher - d.angefangen);
-  const anteil = (x) => (d.woerter ? x / d.woerter * 100 : 0);
-  return `<div class="fs-kacheln vm-uebersicht">
-      ${_kachel('chart', fragen, 'Fragen', false)}${_kachel('target', quote, '% richtig', true)}${_kachel('flame', d.serie, 'Beste Serie', false)}
-    </div>
-    <div class="fs-lauf"><div class="fs-lauf-kopf"><span>Wörter</span><span>${_fmt(z.jetzt.woerter)}</span></div>
-      <div class="fs-stapel"><i class="fs-stapel--sicher" style="width:${anteil(d.sicher)}%"></i><i class="fs-stapel--uebung" style="width:${anteil(d.angefangen)}%"></i></div>
-      <div class="fs-legende"><span><b class="fs-punkt fs-stapel--sicher"></b>${_zahl(d.sicher)} sicher</span>
-      <span><b class="fs-punkt fs-stapel--uebung"></b>${_zahl(d.angefangen)} in Übung</span>
-      <span><b class="fs-punkt"></b>${_zahl(neu)} neu</span></div></div>`;
+  const quote = _q(richtig, fragen);
+  return `<div class="fs-tafel vm-uebersicht"><div class="fs-held">`
+    + ringHTML([[quote / 100, 'var(--p-ok)']], `<b>${_zahl(quote)}%</b><small>richtig</small>`, 'l')
+    + `<div class="fs-held-text"><div class="fs-held-zahl">${_zahl(fragen)}</div>`
+    + `<div class="fs-held-lbl">${_plural(fragen, 'Frage', 'Fragen')} beantwortet</div>`
+    + `<div class="fs-held-zeile">${iconHTML('flame', 14)}<span>Beste Serie: <b>${_zahl(d.serie)}</b> richtig hintereinander</span></div></div></div>`
+    + `<div class="fs-trenn"></div>${_woerterRing(d.woerter, d.sicher, d.angefangen)}</div>`;
 }
 
 // ── Einklappen merken + Hochzählen ───────────────────────────────────
@@ -281,30 +325,51 @@ function _offenMerken(id, offen) {
   try { const o = _offenLesen() || {}; o[id] = offen ? 1 : 0; localStorage.setItem(_KEY, JSON.stringify(o)); } catch (e) {}
 }
 
-const SCHRITTE = 8;            // 8 Takte à 125 ms = 1 s
-const _laeufe = new Set();
-let _taktDa = false;
+// Hochzählen und Füllen der Ringe (30.11.2026, Nutzer: „ruckelt“): stufenlos per
+// requestAnimationFrame statt in 8 Sprüngen, und jede Zahl behält von Anfang an
+// die Breite ihres Endwerts — vorher wuchs der Text Ziffer für Ziffer und schob
+// die Nachbarn bei jedem Schritt zur Seite.
+const DAUER = 800;
+const _aus = (x) => 1 - Math.pow(1 - x, 3);
+const _laeufe = new Map();   // Element → { setze(f), t0 }
+let _raf = 0;
 const _ruhig = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
-function _tick() {
-  for (const l of _laeufe) {
-    l.i++;
-    const f = 1 - Math.pow(1 - Math.min(1, l.i / SCHRITTE), 3);
-    l.el.textContent = _fmt(l.zahl * f);
-    if (l.i >= SCHRITTE || !l.el.isConnected) _laeufe.delete(l);
+function _bild(t) {
+  for (const [el, l] of _laeufe) {
+    if (l.t0 == null) l.t0 = t;
+    const f = _aus(Math.min(1, (t - l.t0) / DAUER));
+    if (!el.isConnected) { _laeufe.delete(el); continue; }
+    l.setze(f);
+    if (f >= 1) _laeufe.delete(el);
   }
+  _raf = _laeufe.size ? requestAnimationFrame(_bild) : 0;
 }
 
 function _animieren(root) {
   if (_ruhig() || !root) return;
-  if (!_taktDa) { aufTakt(_tick); _taktDa = true; }
-  root.querySelectorAll('[data-zahl]').forEach((el) => {
-    const zahl = Number(el.dataset.zahl) || 0;
-    if (!zahl) return;
-    el.textContent = '0';
-    _laeufe.add({ el, zahl, i: 0 });
+  const zahlen = [...root.querySelectorAll('[data-zahl]')].filter((el) => Number(el.dataset.zahl) > 0);
+  // Erst alle Breiten messen, dann schreiben (sonst rechnet der Browser je Zahl neu).
+  zahlen.forEach((el) => { el.style.minWidth = ''; });
+  const breiten = zahlen.map((el) => el.getBoundingClientRect().width);
+  zahlen.forEach((el, i) => {
+    if (breiten[i]) el.style.minWidth = breiten[i].toFixed(1) + 'px';
+    const zahl = Number(el.dataset.zahl);
+    _laeufe.set(el, { setze: (f) => { el.textContent = _fmt(zahl * f); } });
   });
-  // Balken füllen sich nicht (Wunsch 14.10.2026: „braucht man nicht“).
+  root.querySelectorAll('.fs-ring-bogen').forEach((el) => {
+    const l = Number(el.dataset.l) || 0, s = Number(el.dataset.s) || 0;
+    _laeufe.set(el, { setze: (f) => {
+      el.setAttribute('stroke-dasharray', `${(l * f).toFixed(2)} 100`);
+      el.setAttribute('stroke-dashoffset', (-s * f).toFixed(2));
+    } });
+  });
+  root.querySelectorAll('[data-hoehe]').forEach((el) => {
+    const h = Number(el.dataset.hoehe) || 0;
+    _laeufe.set(el, { setze: (f) => { el.style.height = (h * f).toFixed(2) + '%'; } });
+  });
+  for (const l of _laeufe.values()) { if (l.t0 == null) l.setze(0); }
+  if (!_raf && _laeufe.size) _raf = requestAnimationFrame(_bild);
 }
 
 /** Zahlen in root hochzählen (Deck-Statistik). */
