@@ -20,7 +20,7 @@ import { commitDirty } from './dialog.js';
 import { iconHTML } from './pixel-icons.js';
 import { startFunkenTakt, feuerWuerfeln, feuerChip, FEUER_ARTEN } from './campaign-feuer.js';
 import { playSfx } from './game.js';
-import { HP_MAX, REST_HEAL, FEUER_REIHEN, FUNKEN_ANZAHL, FUNKEN_ZIEL, BOSS_WIN_TALER, BOSS_NOCHMAL_TALER, TALER_MIN_WOERTER, scaledEnemy, roundTimeFactor, STORM_BASE_MS } from './campaign-balance.js';
+import { HP_MAX, REST_HEAL, FEUER_AB_REIHE, FEUER_STREU, FUNKEN_ANZAHL, FUNKEN_ZIEL, BOSS_WIN_TALER, BOSS_NOCHMAL_TALER, TALER_MIN_WOERTER, scaledEnemy, roundTimeFactor, STORM_BASE_MS } from './campaign-balance.js';
 import { enemyCombatSheet, SpritePlayer } from './pixel-anim.js';
 import { pickEnemyKey, enemyBattleSVG } from './enemies.js';
 import { openFight, fightPoolReady, verbsReady, loadPresetSupply } from './campaign-fight.js';
@@ -443,15 +443,30 @@ function generateMap() {
   // 🌀-Knoten nur, wenn das Kind Sternbild-Verben befüllt hat (SD.uvFills) —
   // sonst gäbe es Verb-Kämpfe ohne Wortmaterial.
   const hasVerbs = verbsReady();
-  // LU-03: genau eine ganze Reihe Lagerfeuer kurz vor dem Boss — jeder Weg kommt
-  // an genau einem vorbei.
-  const feuerReihe = FEUER_REIHEN[Math.floor(Math.random() * FEUER_REIHEN.length)];
   const nodes = {};
+  for (let r = 0; r < ROWS; r++) for (const col in grid[r]) nodes[grid[r][col].id] = grid[r][col];
+  // Lagerfeuer wie Slay the Spire (30.11.2026): Reihe vor dem Boss immer Feuer; dazu
+  // ab FEUER_AB_REIHE verstreute Feuer (FEUER_STREU), nie zwei direkt hintereinander
+  // auf einem Weg, Abzweige vom selben Feld nie beide Feuer. Die vorletzte Reihe ist
+  // dadurch nie Feuer (alle ihre Nachfolger sind es schon).
+  const eltern = {};
+  for (const id in nodes) for (const k of nodes[id].next) (eltern[k] = eltern[k] || []).push(nodes[id]);
+  const istFeuer = (id) => nodes[id] && nodes[id].type === 'rest';
+  const feuerErlaubt = (n) => {
+    if (n.row < FEUER_AB_REIHE || n.row >= ROWS - 3) return false;
+    for (const e of eltern[n.id] || []) {
+      if (e.type === 'rest') return false;                                  // davor schon Feuer
+      if (e.next.some((k) => k !== n.id && istFeuer(k))) return false;     // Geschwister ist Feuer
+    }
+    return true;
+  };
   for (let r = 0; r < ROWS; r++) {
     for (const col in grid[r]) {
       const n = grid[r][col];
-      if (n.type !== 'boss') n.type = r === feuerReihe ? 'rest' : _typeForRow(r, hasVerbs);
-      nodes[n.id] = n;
+      if (n.type === 'boss') continue;
+      if (r === ROWS - 2) n.type = 'rest';
+      else if (feuerErlaubt(n) && Math.random() < FEUER_STREU) n.type = 'rest';
+      else n.type = _typeForRow(r, hasVerbs);
     }
   }
   return { nodes, rows: ROWS, cols: COLS, bossId: boss.id };
@@ -459,8 +474,8 @@ function generateMap() {
 
 function _typeForRow(r, hasVerbs) {
   if (r <= 1) return 'fight';                       // erste Reihen sanft (nur Übung)
-  // Lagerfeuer setzt generateMap als eigene Reihe (LU-03); ihr früherer Zufallsanteil
-  // ist jetzt Kampf, Schatz und Verbkampf behalten ihren Anteil.
+  // Lagerfeuer setzt generateMap selbst (Reihe vor dem Boss + verstreute); ihr
+  // früherer Zufallsanteil ist Kampf, Schatz und Verbkampf behalten ihren Anteil.
   const roll = Math.random();
   const schatzAb = r >= ROWS - 4 ? 0.94 : 0.84;
   if (roll < 0.22) return hasVerbs ? 'irregular' : 'fight';

@@ -60,13 +60,16 @@ export const FORM_BONUS = 2;
 // 🔥 Rastplatz: Heilung (auf hpMax gedeckelt).
 export const REST_HEAL = 15;
 
-// 🔥 Lagerfeuer (LU-03, 24.11.2026): genau EINE Reihe Lagerfeuer je Karte (jeder Weg
-// kommt an genau einem vorbei), zufällig eine der Reihen FEUER_REIHEN (0 = Start,
-// 12 = Boss). Dort wählt das Kind: Ausruhen (REST_HEAL) oder Feuerprobe (Funken-Takt).
+// 🔥 Lagerfeuer (30.11.2026, wie Slay the Spire, ersetzt LU-03 „eine Reihe 8–10“):
+// Die Reihe direkt vor dem Boss ist immer Lagerfeuer. Dazu ab Reihe FEUER_AB_REIHE
+// (0 = Start, 12 = Boss) verstreute Feuer mit Wahrscheinlichkeit FEUER_STREU je Feld —
+// nie zwei direkt hintereinander auf einem Weg, Abzweige vom selben Feld nie beide
+// Feuer. Dort wählt das Kind: Ausruhen (REST_HEAL) oder Feuerprobe (Funken-Takt).
 // Feuerprobe: mind. FUNKEN_ZIEL von FUNKEN_ANZAHL Funken im Fenster getroffen →
 // zufällig Stärke, Schutz oder Zeit bis zum Ende der Karte (inkl. Boss); Höhe
 // FEUER_BONUS × FEUER_MULT (×2 ab Runde 4, ×3 ab Runde 8). Misslungen = nichts.
-export const FEUER_REIHEN = [8, 9, 10];
+export const FEUER_AB_REIHE = 3;      // Reihe 4 von unten (Reihen 1–3 nie Feuer)
+export const FEUER_STREU = 0.12;
 export const FUNKEN_ANZAHL = 10;
 export const FUNKEN_ZIEL = 8;
 export const FUNKEN_STEIG_MS = 1500;     // vom Feuer bis zur goldenen Linie
