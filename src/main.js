@@ -26,6 +26,7 @@ import { startUiTakt, aufTakt } from './modules/ui-takt.js';
 import { startKlappAnim } from './modules/klapp-anim.js';
 import { startUnschaerfe } from './modules/unschaerfe.js';
 import { startBilderWache } from './modules/bilder-wache.js';
+import { startKlappen } from './modules/klappen.js';
 
 console.log('[main] English Stars', APP_VERSION, 'startet…');
 
@@ -289,6 +290,7 @@ setInterval(() => { checkForRemoteChange().catch(() => {}); }, 60 * 1000);
 // Die App rendert überall per innerHTML — ein MutationObserver füllt jedes neu
 // aufgetauchte Icon-Canvas, damit kein Aufrufer ans Nachmalen denken muss.
 startIconAutoPaint();
+startKlappen();       // Statistik-Abschnitte weich auf- und zuklappen
 startBilderWache();   // nach der Rückkehr in die App: verworfene Symbole/Figuren neu malen
 
 // ── Kein Scrollen hinter Popups ─────────────────────────────────────────────

@@ -8,7 +8,7 @@ import { supabase } from './supabase.js';
 import { effectivePct, statKeyFor, wortScore, spellingStand, SP_TEILE } from './stats.js';
 import { MAX_PRESET_CATEGORIES } from './config.js';
 import { iconHTML } from './pixel-icons.js';
-import { deckUebersichtHTML, zahlenAnimieren, ringHTML, zahlHTML, knopfHTML } from './profil-statistik.js';
+import { deckUebersichtHTML, zahlenAnimieren, artZeileHTML, zahlHTML, knopfHTML } from './profil-statistik.js';
 import { ensureTesseract } from './lazyload.js';
 import { paddleLaden, paddleErkennen } from './scan-paddle.js';
 import { vokabelZeilen } from './scan-bild.js';
@@ -293,12 +293,11 @@ function _wordTablesHtml(deck) {
       return `<div class="vm-st-zeile"><span class="vm-st-en">${window.escHtml(v.en)}</span><span class="vm-st-de">${window.escHtml(v.de)}</span><span>${stand}</span>${rf}</div>`;
     }).join('');
     const pct = vocab.length ? Math.round(sicher / vocab.length * 100) : 0;
-    // 30.11.2026 (Nutzer: Zahlen gehen unter, zu viele Flächen): Ring mit Prozent
-    // statt Kästchen + Balken; nur der runde Knopf rechts sinkt beim Antippen ein.
+    // 1.12.2026 (Nutzer: Deck-Statistik „noch schöner“): wie „So lernst du“ im
+    // Profil — Name, Prozent, Balken; nur der runde Knopf rechts sinkt beim Antippen ein.
     return `<details class="fs-tafel vm-st-klapp"><summary class="vm-st-sum">`
-      + ringHTML([[pct / 100, 'var(--p-ok)']], `<b>${zahlHTML(pct)}%</b>`, 's')
-      + `<div class="fs-art-text"><div class="fs-art-name">${iconHTML(icon, 14)}<span>${title}</span></div>`
-      + `<div class="fs-art-sub">${sicher} von ${vocab.length} Wörtern sicher</div></div>${knopfHTML()}</summary>`
+      + artZeileHTML(icon, title, pct / 100, `${zahlHTML(pct)}%`, `${sicher} von ${vocab.length} Wörtern sicher`)
+      + `${knopfHTML()}</summary>`
       + `<div class="vm-st-karte"><div class="vm-st-kopf"><span>Englisch</span><span>Deutsch</span><span>Stand</span><span>R / F</span></div>${rows}</div></details>`;
   }
   return makeTable('_mc', 'book', 'Vokabeln') + makeTable('_sp', 'pencil', 'Rechtschreibung') + makeTable('_pr', 'mic', 'Aussprache');

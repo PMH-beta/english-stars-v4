@@ -3920,9 +3920,9 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
 
 .fs-tafel{
   margin-top:12px; border:var(--p-rahmen); border-radius:22px; background:var(--p-karte);
-  padding:14px; overflow:hidden;
+  padding:16px; overflow:hidden;
 }
-.fs-trenn{ height:2px; margin:14px -14px; background:rgba(31,31,36,.1); }
+.fs-trenn{ height:2px; margin:16px -16px; background:rgba(31,31,36,.1); }
 .fs-tafel-kopf{
   display:flex; align-items:baseline; justify-content:space-between; gap:8px;
   margin-bottom:10px; font:900 13px var(--p-font);
@@ -3983,28 +3983,46 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
 .fs-ring--s .fs-ring-mitte b{ font-size:13px; }
 .fs-ring-mitte small{ font:800 10px var(--p-font); color:var(--p-text-2); margin-top:3px; }
 
-/* Legende neben dem Wörter-Ring: Punkt, Zahl, Text. */
-.fs-legende2{
-  flex:1; min-width:0; display:grid; grid-template-columns:auto auto 1fr;
-  align-items:center; gap:8px 8px;
+/* Balken (1.12.2026, statt Ringen in Bilanz, „So lernst du“ und Deck-Statistik):
+   Spur mit Tintenrand, Teile nebeneinander mit 2 px Fuge. */
+.fs-balken{
+  display:flex; height:16px; border:var(--p-rahmen); border-radius:999px;
+  background:var(--p-spur); overflow:hidden;
 }
-.fs-legende2 > div{ display:contents; }
-.fs-legende2 > .fs-du{ display:block; grid-column:1 / -1; margin-top:0; }
-.fs-legende2 .fs-z{ font:900 17px/1 var(--p-font); }
-.fs-legende2 span:not(.fs-z){ font:700 12px var(--p-font); color:var(--p-text-2); white-space:nowrap; }
+.fs-balken--s{ height:12px; margin-top:8px; }
+.fs-balken i{ display:block; height:100%; flex:none; }
+.fs-balken i + i{ box-shadow:inset 2px 0 0 var(--p-ink); }
+.fs-balken i:last-child{ box-shadow:2px 0 0 var(--p-ink); }
+.fs-balken i + i:last-child{ box-shadow:inset 2px 0 0 var(--p-ink), 2px 0 0 var(--p-ink); }
+.fs-balken-lbl{
+  display:flex; justify-content:space-between; gap:8px; margin-top:8px;
+  font:700 12px var(--p-font); color:var(--p-text-2);
+}
+.fs-balken-lbl span{ display:flex; align-items:center; gap:6px; }
+.fs-balken-lbl b:not(.fs-punkt){ font:900 15px var(--p-font); color:var(--p-ink); }
+/* Wörter: drei Spalten unter dem Balken — Punkt + Zahl, darunter der Begriff. */
+.fs-legende3{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
+.fs-legende3 > div{ display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; min-width:0; }
+.fs-legende3-z{ display:flex; align-items:center; gap:6px; font:900 19px/1 var(--p-font); }
+.fs-legende3 > div > span + span{ font:700 11.5px var(--p-font); color:var(--p-text-2); }
 .fs-punkt{
-  width:12px; height:12px; border:var(--p-rahmen); border-radius:50%; background:var(--p-spur);
+  width:12px; height:12px; flex:none; border:var(--p-rahmen); border-radius:50%; background:var(--p-spur);
 }
 .fs-punkt--ok{ background:var(--p-ok); }
 .fs-punkt--lila{ background:var(--p-lila); }
+.fs-punkt--falsch{ background:var(--p-falsch); }
 
-/* Übungsarten: kleiner Ring, Name, Unterzeile. */
+/* Übungsarten: Name, Prozent rechts, Balken, Unterzeile. */
 .fs-art{ display:flex; align-items:center; gap:12px; }
-.fs-art + .fs-art{ margin-top:12px; padding-top:12px; border-top:2px solid rgba(31,31,36,.07); }
+.fs-art + .fs-art{ margin-top:14px; padding-top:14px; border-top:2px solid rgba(31,31,36,.07); }
+.fs-art-kopf{ display:flex; align-items:center; gap:8px; min-height:22px; }
+.fs-art-kopf .fs-art-name{ min-width:0; }
+.fs-art-pct{ margin-left:auto; font:900 16px var(--p-font); white-space:nowrap; }
+.fs-best--klein{ margin-top:0; padding:2px 8px 2px 5px; font-size:10.5px; }
 .fs-art-text{ flex:1; min-width:0; }
 .fs-art-name{ display:flex; align-items:center; gap:6px; font:900 14px var(--p-font); }
 .fs-art-name canvas{ flex:none; }
-.fs-art-sub{ font:700 11.5px var(--p-font); color:var(--p-text-2); margin-top:2px; }
+.fs-art-sub{ font:700 11.5px var(--p-font); color:var(--p-text-2); margin-top:6px; }
 
 /* Kennzahlen ohne Rahmen (Kampagne, Probetest, Formen). */
 .fs-stats{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px 8px; }
@@ -4064,10 +4082,10 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
 /* Deck-Statistik: Übersicht und die drei Übungsarten als Klapp-Tafeln. */
 .vm-uebersicht{ margin-top:0; }
 .vm-gesamt-liste + .vm-uebersicht{ margin-top:12px; }
-.vm-st-klapp{ padding:12px 14px; }
+.vm-st-klapp{ padding:14px 16px; }
 .vm-st-sum{ display:flex; align-items:center; gap:12px; }
 .vm-st-klapp .vm-st-karte{
-  margin:12px -14px -12px; border:none; border-top:2px solid rgba(31,31,36,.1); border-radius:0;
+  margin:14px -16px -14px; border:none; border-top:2px solid rgba(31,31,36,.1); border-radius:0;
 }
 
 /* Fortschritt-Karte (Vorlagen, eigene Wörter, Schmiede, Trainingsplatz). */
