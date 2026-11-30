@@ -161,8 +161,8 @@ const SKIN=['#f7d7bf','#efc3a4','#e0a882','#c98c64','#ab6e49','#8c5537','#6e3f28
 const HAIR=['#2b2233','#4a3226','#7a4a2a','#b0703a','#e0b050','#efdcae','#b8442e','#e27aa0','#6d86e6','#6cc59a','#9c9cab','#f2f2f6'];
 const CLOTH=['#6a4fc8','#3f86b3','#4f9a5a','#cc4455','#e0a82e','#e8783a','#3d414f','#e6dfcc','#d06a9a','#2a8a8a','#8a5a3a','#28356a'];
 const IRIS=['#3f86b3','#4f9a5a','#7a4a2a','#6a4fc8','#2b2233','#cc4455','#e0a82e','#9c9cab'];
-const HAIRS=['kurz','stachel','lang','zopf','dutt','locken','scheitel','iro','glatze','bob','zoepfe','wuschel','afro','undercut','emo','halblang','seitenzopf','palme','wellen','stoppel'];
-const HAIR_N=['Kurz','Stachelig','Lang','Pferdeschwanz','Dutt','Locken','Seitenscheitel','Irokese','Glatze','Bob','Zöpfe','Wuschel','Afro','Undercut','Seitenpony','Halblang','Seitenzopf','Palme','Wellen','Stoppel'];
+const HAIRS=['kurz','stachel','lang','zopf','dutt','locken','scheitel','iro','glatze','bob','zoepfe','wuschel','afro','undercut','emo','halblang','seitenzopf','palme','wellen','stoppel','fransen','mittelscheitel','zweidutts','langlocken','tolle'];// 20–24 neu (30.11.2026)
+const HAIR_N=['Kurz','Stachelig','Lang','Pferdeschwanz','Dutt','Locken','Seitenscheitel','Irokese','Glatze','Bob','Zöpfe','Wuschel','Afro','Undercut','Seitenpony','Halblang','Seitenzopf','Palme','Wellen','Stoppel','Fransen','Mittelscheitel','Zwei Dutts','Lange Locken','Tolle'];
 const EYES=['rund','gross','schmal','froh','muede','wach','zwinkern','wimpern','katze','punkte','brille','glitzer'],EYES_N=['Rund','Groß','Schmal','Fröhlich','Müde','Wach','Zwinkern','Wimpern','Katzenaugen','Punktaugen','Brille','Glitzer'];
 const MOUTHS=['laecheln','grinsen','offen','neutral','frech','schief','breit','zahnluecke','katze','schmollen','zaehne','fang'],MOUTH_N=['Lächeln','Grinsen','Staunen','Neutral','Frech','Schief','Lachen','Zahnlücke','Katzenmund','Schmollen','Zähne zeigen','Eckzahn'];
 const TOPS=['shirt','hoodie','tunika','weste','mantel','kleid','ringel','latz','jacke','polo','sport','karo','bluse','rueschen','strickjacke','sommerkleid'],TOPS_N=['T-Shirt','Hoodie','Tunika','Weste','Umhang','Kleid','Ringelpulli','Latzhose','Jacke','Polo','Trikot','Karohemd','Bluse','Rüschentop','Strickjacke','Sommerkleid'];
@@ -186,8 +186,12 @@ function hero(c){
  const fc=c.face||0,g=c.gear||{},A=g.body?(g.body==='pp'?'gold':'steel'):null,S=Sprite(c.W||54,81).style('soft'),bw=[9.5,10.5,12][c.build],cx=27,H=HAIRS[c.hair],T=TOPS[c.top],P=PANTS[c.pants];
  const PO=c.pose||{},PX=(PO.hx||0)*(fc||1),PY=PO.hy||0,LX=(PO.lx||0)*(fc||1),LY=PO.ly||0;let BOW=null;
  // Kampfansicht (fc ≠ 0): Hinterhaar rückt 2 px zum Hinterkopf (bk). Bei diesen Frisuren wandern die Haarteile der abgewandten Seite (Schläfe, Strähne, Zopf) hinter den Kopf.
- const bk=fc?-2*fc:0,BX=Q=>Q.map(p=>[p[0]+bk,p[1]]),FAR=!!fc&&['lang','dutt','iro','bob','zoepfe','afro','halblang','wellen'].includes(H),FX=x=>cx+fc*(x-cx)+bk;let MK='body';const mk=k=>{MK=k;S.mark(k);};mk('hairB');
- if(H==='lang')S.poly(BX([[14,15],[40,15],[42,46],[36,42],[27,44],[18,42],[12,46]]),'hair');
+ const bk=fc?-2*fc:0,BX=Q=>Q.map(p=>[p[0]+bk,p[1]]),FAR=!!fc&&['lang','dutt','iro','bob','zoepfe','afro','halblang','wellen','langlocken'].includes(H),FX=x=>cx+fc*(x-cx)+bk;let MK='body';const mk=k=>{MK=k;S.mark(k);};mk('hairB');
+ // Lang (überarbeitet 30.11.2026): fällt weiter über die Schultern, gestufte Spitzen statt gerader Kante.
+ if(H==='lang')S.poly(BX([[13.5,14],[40.5,14],[42,24],[43,34],[44,44],[41.5,46.5],[39,44],[36,47],[32,44.5],[27,46],[22,44.5],[18,47],[15,44],[12.5,46.5],[10,44],[11,34],[12,24]]),'hair');
+ // Neue Frisuren (30.11.2026): Hinterhaar.
+ if(H==='zweidutts')S.ell(15.5+bk,6.5,4.6,4.2,'hair').ell(38.5+bk,6.5,4.6,4.2,'hair');
+ if(H==='langlocken'){S.poly(BX([[13.5,14],[40.5,14],[42,42],[12,42]]),'hair');for(let k=0;k<8;k++){const y=17+k*3.9,o=k%2?1.3:0;S.ell(11.6+bk-o,y,3.3,3.2,'hair').ell(42.4+bk+o,y,3.3,3.2,'hair');}[14.5,19,35,39.5].forEach(x=>S.ell(x+bk,45,3,2.8,'hair'));}
  if(H==='bob')S.ell(27+bk,19,14.5,12.5,'hair');
  if(H==='zopf'&&!PO.lie){const m=x=>fc>0?54-x:x;S.bez([[m(37),11],[m(47),13],[m(48),27],[m(44),38]],4.4,2.6,'hair');}
  if(H==='afro')S.ell(27+bk,13.5,16,13,'hair').ell(27+bk,19.5,15.3,7.6,'hair');
@@ -306,7 +310,9 @@ function hero(c){
  const curtain=()=>hp([[14.5,12],[39.5,12],[39,17],[31,14.5],[27,13.5],[23,14.5],[15,17]]);
  if(H==='kurz'){top(8);jag(12,17,8);}
  if(H==='stachel'){top(8);jag(12,16,6);[[[15,13],[13,4],[21,9]],[[20,9],[22,0],[28,8]],[[26,8],[31,0],[34,9]],[[32,9],[40,3],[39,14]]].forEach(hp);}
- if(H==='lang'){top(8);curtain();if(NL)S.cap(15.2,16,14.2,36,2.6,2.2,'hair',{g:'hf'});if(NR)S.cap(38.8,16,39.8,36,2.6,2.2,'hair',{g:'hf'});}
+ // Lang (überarbeitet 30.11.2026): Seitenscheitel mit schrägem Pony, geschwungene Seitensträhnen, Strähnen und Glanz.
+ if(H==='lang'){top(8);hp([[14.4,12],[31,9.6],[39.6,12],[39.4,16],[35.5,13.6],[31.5,12.4],[27,14.2],[22.5,16.6],[18.5,19.6],[15.2,21]]);if(NL)S.bez([[15.6,14],[13.6,22],[15,30],[13.4,39]],2.9,1.5,'hair',{g:'hf'});if(NR)S.bez([[38.4,14],[40.4,22],[39,30],[40.6,39]],2.9,1.5,'hair',{g:'hf'});
+  S.lineIn(31,8,30,11,'hair:1','hair').lineIn(28,12,19,18,'hair:2','hair').lineIn(19,10,23,8,'hair:5','hair').lineIn(13,24,11,43,'hair:2','hair').lineIn(41,24,43,43,'hair:2','hair').lineIn(17,33,16,45,'hair:2','hair').lineIn(37,33,38,45,'hair:2','hair');}
  if(H==='zopf'){top(8);hp([[14.5,12],[39.5,12],[39,15.5],[30,15],[20,17.5],[15,18]]);S.ell(fc>0?13:41,15,1.9,1.9,'red');}
  if(H==='dutt'){top(7);hp([[14.5,12],[39.5,12],[39,14.5],[27,13.5],[15,14.5]]);S.ell(cx+bk,5.5,5.5,4.5,'hair',{g:'hf'});S.rect(cx-3+bk,8.5,cx+3+bk,9.5,'gold');}
  if(H==='locken'){top(8);for(let k=0;k<=8;k++){const a=Math.PI*(1.05+k*.1125);S.ell(cx+Math.cos(a)*12.4,16+Math.sin(a)*11.4,3.3,3.3,'hair',{g:'hf'});}[[18,14.5],[22.5,13.8],[27,13.5],[31.5,13.8],[36,14.5]].forEach(([x,y])=>S.ell(x,y,2.7,2.7,'hair',{g:'hf'}));}
@@ -317,13 +323,30 @@ function hero(c){
  if(H==='wuschel'){top(8.5);jag(12,16.5,7);[[[14,15],[11,9],[18,11]],[[18,9],[16,3],[24,7]],[[25,7],[27,1],[31,7]],[[31,7],[37,3],[37,10]],[[36,11],[43,10],[39,16]]].forEach(hp);}
  if(H==='glatze')S.px('skin:5',[[22,10],[23,10],[22,11]]);
  if(H==='afro'){top(9);[[17,14],[21.5,12.8],[27,12.4],[32.5,12.8],[37,14]].forEach(([x,y])=>S.ell(x,y,3,3,'hair',{g:'hf'}));if(fc){const N=Q=>Q.map(([x,y])=>[cx-fc*(cx-x),y]),ex=fc>0?18.2:35.8;S.poly(N([[12.6,11],[22.8,11],[22.8,15.4],[21.8,17.6],[20.6,19],[16.3,19.2],[16,25.5],[14.2,27.2],[12.4,25]]),'hair',{g:'hf',nw:true});}}
- if(H==='undercut'){S.ell(cx,13,12.4,7.5,'hair',{g:'hf',clip:(x,y)=>y<=12.5});hp([[16,13],[19,6],[33,4],[41,9],[38.5,14],[30,11],[21,13.5]]);}
+ // Undercut (überarbeitet 30.11.2026): Seiten sichtbar kurz rasiert (Stoppelraster auf der Haut), oben hohes, zur Seite gekämmtes Deckhaar.
+ if(H==='undercut'){for(let y=12;y<=18;y++)for(let x=14;x<=39;x++){const u=x+.5-cx;if(Math.abs(u)<7.5||(fc&&u*fc<0)||(x>=35&&y<14)||((u/11.6)**2+((y+.5-19.5)/12)**2>1)||(x*3+y*5)%7>2)continue;S.lineIn(x,y,x,y,'hair:3','skin');}
+  hp([[16.5,13.2],[16,9.5],[18.5,5.8],[24,3.6],[32,3.4],[38.5,5.8],[41.5,9.6],[40.6,13.6],[37,11.6],[31,10.8],[24,11.6],[19.5,13]]);
+  S.lineIn(19,9,33,5,'hair:2','hair').lineIn(21,11,37,8,'hair:2','hair').lineIn(23,6,30,4,'hair:5','hair');}
  if(H==='emo'){top(8);hp([[14.5,12],[39.5,12],[39,16],[29,15],[23,19.5],[18,24],[15,20]]);}
  if(H==='halblang'){top(8);jag(12,16.5,6);if(NL)S.cap(15.2,16,14.6,31,2.4,2.2,'hair',{g:'hf'});if(NR)S.cap(38.8,16,39.4,31,2.4,2.2,'hair',{g:'hf'});}
  if(H==='seitenzopf'){top(8);hp([[14.5,12],[39.5,12],[39,15],[28,15.5],[16,18]]);if(!PO.lie){S.cap(15,16,13.8,23,2,2.2,'hair');for(let k=0;k<6;k++)S.ell(13.6-k*.2,24.5+k*4,2.5,2.3,'hair');S.ell(12.4,48.5,1.6,1.4,'red');}}
  if(H==='palme'){top(7.5);hp([[14.5,12],[39.5,12],[39,15],[27,14],[15,15]]);[[[cx-2,7],[cx-8,3],[cx-4,2.2]],[[cx-1,7],[cx-1,1.4],[cx+2,2.2]],[[cx+1,7],[cx+7,2.2],[cx+8,4.6]]].forEach(hp);S.rect(cx-2.5,6,cx+2.5,8,'red');}
  if(H==='wellen'){top(8);curtain();if(NL)S.bez([[15,16],[12,24],[16,30],[13,38]],2.6,2,'hair',{g:'hf'});if(NR)S.bez([[39,16],[42,24],[38,30],[41,38]],2.6,2,'hair',{g:'hf'});}
+ // Verfeinerung (30.11.2026): Strähnen und Glanzlicht für die langen Frisuren.
+ if(['bob','zopf','dutt','zoepfe','seitenzopf','halblang','wellen'].includes(H)){S.lineIn(19,9,23,8,'hair:5','hair').lineIn(18,10,18,12,'hair:4','hair');
+  if(H==='bob')S.lineIn(21,12,21,15,'hair:2','hair').lineIn(27,12,27,15,'hair:2','hair').lineIn(33,12,33,15,'hair:2','hair').lineIn(14,20,13,29,'hair:2','hair').lineIn(40,20,41,29,'hair:2','hair');
+  if(H==='zopf'){const m=x=>fc>0?54-x:x;S.lineIn(m(41),13,m(46),22,'hair:2','hair').lineIn(m(46),24,m(45),34,'hair:2','hair').lineIn(m(43),13,m(47),19,'hair:5','hair');}
+  if(H==='dutt')S.lineIn(cx-3+bk,4,cx+2+bk,3,'hair:5','hair').lineIn(cx-4+bk,6,cx+4+bk,6,'hair:2','hair');
+  if(H==='zoepfe'||H==='seitenzopf')for(let y=26;y<48;y+=4){S.lineIn(10,y,17,y+1,'hair:2','hair').lineIn(37,y+1,44,y,'hair:2','hair');}
+  if(H==='halblang')S.lineIn(15,18,14,30,'hair:2','hair').lineIn(39,18,40,30,'hair:2','hair').lineIn(23,12,22,16,'hair:2','hair').lineIn(31,12,32,16,'hair:2','hair');
+  if(H==='wellen')S.lineIn(13,22,15,30,'hair:2','hair').lineIn(15,30,12,38,'hair:2','hair').lineIn(41,22,39,30,'hair:2','hair').lineIn(39,30,42,38,'hair:2','hair').lineIn(13,40,14,47,'hair:2','hair').lineIn(41,40,40,47,'hair:2','hair');}
  if(H==='stoppel')S.ell(cx,15,12.2,9,'hair',{g:'hf',clip:(x,y)=>y<=14.5,bias:.15,tex:(x,y)=>((x*3+y*5)%7===0)?1:0});
+ // Neue Frisuren (30.11.2026): Vorderhaar.
+ if(H==='fransen'){top(8.5);hp([[14.5,12],[39.5,12],[39.5,16],[37,17.5],[35.5,15],[33,17.8],[31,15.2],[28.5,17.4],[26,15],[23.5,17.6],[21,15],[18.5,17.4],[16.5,15.5],[14.5,17]]);S.lineIn(20,9,19,15,'hair:2','hair').lineIn(26,8,26,15,'hair:2','hair').lineIn(32,9,33,15,'hair:2','hair').lineIn(22,8,26,7,'hair:5','hair');}
+ if(H==='mittelscheitel'){top(8);hp([[14.5,12],[27,10.5],[26.6,12.6],[23,14.2],[19,17],[16.2,20.5],[14.8,19]]);hp([[39.5,12],[27,10.5],[27.4,12.6],[31,14.2],[35,17],[37.8,20.5],[39.2,19]]);S.lineIn(27,7,27,12,'hair:1','hair').lineIn(20,9,24,8,'hair:5','hair').lineIn(30,8,34,9,'hair:5','hair');}
+ if(H==='zweidutts'){top(8);hp([[14.5,12],[39.5,12],[39,15.5],[33,14.2],[27,15],[21,14.2],[15,15.5]]);S.ell(18.6,9.2,1.5,1.3,'red').ell(35.4,9.2,1.5,1.3,'red');S.lineIn(13,5,17,8,'hair:2','hair').lineIn(37,8,41,5,'hair:2','hair').lineIn(14,4,16,3,'hair:5','hair').lineIn(37,3,39,4,'hair:5','hair');}
+ if(H==='langlocken'){top(8);for(let k=0;k<=8;k++){const a=Math.PI*(1.05+k*.1125);S.ell(cx+Math.cos(a)*12.4,16+Math.sin(a)*11.4,3.3,3.3,'hair',{g:'hf'});}[[18,14.5],[22.5,13.8],[27,13.5],[31.5,13.8],[36,14.5]].forEach(([x,y])=>S.ell(x,y,2.7,2.7,'hair',{g:'hf'}));[[14.6,20],[13.8,25],[14.8,30],[13.6,35]].forEach(([x,y])=>{if(NL)S.ell(x,y,2.7,2.6,'hair',{g:'hf'});if(NR)S.ell(54-x,y,2.7,2.6,'hair',{g:'hf'});});}
+ if(H==='tolle'){top(7);hp([[15,13],[15.2,9.5],[18,6],[21.5,2.6],[27,0.8],[33,1.2],[36.8,3.4],[39.2,7.5],[39.6,12.5],[36,10],[31,8.6],[26,9.2],[21,11.2],[17.6,13.4]]);S.lineIn(19,9,25,3,'hair:2','hair').lineIn(23,9,30,2,'hair:2','hair').lineIn(29,8,35,4,'hair:2','hair').lineIn(24,3,28,2,'hair:5','hair');}
  // Seitenansicht: Haar deckt Schläfe, den Bereich über dem Ohr und den Hinterkopf bis zum Nacken (Ohr bleibt frei, keine Hautlücke zwischen Haar und Ohr).
  if(fc&&!['glatze','iro','afro','undercut'].includes(H)){const N=Q=>Q.map(([x,y])=>[cx-fc*(cx-x),y]);S.poly(N([[13.8,12],[22.4,12],[22.2,15.2],[21.4,17.4],[20.4,19.1],[16.4,19.3],[16.1,24.8],[15.2,27.4],[13.4,25.5]]),'hair',{g:'hf',nw:true});}
  if(g.head){const hm=g.head==='pp'?'gold':'steel';S.ell(cx,15,13.4,10.2,hm,{g:'hm',clip:(x,y)=>y<=18}).rect(13.8,16,40.2,18.5,hm,{g:'hm'});if(!PO.lie)S.rect(cx-1,18,cx+1,23,hm);S.bez([[cx,7],[cx+4,1.2],[cx+10,3]],1.8,1,'red');S.px(hm+':5',[[20,9],[21,8]]);}
@@ -878,7 +901,7 @@ function heroLie(cfg,opt){opt=opt||{};const HD=opt.deg||8;
   const fan=(len,wav)=>{const R=[[-12,-13,.9],[-9,-8.5,1],[-4.5,-4.5,1.05],[-1,-1.4,.95]];R.forEach(([y0,y1,k],n)=>{const L2=len*k,w=wav?(n%2?1.6:-1.6):0;
     S.bez([[OX+11,GY+y0+4],[OX+3,GY+y0+2+w],[OX+3-L2*.45,GY+y1+w],[OX+3-L2,GY+Math.min(-1,y1*.35+2)]],3.1,1.4,'hair');});
    R.forEach(([y0,y1,k])=>{const L2=len*k;S.lineIn(OX+2,GY+y0+3,OX+3-L2*.8,GY+Math.min(-1.5,y1*.4+1.5),'hair:2','hair');});};
-  if(H==='lang')fan(14,false);if(H==='wellen')fan(15,true);if(H==='halblang')fan(8,false);
+  if(H==='lang')fan(14,false);if(H==='wellen'||H==='langlocken')fan(15,true);if(H==='halblang')fan(8,false);
   if(H==='zopf'){S.bez([[OX+9,GY-5],[OX+3,GY-7.5],[OX-4,GY-4.5],[OX-11,GY-2]],3.5,2.1,'hair');S.lineIn(OX+2,GY-6,OX-9,GY-2.5,'hair:2','hair');S.ell(OX+6,GY-5.5,1.9,1.9,'red');}
   if(H==='seitenzopf'){for(let k=0;k<6;k++)S.ell(OX+7-k*3.6,GY-2.6+k*.1,2.5-k*.08,2.3-k*.06,'hair');S.ell(OX-15,GY-2.2,1.6,1.4,'red');}
   if(H==='zoepfe'){for(let k=0;k<4;k++)S.ell(OX+6-k*3.8,GY-7.5+k*.4,2.4,2.2,'hair');S.ell(OX-9.5,GY-6,1.6,1.4,'red');for(let k=0;k<4;k++)S.ell(OX+8-k*3.8,GY-2,2.4,2.2,'hair');S.ell(OX-7.5,GY-2,1.6,1.4,'red');}
