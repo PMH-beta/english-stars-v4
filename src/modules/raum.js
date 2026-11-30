@@ -112,12 +112,12 @@ function _wolkenMaske(kreise) {
   };
 }
 
-// ── 0 · Steinsaal (der bisherige Raum, unverändert) ─────────────────────────
+// ── 0 · Steinsaal (30.11.2026, Nutzer: neutral grau statt lila; gleiche Helligkeit je Ton) ─────────────────────────
 const F = _pal({
-  wand: [226, 219, 246], wandFuge: [217, 209, 242], wandHell: [233, 228, 250], wandHellFuge: [224, 217, 246],
-  seite: [208, 199, 238], seiteFuge: [198, 188, 233],
-  kante: [184, 170, 223], leiste: [192, 180, 228], leisteLicht: [238, 234, 251],
-  boden: [202, 191, 234], bodenFuge: [189, 177, 227], bodenHell: [212, 202, 239],
+  wand: [224, 224, 224], wandFuge: [215, 215, 215], wandHell: [232, 232, 232], wandHellFuge: [222, 222, 222],
+  seite: [206, 206, 206], seiteFuge: [196, 196, 196],
+  kante: [180, 180, 180], leiste: [189, 189, 189], leisteLicht: [237, 237, 237],
+  boden: [199, 199, 199], bodenFuge: [186, 186, 186], bodenHell: [209, 209, 209],
 });
 const STEINSAAL = {
   seite(x, y, G) {
