@@ -123,7 +123,7 @@ function Sprite(W,H){
   for(let i=0;i<N;i++)if(lc[i]){col[i]=lc[i];tone[i]=0;}
   const oc=new Array(N).fill(null);
   for(let i=0;i<N;i++){if(vis[i]>=0)continue;const x=i%W,y=(i/W)|0;
-   for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){const a=x+dx,b=y+dy;if(a<0||b<0||a>=W||b>=H)continue;const q=vis[b*W+a];if(q>=0&&!parts[q].o.noOut){oc[i]=R[parts[q].m][0];break;}}}
+   for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]){const a=x+dx,b=y+dy;if(a<0||b<0||a>=W||b>=H)continue;const q=vis[b*W+a];if(q>=0&&!parts[q].o.noOut){oc[i]=R[parts[q].m][parts[q].o.ot||0];break;}}}
   for(let i=0;i<N;i++)if(oc[i])col[i]=oc[i];
   for(const p of parts){if(!p.o.fade)continue;const [f0,f1]=p.o.fade;
    for(let i=0;i<N;i++){const x=i%W,y=(i/W)|0;if(y<=f0)continue;const own=vis[i]===p.id;let near=false;
@@ -187,15 +187,24 @@ function hero(c){
  const PO=c.pose||{},PX=(PO.hx||0)*(fc||1),PY=PO.hy||0,LX=(PO.lx||0)*(fc||1),LY=PO.ly||0;let BOW=null;
  // Kampfansicht (fc ≠ 0): Hinterhaar rückt 2 px zum Hinterkopf (bk). Bei diesen Frisuren wandern die Haarteile der abgewandten Seite (Schläfe, Strähne, Zopf) hinter den Kopf.
  const bk=fc?-2*fc:0,BX=Q=>Q.map(p=>[p[0]+bk,p[1]]),FAR=!!fc&&['lang','dutt','iro','bob','zoepfe','afro','halblang','wellen','langlocken'].includes(H),FX=x=>cx+fc*(x-cx)+bk;let MK='body';const mk=k=>{MK=k;S.mark(k);};mk('hairB');
+ // Haar natürlicher (30.11.2026, Nutzer: „wie Schaumstoff/Playmobil“): flache Grundschattierung statt Kugel-Licht (R), Strähnen-Rillen von der Krone aus,
+ // unterbrochenes Glanzband und weicher Hautschatten unter dem Pony (soft) statt dunkler Linie. Eigene Werte eines Teils (z. B. tex bei Stoppel) gehen vor.
+ {const KX=cx+bk,KY=-6,hs=k=>{const v=Math.sin(k*12.9898)*43758.5453;return v-Math.floor(v);},HTX=(x,y)=>{const dx=x+.5-KX,dy=y+.5-KY,r=Math.hypot(dx,dy),u=(Math.atan2(dx,dy)+.035*Math.sin(r*.55))/.19,k=Math.floor(u),f=u-k,h=hs(k+40);
+   if(f<.13+.12*h&&(r+h*7)%10>1.6)return -1;if(r>12+h*1.5&&r<14.6+h*1.5&&dx<5&&f>.32&&f<.82)return 1;return 0;},add0=S.add;
+  S.add=(t,m,o,bb)=>add0(t,m,m==='hair'?Object.assign({R:3,soft:true,ot:1,tex:HTX},o||{}):o,bb);}
+ // Geflochtener Zopf (30.11.2026): ein schmaler, auslaufender Strang mit wechselnden Flecht-Fugen, Haargummi und Pinsel-Spitze statt Kugelkette.
+ const LATE=[],braid=(x0,y0,x1,y1,gk)=>LATE.push(()=>{S.cap(x0,y0,x1,y1,2.4,1.7,'hair',{g:gk,tex:()=>0});const n=Math.max(2,Math.floor((y1-y0)/2.6));for(let k=0;k<n;k++){const t=(k+.6)/n,X=Math.round(x0+(x1-x0)*t),Y=Math.round(y0+(y1-y0)*t);
+   if(k%2){S.lineIn(X-2,Y-1,X,Y+1,'hair:1','hair').lineIn(X+1,Y-1,X+1,Y-1,'hair:4','hair');}else{S.lineIn(X+2,Y-1,X,Y+1,'hair:1','hair').lineIn(X-1,Y-1,X-1,Y-1,'hair:4','hair');}}
+   S.poly([[x1-1.4,y1],[x1+1.4,y1],[x1+2.3,y1+4.2],[x1+.9,y1+3.2],[x1,y1+5.2],[x1-.9,y1+3.2],[x1-2.3,y1+4.2]],'hair',{g:gk});S.rect(x1-1.5,y1-.6,x1+1.5,y1+.6,'red');});// Zöpfe hängen vor den Schultern: erst nach den Armen gezeichnet.
  // Lang (überarbeitet 30.11.2026): fällt weiter über die Schultern, gestufte Spitzen statt gerader Kante.
  if(H==='lang')S.poly(BX([[13.5,14],[40.5,14],[42,24],[43,34],[44,44],[41.5,46.5],[39,44],[36,47],[32,44.5],[27,46],[22,44.5],[18,47],[15,44],[12.5,46.5],[10,44],[11,34],[12,24]]),'hair');
  // Neue Frisuren (30.11.2026): Hinterhaar.
  if(H==='zweidutts')S.ell(15.5+bk,6.5,4.6,4.2,'hair').ell(38.5+bk,6.5,4.6,4.2,'hair');
- if(H==='langlocken'){S.poly(BX([[13.5,14],[40.5,14],[42,42],[12,42]]),'hair');for(let k=0;k<8;k++){const y=17+k*3.9,o=k%2?1.3:0;S.ell(11.6+bk-o,y,3.3,3.2,'hair').ell(42.4+bk+o,y,3.3,3.2,'hair');}[14.5,19,35,39.5].forEach(x=>S.ell(x+bk,45,3,2.8,'hair'));}
- if(H==='bob')S.ell(27+bk,19,14.5,12.5,'hair');
- if(H==='zopf'&&!PO.lie){const m=x=>fc>0?54-x:x;S.bez([[m(37),11],[m(47),13],[m(48),27],[m(44),38]],4.4,2.6,'hair');}
+ if(H==='langlocken'){const LT=(x,y)=>{const v=(y+.5+2.2*Math.sin((x+.5)*1.15))%4.2;return v<1?-1:v<2?1:0;};S.poly(BX([[13.5,14],[40.5,14],[42,40],[12,40]]),'hair',{g:'ll',tex:LT,nw:true});[[11.4,1],[15.6,-1],[38.4,1],[42.6,-1]].forEach(([x,w])=>S.bez(BX([[x,15],[x-3.2*w,22],[x+2.8*w,29],[x-3*w,36],[x+2.4*w,43],[x,48]]),2.6,.8,'hair',{g:'ll'}));}
+ if(H==='bob')S.poly(BX([[13.2,13],[40.8,13],[41.8,20],[41.6,27],[40.4,30.4],[38,31.4],[35.6,30.2],[18.4,30.2],[16,31.4],[13.6,30.4],[12.4,27],[12.2,20]]),'hair');
+ if(H==='zopf'&&!PO.lie){const m=x=>fc>0?54-x:x;S.bez([[m(37),11],[m(47),13],[m(48),28],[m(43.5),41]],4.2,.7,'hair',{g:'zt'});S.bez([[m(47),25],[m(49.5),32],[m(47.5),39]],1.5,.5,'hair',{g:'zt'});}
  if(H==='afro')S.ell(27+bk,13.5,16,13,'hair').ell(27+bk,19.5,15.3,7.6,'hair');
- if(H==='halblang')S.poly(BX([[14,15],[40,15],[41,34],[35,32],[27,33],[19,32],[13,34]]),'hair');
+ if(H==='halblang')S.poly(BX([[14,15],[40,15],[41,30],[42.6,34.4],[39,32.2],[36,34.6],[33,32.4],[27,34],[21,32.4],[18,34.6],[15,32.2],[11.4,34.4],[13,30]]),'hair');
  if(H==='wellen')S.poly(BX([[14,15],[40,15],[42,24],[40,30],[43,37],[40,44],[42,50],[34,46],[27,48],[20,46],[12,50],[14,44],[11,37],[14,30],[12,24]]),'hair');
  if(FAR&&H!=='iro')S.poly([[FX(39.7),12],[FX(35.8),12],[FX(36.6),19],[FX(39),19]],'hair');
  if(FAR&&H==='zoepfe'&&!PO.lie){S.cap(FX(39),17,FX(40.4),27,1.8,2,'hair');for(let k=0;k<4;k++)S.ell(FX(40.4),28+k*4,2.4,2.3,'hair');S.ell(FX(40.4),44,1.6,1.4,'red');}
@@ -311,15 +320,15 @@ function hero(c){
  if(H==='kurz'){top(8);jag(12,17,8);}
  if(H==='stachel'){top(8);jag(12,16,6);[[[15,13],[13,4],[21,9]],[[20,9],[22,0],[28,8]],[[26,8],[31,0],[34,9]],[[32,9],[40,3],[39,14]]].forEach(hp);}
  // Lang (überarbeitet 30.11.2026): Seitenscheitel mit schrägem Pony, geschwungene Seitensträhnen, Strähnen und Glanz.
- if(H==='lang'){top(8);hp([[14.4,12],[31,9.6],[39.6,12],[39.4,16],[35.5,13.6],[31.5,12.4],[27,14.2],[22.5,16.6],[18.5,19.6],[15.2,21]]);if(NL)S.bez([[15.6,14],[13.6,22],[15,30],[13.4,39]],2.9,1.5,'hair',{g:'hf'});if(NR)S.bez([[38.4,14],[40.4,22],[39,30],[40.6,39]],2.9,1.5,'hair',{g:'hf'});
+ if(H==='lang'){top(8);hp([[14.4,12],[31,9.6],[39.6,12],[39.4,16],[35.5,13.6],[31.5,12.4],[27,14.2],[22.5,16.6],[18.5,19.6],[15.2,21]]);if(NL)S.bez([[15.6,14],[13.6,22],[15,30],[13,40]],2.6,.6,'hair',{g:'hf'});if(NR)S.bez([[38.4,14],[40.4,22],[39,30],[41,40]],2.6,.6,'hair',{g:'hf'});
   S.lineIn(31,8,30,11,'hair:1','hair').lineIn(28,12,19,18,'hair:2','hair').lineIn(19,10,23,8,'hair:5','hair').lineIn(13,24,11,43,'hair:2','hair').lineIn(41,24,43,43,'hair:2','hair').lineIn(17,33,16,45,'hair:2','hair').lineIn(37,33,38,45,'hair:2','hair');}
  if(H==='zopf'){top(8);hp([[14.5,12],[39.5,12],[39,15.5],[30,15],[20,17.5],[15,18]]);S.ell(fc>0?13:41,15,1.9,1.9,'red');}
  if(H==='dutt'){top(7);hp([[14.5,12],[39.5,12],[39,14.5],[27,13.5],[15,14.5]]);S.ell(cx+bk,5.5,5.5,4.5,'hair',{g:'hf'});S.rect(cx-3+bk,8.5,cx+3+bk,9.5,'gold');}
  if(H==='locken'){top(8);for(let k=0;k<=8;k++){const a=Math.PI*(1.05+k*.1125);S.ell(cx+Math.cos(a)*12.4,16+Math.sin(a)*11.4,3.3,3.3,'hair',{g:'hf'});}[[18,14.5],[22.5,13.8],[27,13.5],[31.5,13.8],[36,14.5]].forEach(([x,y])=>S.ell(x,y,2.7,2.7,'hair',{g:'hf'}));}
  if(H==='scheitel'){top(8);hp([[15.5,18],[17,11],[30,9],[39,12],[38.5,16],[30,13],[22,13.5]]);}
  if(H==='iro'){if(!fc){hp([[cx-2.6,15],[cx-3.4,8],[cx-3.6,5.5],[cx-3.4,1.8],[cx-1.5,4.2],[cx,.3],[cx+1.5,4.2],[cx+3.4,1.8],[cx+3.6,5.5],[cx+3.4,8],[cx+2.6,15]]);}else{const rx=11.45,ry=12,cy=19.5,a0=-.72,a1=1.62,N2=12,O=[],I=[],pt=(a,r)=>[cx-fc*(rx+r)*Math.sin(a),cy-(ry+r)*Math.cos(a)];for(let i=0;i<=N2;i++){const a=a0+(a1-a0)*i/N2,u=(a-.3)/.95;if(i%2){O.push(pt(a+.1,1.4+2+4*Math.exp(-u*u)));}else O.push(pt(a,1.4));I.push(pt(a,-1));}S.poly(O.concat(I.reverse()),'hair',{g:'hf',nw:true});}}
- if(H==='bob'){top(8);S.rect(15.5,12,38.5,15.5,'hair',{g:'hf'});}
- if(H==='zoepfe'){top(8);hp([[14.5,12],[39.5,12],[39,17],[33,15],[27,16.5],[21,15],[15,17]]);[-1,1].filter(s=>(!FAR||s!==fc)&&!PO.lie).forEach(s=>{S.cap(cx+s*12,17,cx+s*13.4,27,1.8,2,'hair');for(let k=0;k<4;k++)S.ell(cx+s*13.4,28+k*4,2.4,2.3,'hair');S.ell(cx+s*13.4,44,1.6,1.4,'red');});}
+ if(H==='bob'){top(8);hp([[15.2,12],[38.8,12],[38.8,16.2],[36.2,15.6],[33.6,16.5],[31,15.7],[28.2,16.5],[25.4,15.7],[22.6,16.5],[19.8,15.6],[17.2,16.5],[15.2,16]]);}
+ if(H==='zoepfe'){top(8);hp([[14.5,12],[39.5,12],[39,17],[33,15],[27,16.5],[21,15],[15,17]]);[-1,1].filter(s=>(!FAR||s!==fc)&&!PO.lie).forEach(s=>braid(cx+s*12.2,17,cx+s*13.4,42,'br'+s));}
  if(H==='wuschel'){top(8.5);jag(12,16.5,7);[[[14,15],[11,9],[18,11]],[[18,9],[16,3],[24,7]],[[25,7],[27,1],[31,7]],[[31,7],[37,3],[37,10]],[[36,11],[43,10],[39,16]]].forEach(hp);}
  if(H==='glatze')S.px('skin:5',[[22,10],[23,10],[22,11]]);
  if(H==='afro'){top(9);[[17,14],[21.5,12.8],[27,12.4],[32.5,12.8],[37,14]].forEach(([x,y])=>S.ell(x,y,3,3,'hair',{g:'hf'}));if(fc){const N=Q=>Q.map(([x,y])=>[cx-fc*(cx-x),y]),ex=fc>0?18.2:35.8;S.poly(N([[12.6,11],[22.8,11],[22.8,15.4],[21.8,17.6],[20.6,19],[16.3,19.2],[16,25.5],[14.2,27.2],[12.4,25]]),'hair',{g:'hf',nw:true});}}
@@ -328,16 +337,15 @@ function hero(c){
   hp([[16.5,13.2],[16,9.5],[18.5,5.8],[24,3.6],[32,3.4],[38.5,5.8],[41.5,9.6],[40.6,13.6],[37,11.6],[31,10.8],[24,11.6],[19.5,13]]);
   S.lineIn(19,9,33,5,'hair:2','hair').lineIn(21,11,37,8,'hair:2','hair').lineIn(23,6,30,4,'hair:5','hair');}
  if(H==='emo'){top(8);hp([[14.5,12],[39.5,12],[39,16],[29,15],[23,19.5],[18,24],[15,20]]);}
- if(H==='halblang'){top(8);jag(12,16.5,6);if(NL)S.cap(15.2,16,14.6,31,2.4,2.2,'hair',{g:'hf'});if(NR)S.cap(38.8,16,39.4,31,2.4,2.2,'hair',{g:'hf'});}
- if(H==='seitenzopf'){top(8);hp([[14.5,12],[39.5,12],[39,15],[28,15.5],[16,18]]);if(!PO.lie){S.cap(15,16,13.8,23,2,2.2,'hair');for(let k=0;k<6;k++)S.ell(13.6-k*.2,24.5+k*4,2.5,2.3,'hair');S.ell(12.4,48.5,1.6,1.4,'red');}}
+ if(H==='halblang'){top(8);jag(12,16.5,6);if(NL)S.bez([[15.4,15],[14.4,22],[14.3,28],[12.4,32.6]],2.5,.7,'hair',{g:'hf'});if(NR)S.bez([[38.6,15],[39.6,22],[39.7,28],[41.6,32.6]],2.5,.7,'hair',{g:'hf'});}
+ if(H==='seitenzopf'){top(8);hp([[14.5,12],[39.5,12],[39,15],[28,15.5],[16,18]]);if(!PO.lie)braid(14.8,16,12.6,45,'brs');}
  if(H==='palme'){top(7.5);hp([[14.5,12],[39.5,12],[39,15],[27,14],[15,15]]);[[[cx-2,7],[cx-8,3],[cx-4,2.2]],[[cx-1,7],[cx-1,1.4],[cx+2,2.2]],[[cx+1,7],[cx+7,2.2],[cx+8,4.6]]].forEach(hp);S.rect(cx-2.5,6,cx+2.5,8,'red');}
- if(H==='wellen'){top(8);curtain();if(NL)S.bez([[15,16],[12,24],[16,30],[13,38]],2.6,2,'hair',{g:'hf'});if(NR)S.bez([[39,16],[42,24],[38,30],[41,38]],2.6,2,'hair',{g:'hf'});}
+ if(H==='wellen'){top(8);curtain();if(NL)S.bez([[15,16],[12,24],[16,31],[12.4,40]],2.5,.7,'hair',{g:'hf'});if(NR)S.bez([[39,16],[42,24],[38,31],[41.6,40]],2.5,.7,'hair',{g:'hf'});}
  // Verfeinerung (30.11.2026): Strähnen und Glanzlicht für die langen Frisuren.
  if(['bob','zopf','dutt','zoepfe','seitenzopf','halblang','wellen'].includes(H)){S.lineIn(19,9,23,8,'hair:5','hair').lineIn(18,10,18,12,'hair:4','hair');
-  if(H==='bob')S.lineIn(21,12,21,15,'hair:2','hair').lineIn(27,12,27,15,'hair:2','hair').lineIn(33,12,33,15,'hair:2','hair').lineIn(14,20,13,29,'hair:2','hair').lineIn(40,20,41,29,'hair:2','hair');
+  if(H==='bob')S.lineIn(14,20,13,28,'hair:2','hair').lineIn(40,20,41,28,'hair:2','hair');
   if(H==='zopf'){const m=x=>fc>0?54-x:x;S.lineIn(m(41),13,m(46),22,'hair:2','hair').lineIn(m(46),24,m(45),34,'hair:2','hair').lineIn(m(43),13,m(47),19,'hair:5','hair');}
   if(H==='dutt')S.lineIn(cx-3+bk,4,cx+2+bk,3,'hair:5','hair').lineIn(cx-4+bk,6,cx+4+bk,6,'hair:2','hair');
-  if(H==='zoepfe'||H==='seitenzopf')for(let y=26;y<48;y+=4){S.lineIn(10,y,17,y+1,'hair:2','hair').lineIn(37,y+1,44,y,'hair:2','hair');}
   if(H==='halblang')S.lineIn(15,18,14,30,'hair:2','hair').lineIn(39,18,40,30,'hair:2','hair').lineIn(23,12,22,16,'hair:2','hair').lineIn(31,12,32,16,'hair:2','hair');
   if(H==='wellen')S.lineIn(13,22,15,30,'hair:2','hair').lineIn(15,30,12,38,'hair:2','hair').lineIn(41,22,39,30,'hair:2','hair').lineIn(39,30,42,38,'hair:2','hair').lineIn(13,40,14,47,'hair:2','hair').lineIn(41,40,40,47,'hair:2','hair');}
  if(H==='stoppel')S.ell(cx,15,12.2,9,'hair',{g:'hf',clip:(x,y)=>y<=14.5,bias:.15,tex:(x,y)=>((x*3+y*5)%7===0)?1:0});
@@ -345,12 +353,14 @@ function hero(c){
  if(H==='fransen'){top(8.5);hp([[14.5,12],[39.5,12],[39.5,16],[37,17.5],[35.5,15],[33,17.8],[31,15.2],[28.5,17.4],[26,15],[23.5,17.6],[21,15],[18.5,17.4],[16.5,15.5],[14.5,17]]);S.lineIn(20,9,19,15,'hair:2','hair').lineIn(26,8,26,15,'hair:2','hair').lineIn(32,9,33,15,'hair:2','hair').lineIn(22,8,26,7,'hair:5','hair');}
  if(H==='mittelscheitel'){top(8);hp([[14.5,12],[27,10.5],[26.6,12.6],[23,14.2],[19,17],[16.2,20.5],[14.8,19]]);hp([[39.5,12],[27,10.5],[27.4,12.6],[31,14.2],[35,17],[37.8,20.5],[39.2,19]]);S.lineIn(27,7,27,12,'hair:1','hair').lineIn(20,9,24,8,'hair:5','hair').lineIn(30,8,34,9,'hair:5','hair');}
  if(H==='zweidutts'){top(8);hp([[14.5,12],[39.5,12],[39,15.5],[33,14.2],[27,15],[21,14.2],[15,15.5]]);S.ell(18.6,9.2,1.5,1.3,'red').ell(35.4,9.2,1.5,1.3,'red');S.lineIn(13,5,17,8,'hair:2','hair').lineIn(37,8,41,5,'hair:2','hair').lineIn(14,4,16,3,'hair:5','hair').lineIn(37,3,39,4,'hair:5','hair');}
- if(H==='langlocken'){top(8);for(let k=0;k<=8;k++){const a=Math.PI*(1.05+k*.1125);S.ell(cx+Math.cos(a)*12.4,16+Math.sin(a)*11.4,3.3,3.3,'hair',{g:'hf'});}[[18,14.5],[22.5,13.8],[27,13.5],[31.5,13.8],[36,14.5]].forEach(([x,y])=>S.ell(x,y,2.7,2.7,'hair',{g:'hf'}));[[14.6,20],[13.8,25],[14.8,30],[13.6,35]].forEach(([x,y])=>{if(NL)S.ell(x,y,2.7,2.6,'hair',{g:'hf'});if(NR)S.ell(54-x,y,2.7,2.6,'hair',{g:'hf'});});}
+ if(H==='langlocken'){top(9);hp([[13.6,12],[27,9.6],[25.6,12.8],[21.4,14.6],[18,17.6],[15.6,21],[13.8,19]]);hp([[40.4,12],[27,9.6],[28.4,12.8],[32.6,14.6],[36,17.6],[38.4,21],[40.2,19]]);S.lineIn(27,6,27,11,'hair:1','hair');
+  const LT=(x,y)=>{const v=(y+.5+2.2*Math.sin((x+.5)*1.15))%4.2;return y<16?0:v<1?-1:v<2?1:0;};if(NL)S.bez([[15.4,14],[11.8,21],[16.4,28],[11.8,35],[15.6,42]],2.7,.8,'hair',{g:'hfl',tex:LT});if(NR)S.bez([[38.6,14],[42.2,21],[37.6,28],[42.2,35],[38.4,42]],2.7,.8,'hair',{g:'hfr',tex:LT});}
  if(H==='tolle'){top(7);hp([[15,13],[15.2,9.5],[18,6],[21.5,2.6],[27,0.8],[33,1.2],[36.8,3.4],[39.2,7.5],[39.6,12.5],[36,10],[31,8.6],[26,9.2],[21,11.2],[17.6,13.4]]);S.lineIn(19,9,25,3,'hair:2','hair').lineIn(23,9,30,2,'hair:2','hair').lineIn(29,8,35,4,'hair:2','hair').lineIn(24,3,28,2,'hair:5','hair');}
  // Seitenansicht: Haar deckt Schläfe, den Bereich über dem Ohr und den Hinterkopf bis zum Nacken (Ohr bleibt frei, keine Hautlücke zwischen Haar und Ohr).
  if(fc&&!['glatze','iro','afro','undercut'].includes(H)){const N=Q=>Q.map(([x,y])=>[cx-fc*(cx-x),y]);S.poly(N([[13.8,12],[22.4,12],[22.2,15.2],[21.4,17.4],[20.4,19.1],[16.4,19.3],[16.1,24.8],[15.2,27.4],[13.4,25.5]]),'hair',{g:'hf',nw:true});}
  if(g.head){const hm=g.head==='pp'?'gold':'steel';S.ell(cx,15,13.4,10.2,hm,{g:'hm',clip:(x,y)=>y<=18}).rect(13.8,16,40.2,18.5,hm,{g:'hm'});if(!PO.lie)S.rect(cx-1,18,cx+1,23,hm);S.bez([[cx,7],[cx+4,1.2],[cx+10,3]],1.8,1,'red');S.px(hm+':5',[[20,9],[21,8]]);}
  if(fc<=0){mk(fc?'armN':'armF');arm(1);weapon();bowFront();hand(1);}
+ LATE.forEach(f=>f());
  return S;}
 
 const PETS=[['wolf','Wolf',['#8e93a6','#5a5f70','#e2dccb','#9a6a44','#3d3a46','#b8c8e0']],['katze','Katze',['#e89a4a','#3d3a46','#f0efe8','#8e93a6','#9a6a44','#e6c89a']],['biene','Biene',['#f2c23c','#e07a9a','#6cc59a','#9277ea','#6db3e0','#e8783a']],['fuchs','Fuchs',['#e8783a','#c8c2b4','#b8442e','#eeeae0','#3d3a46','#d8a860']],['eule','Eule',['#9a7050','#c9c0e8','#6d86e6','#eeeae0','#8e93a6','#d0903a']],['drache','Drache',['#52b06a','#cc4455','#6a4fc8','#3f86b3','#e0a82e','#3d414f']],['schildkroete','Schildkröte',['#5a9a4a','#8a6a3a','#3f86b3','#2a8a8a','#8a8a3a','#b8442e']],['adler','Adler',['#7a5030','#3d414f','#b0703a','#c8903a','#8e93a6','#a84430']],['schlange','Schlange',['#6ab04a','#e0a82e','#6d86e6','#cc4455','#7a5aa8','#3d414f']],['krake','Krake',['#d0608a','#6a4fc8','#2a8a8a','#e8783a','#3f86b3','#b8442e']],['hase','Hase',['#e6dfcc','#b0845a','#9c9cab','#3d3a46','#d8b880','#e8b0c0']],['frosch','Frosch',['#6cc55a','#e0a82e','#3f86b3','#cc4455','#7a5aa8','#2a8a8a']],['pinguin','Pinguin',['#3d414f','#3f6f9a','#7a5aa8','#6a4a3a','#2a6a6a','#6a6a7a']],['baer','Bär',['#8a5a3a','#d0a060','#e6dfcc','#3d3a46','#8e93a6','#a0503a']],['igel','Igel',['#7a5040','#8a8a9a','#b87a9a','#b89060','#4a3a3a','#d8d0c0']],['maus','Maus',['#9c9cab','#b0845a','#e6dfcc','#3d3a46','#f0efe8','#c8a070']],['axolotl','Axolotl',['#f0a0b8','#8fb8e0','#f0d080','#f0efe8','#b090e0','#90c890']],['papagei','Papagei',['#cc4455','#4f9a5a','#3f86b3','#e0c030','#7a5aa8','#e8783a']],['fledermaus','Fledermaus',['#6a5a8a','#8a5a3a','#3d414f','#a84450','#8e93a6','#3f5a8a']],['schleim','Schleim',['#6cc59a','#9277ea','#ffb070','#6db3e0','#f090b0','#e8d060']]];
