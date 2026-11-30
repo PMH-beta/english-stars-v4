@@ -2902,7 +2902,7 @@ export async function handleLogin(user) {
     // Instagram-Gefühl: ist schon ein lokaler Name da, sofort die Menü-Shell mit
     // Skeleton-Kacheln zeigen (statt Blockier-Ladescreen), während hart geladen wird.
     // Vorab geladen ist der Stand schon da — dann gleich das echte Menü.
-    if (window.SD?.playerName && !vorab) showMenuSkeleton('free');   // der Start landet immer auf Vokabeln (restoreLastScreen)
+    if (window.SD?.playerName && !vorab) showMenuSkeleton(_kaltstart ? 'free' : (window.SD.activeMode || 'free'));   // Reiter wie gleich in restoreLastScreen
     const r = vorab ? await vorab.ergebnis : await loadFromCloud();
     if (r === 'new') { showScreen('name-screen'); return; }
     if (r === 'failed') {
@@ -3043,16 +3043,23 @@ export function resumeNachholen() {
   _resumeOffen = false;
   setTimeout(() => { onAppResume().catch(() => {}); }, 0);
 }
+function _standAbdruck() {
+  try { return JSON.stringify(window.SD); } catch (e) { return String(Math.random()); }
+}
 export async function onAppResume() {
   if (!window.currentUser || _loginInFlight || _resumeInFlight) return;
   if (_currentScreen !== 'menu-screen' || _overlayOffen()) { _resumeOffen = true; return; }
   _resumeOffen = false;
   _resumeInFlight = true;
   try {
-    showMenuSkeleton();
+    // Still im Hintergrund laden (30.11.2026): vorher Platzhalter-Kacheln und danach
+    // alles neu gezeichnet — beim Zurückkommen blinkte das Menü samt Kante oben.
+    // Jetzt bleibt alles stehen und wird nur neu gezeichnet, wenn die Cloud etwas
+    // anderes brachte.
+    const vorher = _standAbdruck();
     const r = await loadFromCloud();
     if (r === 'new') { showScreen('name-screen'); return; }
-    if (_currentScreen === 'menu-screen') showMenu();   // mit echten Daten neu rendern
+    if (_currentScreen === 'menu-screen' && !_overlayOffen() && _standAbdruck() !== vorher) showMenu();
   } finally {
     _resumeInFlight = false;
   }
@@ -3165,13 +3172,29 @@ export async function checkForRemoteChange() {
 
 // Baustein 4: Nach Relaunch näher am letzten Ort landen. Menü immer als Basis
 // initialisieren (Back-Navigation), dann ggf. Profil/Fortschritt darüberlegen.
-// Das Menü öffnet im zuletzt aktiven Reiter (SD.activeMode) — seit 15.10.2026 auf
-// Wunsch des Nutzers; vorher immer Vokabeln (am PC sprang man so nach einem Boss-Sieg
-// samt Neuladen aus der Kampagne heraus).
+// Seit 30.11.2026 (Wunsch des Nutzers): ein harter Neustart der App landet immer im
+// Menü auf Vokabeln; lädt die Seite dagegen in derselben Sitzung neu (Handy hat sie
+// im Hintergrund verworfen, Neuladen am PC), bleibt man, wo man war — Reiter
+// (SD.activeMode, seit 15.10.2026) und Profil/Einstellungen. Die Sitzung erkennt
+// sessionStorage: es übersteht Neuladen, nicht aber das Schließen der App.
+let _kaltstart = true;
+try { _kaltstart = !sessionStorage.getItem('es_sitzung'); sessionStorage.setItem('es_sitzung', '1'); } catch (e) {}
 function restoreLastScreen() {
-  showMenu();
+  if (_kaltstart) {
+    _kaltstart = false;
+    if (window.SD && window.SD.activeMode !== 'free') {
+      window.SD.activeMode = 'free';
+      persist(window.SD);
+      if (window.currentUser) { markDirty('profile'); commitDirty(); }
+    }
+    showMenu();
+    return;
+  }
+  // Erst lesen: showMenu() merkt sich selbst als letzten Ort und überschrieb ihn
+  // vorher, darum landete man nie wieder im Profil.
   let last = null;
   try { last = localStorage.getItem('es_last_screen'); } catch(e) {}
+  showMenu();
   if (last === 'profile-screen' || last === 'stats-screen') showProfile();   // Fortschritt steht jetzt im Profil
   else if (last === 'settings-screen') showEinstellungen();
 }

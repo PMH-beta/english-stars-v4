@@ -110,6 +110,13 @@ function _camp() {
   for (const k of CAMP_STAT_KEYS) {
     if (typeof SD.campaign.stats[k] !== 'number') SD.campaign.stats[k] = 0;
   }
+  // Laufende Läufe mit alter Karte (eine ganze Feuer-Reihe) bekommen die neue
+  // Feuer-Verteilung — nur für die Reihen vor dem Kind (Entscheidung 30.11.2026).
+  const run = SD.campaign.run;
+  if (run && run.map && run.map.nodes && run.map.feuer !== 2) {
+    _feuerUmbauen(run);
+    setTimeout(_saveCampaign, 0);
+  }
   return SD.campaign;
 }
 
@@ -449,10 +456,18 @@ function generateMap() {
   const hasVerbs = verbsReady();
   const nodes = {};
   for (let r = 0; r < ROWS; r++) for (const col in grid[r]) nodes[grid[r][col].id] = grid[r][col];
-  // Lagerfeuer wie Slay the Spire (30.11.2026): Reihe vor dem Boss immer Feuer; dazu
-  // ab FEUER_AB_REIHE verstreute Feuer (FEUER_STREU), nie zwei direkt hintereinander
-  // auf einem Weg, Abzweige vom selben Feld nie beide Feuer. Die vorletzte Reihe ist
-  // dadurch nie Feuer (alle ihre Nachfolger sind es schon).
+  for (const id in nodes) if (nodes[id].type !== 'boss') nodes[id].type = '';
+  _feuerVerteilen(nodes, 0, hasVerbs);
+  return { nodes, rows: ROWS, cols: COLS, bossId: boss.id, feuer: 2 };
+}
+
+// Lagerfeuer wie Slay the Spire (30.11.2026): Reihe vor dem Boss immer Feuer; dazu
+// ab FEUER_AB_REIHE verstreute Feuer (FEUER_STREU), nie zwei direkt hintereinander
+// auf einem Weg, Abzweige vom selben Feld nie beide Feuer. Die vorletzte Reihe ist
+// dadurch nie Feuer (alle ihre Nachfolger sind es schon).
+// Vergibt die Typen ab Reihe abReihe; Felder mit Typ behalten ihn, wenn sie kein
+// Feuer werden (Umbau alter Karten), leere ('') bekommen einen neuen.
+function _feuerVerteilen(nodes, abReihe, hasVerbs) {
   const eltern = {};
   for (const id in nodes) for (const k of nodes[id].next) (eltern[k] = eltern[k] || []).push(nodes[id]);
   const istFeuer = (id) => nodes[id] && nodes[id].type === 'rest';
@@ -464,16 +479,26 @@ function generateMap() {
     }
     return true;
   };
-  for (let r = 0; r < ROWS; r++) {
-    for (const col in grid[r]) {
-      const n = grid[r][col];
+  const reihen = Array.from({ length: ROWS }, () => []);
+  for (const id in nodes) if (reihen[nodes[id].row]) reihen[nodes[id].row].push(nodes[id]);
+  for (let r = abReihe; r < ROWS; r++) {
+    for (const n of reihen[r].sort((a, b) => a.col - b.col)) {
       if (n.type === 'boss') continue;
       if (r === ROWS - 2) n.type = 'rest';
       else if (feuerErlaubt(n) && Math.random() < FEUER_STREU) n.type = 'rest';
-      else n.type = _typeForRow(r, hasVerbs);
+      else if (!n.type || n.type === 'rest') n.type = _typeForRow(r, hasVerbs);
     }
   }
-  return { nodes, rows: ROWS, cols: COLS, bossId: boss.id };
+}
+
+// Alte Karte (vor 30.11.2026) auf die neue Feuer-Verteilung umbauen: nur Reihen
+// oberhalb der aktuellen Position; Position, Leben und Besuchtes bleiben.
+function _feuerUmbauen(run) {
+  const nodes = run.map.nodes;
+  const cur = run.pos != null ? nodes[run.pos] : null;
+  const ab = cur ? cur.row + 1 : 0;
+  _feuerVerteilen(nodes, ab, verbsReady());
+  run.map.feuer = 2;
 }
 
 function _typeForRow(r, hasVerbs) {

@@ -133,6 +133,11 @@ export function setGrundton(ton, el) {
   }
   document.body.classList.add('p-app');
   _beobachten();
+  // Statusleiste sofort mitfärben (30.11.2026), nicht erst im nächsten Bild: Android
+  // zieht theme-color ohnehin etwas verzögert nach, jedes gesparte Bild hilft gegen
+  // die Kante oben beim Reiterwechsel. Danach wie bisher ein paar Bilder nachführen.
+  const f = _obenFarbe();
+  if (f !== _farbe) { _farbe = f; setThemeColor(f); }
   _nachfuehren();
 }
 
