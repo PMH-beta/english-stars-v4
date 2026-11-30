@@ -85,6 +85,9 @@ html,body{
   user-select:none;
   overscroll-behavior:none;
 }
+/* Bilder lassen sich nicht vom Browser wegziehen (Waffe in der Tasche halten und
+   schieben, Wunsch des Nutzers 30.11.2026) — das Menü „Bild speichern“ fängt main.js ab. */
+img{ -webkit-user-drag:none; user-drag:none; }
 /* Akku sparen: alle Animationen anhalten wenn User ~3 Min inaktiv */
 body.idle *,body.idle *::before,body.idle *::after{
   animation-play-state:paused !important;

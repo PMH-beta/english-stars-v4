@@ -1,7 +1,7 @@
 // src/modules/config.js
 // Zentrale Konstanten und Konfiguration
 
-export const APP_VERSION = 'v4.0.588';
+export const APP_VERSION = 'v4.0.589';
 
 export const QPERROUND = 20;
 export const EXAM_QUESTIONS = 30;

@@ -318,6 +318,16 @@ startUnschaerfe();  // Bewegungsunschärfe beim Gleiten (Schieber, Schmiede, Ver
 // Seite weiterhin mit (bewusst kein Hinweis-Overlay).
 try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch (e) {}
 
+// Langes Drücken auf ein Bild (Waffe in der Tasche, Figur, Gegner) öffnete auf dem
+// Handy „Bild speichern / herunterladen“ statt die Waffe zu packen (Nutzer 30.11.2026).
+// Bilder und Pixel-Leinwände bekommen deshalb kein Kontextmenü und kein Browser-Ziehen.
+// Eingabefelder bleiben unberührt (Einfügen, Auswählen).
+document.addEventListener('contextmenu', (e) => {
+  const t = e.target;
+  if (t && (t.tagName === 'IMG' || t.tagName === 'CANVAS' || t.tagName === 'svg' || t.closest?.('svg'))) e.preventDefault();
+});
+document.addEventListener('dragstart', (e) => { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); });
+
 // ── Ziehen zum Neuladen ──────────────────────────────────────────────────────
 // overscroll-behavior:none (style.css) schaltet das Neuladen des Browsers ab →
 // eigenes: ganz oben nach unten ziehen holt den Stand frisch (softRefresh).
