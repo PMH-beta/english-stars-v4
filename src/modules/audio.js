@@ -160,9 +160,19 @@ let _nr = 0;                // jeder Wechsel bekommt eine Nummer; ältere breche
 let _ortTimer = null;
 let _menuePos = 0;          // zurück aus dem Kampf: Menümusik läuft dort weiter
 
+// Feuerprobe (05.12.2026): solange die Trommel den Takt schlägt, läuft die Musik
+// auf einem Viertel, damit man den Schlag hört.
+let _leiser = 1;
+export function musikLeiser(an) {
+  const neu = an ? 0.25 : 1;
+  if (neu === _leiser) return;
+  _leiser = neu;
+  _anwenden();
+}
+
 function _zielVol() {
   const t = _ladeTon();
-  return t.gesamt * (_ort === 'menue' ? t.menue : t.kampf);
+  return t.gesamt * (_ort === 'menue' ? t.menue : t.kampf) * _leiser;
 }
 
 /**

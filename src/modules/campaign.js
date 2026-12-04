@@ -371,27 +371,33 @@ function _renderRestWahl(id) {
   });
 }
 
+// 05.12.2026: das Spiel läuft im Vollbild (Kamera aufs Feuer, Nacht, Trommel) —
+// Ablauf und Töne in campaign-feuer.js. Hier nur Bonus und Ergebniskarte.
 function _feuerprobe(ov, run) {
   const los = ov.querySelector('#funken-los');
   los?.addEventListener('click', (ev) => {
     ev.stopPropagation();
-    los.style.visibility = 'hidden';   // Platz bleibt, damit die Linie nicht springt
+    if (los.disabled) return;
+    los.disabled = true;
     const punkte = ov.querySelectorAll('#funken-punkte i');
+    let geschafft = false;
     startFunkenTakt(ov, {
       onWertung: (i, ok) => { if (punkte[i]) punkte[i].className = ok ? 'ja' : 'nein'; },
-      onEnde: (treffer) => {
+      auswerten: (treffer) => {
+        if (!ov.isConnected) return null;
+        geschafft = treffer >= FUNKEN_ZIEL;
+        if (!geschafft) return null;
+        // 30.11.2026: gleiche Art wie ein schon gewonnener Bonus → Werte addieren;
+        // andere Art → ersetzt (wie bisher).
+        const neu = feuerWuerfeln((_camp().round || 0) + 1);
+        if (run.feuer && run.feuer.art === neu.art) run.feuer = { ...run.feuer, wert: (Number(run.feuer.wert) || 0) + neu.wert };
+        else run.feuer = neu;
+        _saveCampaign();
+        renderCampaign();
+        return run.feuer;
+      },
+      fertig: (treffer) => {
         if (!ov.isConnected) return;
-        const geschafft = treffer >= FUNKEN_ZIEL;
-        if (geschafft) {
-          // 30.11.2026: gleiche Art wie ein schon gewonnener Bonus → Werte addieren;
-          // andere Art → ersetzt (wie bisher).
-          const neu = feuerWuerfeln((_camp().round || 0) + 1);
-          if (run.feuer && run.feuer.art === neu.art) run.feuer = { ...run.feuer, wert: (Number(run.feuer.wert) || 0) + neu.wert };
-          else run.feuer = neu;
-          _saveCampaign();
-          renderCampaign();
-          try { playSfx('streak'); } catch (e) {}
-        }
         const mitte = ov.querySelector('#rest-mitte');
         if (mitte) mitte.innerHTML = `
       <div class="rest-karte">

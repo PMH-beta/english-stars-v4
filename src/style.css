@@ -2511,15 +2511,115 @@ button.p-chip{ cursor:pointer; }
 .funken-punkte i{width:14px;height:14px;border:2px solid var(--p-ink);border-radius:4px;background:#fff}
 .funken-punkte i.ja{background:var(--p-gold)}
 .funken-punkte i.nein{background:var(--p-rosa)}
-.funken-lage{position:absolute;inset:0;z-index:6;pointer-events:none}
-.funken-linie{
-  position:absolute;left:24px;right:24px;height:6px;margin-top:-3px;
-  border:2px solid var(--p-ink);border-radius:3px;background:var(--p-gold);
-}
-.funke{position:absolute;left:0;top:0;line-height:0}
-.funke canvas{image-rendering:pixelated}
 .camp-kicker-re{display:inline-flex;align-items:center;gap:10px}
 .rest-ergebnis-kopf{display:flex;align-items:center;justify-content:space-between;gap:12px}
+
+/* ── Feuerprobe im Vollbild (05.12.2026) ───────────────────────────────────────
+   Die Kamera fährt aufs Feuer (Inline-Transform an .cf-scenery und .rest-buehne),
+   darüber die Nacht (.fp-nacht), obenauf das Spiel (.fp-spiel). Lagen und Zeiten
+   rechnet campaign-feuer.js. Getippt wird irgendwo auf dem Bildschirm. */
+.rest-mitte{transition:opacity .25s}
+.rest-ov.fp-aktiv{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.rest-ov.fp-aktiv .rest-mitte{opacity:0;pointer-events:none}
+.fp-nacht{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .8s}
+.fp-spiel{
+  position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .3s;
+  --fp-kontur:2px 0 var(--p-ink),-2px 0 var(--p-ink),0 2px var(--p-ink),0 -2px var(--p-ink),
+    2px 2px var(--p-ink),-2px -2px var(--p-ink),2px -2px var(--p-ink),-2px 2px var(--p-ink);
+}
+.fp-nacht.an{opacity:1}
+.fp-spiel.an{opacity:1;transition-delay:.45s}
+.rest-ov .fp-ruck{animation:cfRuck .375s steps(1,end)}
+/* Oben: zehn Kästchen, Krone mit Strichlinie hinter dem Ziel-Kästchen, Zähler, Serie. */
+.fp-leiste{position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.fp-kaesten{position:relative;display:flex;gap:5px}
+.fp-kaesten > i{
+  display:flex;align-items:center;justify-content:center;width:24px;height:24px;
+  border:var(--p-rahmen);border-radius:6px;background:rgba(255,255,255,.92);
+}
+.fp-kaesten > i.ja{background:var(--p-gold);animation:fp-bam .32s ease-out}
+.fp-kaesten > i.nein{background:var(--p-rosa)}
+.fp-kaesten.geschafft > i.ja{box-shadow:0 0 10px 1px rgba(255,214,107,.85)}
+.fp-marke{position:absolute;top:-19px;bottom:-5px;width:2px;margin-left:-1px}
+.fp-marke canvas{position:absolute;left:-6px;top:0}
+.fp-marke::after{
+  content:'';position:absolute;left:0;top:16px;bottom:0;width:2px;
+  background:repeating-linear-gradient(180deg,var(--p-gold) 0 4px,transparent 4px 7px);
+}
+.fp-marke.jubel{animation:fp-bam .45s ease-out}
+.fp-zaehler{height:26px;font:900 16px/26px var(--p-font);color:#fff;text-shadow:var(--fp-kontur);white-space:nowrap}
+.fp-zaehler b{display:inline-block;margin-right:3px;font-size:22px;color:var(--p-gold)}
+.fp-zaehler b.pop{animation:fp-zahl .35s ease-out}
+.fp-zaehler.geschafft b{color:var(--p-mint)}
+.fp-serie{height:22px;font:900 15px/22px var(--p-font);color:var(--p-pfirsich);text-shadow:var(--fp-kontur);white-space:nowrap}
+.fp-serie b{display:inline-block;animation:fp-pop .4s ease-out both}
+/* Mitte: Trefferzone (so weit reicht das Zeitfenster) und die goldene Linie. */
+.fp-zone,.fp-linie{position:absolute;left:max(18px,calc(50% - 183px));right:max(18px,calc(50% - 183px))}
+.fp-zone{border:2px dashed rgba(255,214,107,.55);border-radius:12px;background:rgba(255,214,107,.14)}
+.fp-linie{
+  height:10px;margin-top:-5px;border:var(--p-rahmen);border-radius:5px;
+  background:var(--p-gold);box-shadow:0 0 16px 3px rgba(255,214,107,.5);
+}
+.fp-linie.blitz{background:#fff;box-shadow:0 0 26px 8px rgba(255,214,107,.95)}
+.fp-linie.rot{background:var(--p-rosa);box-shadow:0 0 14px 3px rgba(255,127,134,.6)}
+.fp-linie.tipp{box-shadow:0 0 22px 6px rgba(255,214,107,.75)}
+.fp-zone,.fp-linie,.fp-hinweis{transition:opacity .3s}
+.fp-spiel.ende .fp-zone,.fp-spiel.ende .fp-linie,.fp-spiel.ende .fp-hinweis{opacity:0}
+.fp-hinweis{position:absolute;left:16px;right:16px;text-align:center;font:900 19px/1.25 var(--p-font);color:#fff;text-shadow:var(--fp-kontur)}
+.fp-hinweis.weg{opacity:0}
+/* Funke: Stern 28, in der Trefferzone 42 mit Glühen; zwei Glutpixel als Schweif. */
+.fp-funke,.fp-stern,.fp-flugstern{position:absolute;left:0;top:0;width:0;height:0}
+.fp-funke > span{display:block;position:absolute;left:0;top:0;transform:translate(-50%,-50%);line-height:0}
+.fp-funke > .g{display:none}
+.fp-funke.jetzt > .k{display:none}
+.fp-funke.jetzt > .g{display:block;filter:drop-shadow(0 0 6px rgba(255,214,107,.95))}
+.fp-funke::before,.fp-funke::after{content:'';position:absolute;background:#F2A23C}
+.fp-funke::before{left:-3px;top:16px;width:6px;height:6px}
+.fp-funke::after{left:-2px;top:28px;width:4px;height:4px;opacity:.6}
+.fp-funke.jetzt::before{top:24px}
+.fp-funke.jetzt::after{top:36px}
+.fp-stern > canvas,.fp-flugstern > canvas{display:block;position:absolute;left:0;top:0;transform:translate(-50%,-50%)}
+.fp-teilchen{position:absolute;display:block;pointer-events:none}
+/* Rückmeldung an der Linie und große Ansagen (3-2-1, Los!, Bestanden!, Verglüht). */
+.fp-urteil{
+  position:absolute;transform:translate(-50%,-100%);white-space:nowrap;
+  font:900 26px var(--p-font);text-shadow:var(--fp-kontur);animation:fp-urteil .7s ease-out both;
+}
+.fp-urteil.perfekt{color:var(--p-gold);font-size:30px}
+.fp-urteil.gut{color:var(--p-mint)}
+.fp-urteil.daneben{color:var(--p-rosa);font-size:20px}
+.fp-gross{
+  position:absolute;left:0;right:0;text-align:center;font:900 76px/1 var(--p-font);color:var(--p-gold);
+  text-shadow:3px 0 var(--p-ink),-3px 0 var(--p-ink),0 3px var(--p-ink),0 -3px var(--p-ink),
+    3px 3px var(--p-ink),-3px -3px var(--p-ink),3px -3px var(--p-ink),-3px 3px var(--p-ink),0 6px 0 var(--p-ink);
+  animation:fp-pop .45s ease-out both;
+}
+.fp-gross.zahl{animation:fp-zaehlen .7s ease-out both}
+.fp-gross.los{color:var(--p-mint);animation:fp-zaehlen .7s ease-out both}
+.fp-gross.sieg{font-size:50px}
+.fp-gross.aus{font-size:46px;color:var(--p-rosa)}
+.fp-unter{position:absolute;left:16px;right:16px;text-align:center;font:900 17px var(--p-font);color:#fff;text-shadow:var(--fp-kontur);animation:fp-pop .45s ease-out .2s both}
+.fp-bonus{position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:12px;animation:fp-pop .5s ease-out both}
+.fp-bonus-icon{
+  display:flex;align-items:center;justify-content:center;width:88px;height:88px;
+  border:var(--p-rahmen);border-radius:20px;background:var(--p-gold);box-shadow:0 0 24px 6px rgba(255,214,107,.6);
+}
+.fp-bonus .rest-chip{font-size:14px;padding:5px 12px}
+@keyframes fp-pop{0%{scale:.3;opacity:0}20%{scale:1.2;opacity:1}38%{scale:1}100%{scale:1;opacity:1}}
+@keyframes fp-zaehlen{0%{scale:.3;opacity:0}20%{scale:1.25;opacity:1}40%{scale:1}75%{opacity:1}100%{scale:.9;opacity:0}}
+@keyframes fp-bam{0%{scale:1}35%{scale:1.45}100%{scale:1}}
+@keyframes fp-zahl{0%{scale:1}30%{scale:1.6}100%{scale:1}}
+@keyframes fp-urteil{0%{scale:.5;opacity:0;translate:0 0}14%{scale:1.2;opacity:1}28%{scale:1;translate:0 0}70%{opacity:1}100%{opacity:0;translate:0 -34px}}
+@keyframes fp-flug{from{translate:0 0;opacity:1}to{translate:var(--dx) var(--dy);opacity:0}}
+@keyframes fp-rauch{from{translate:0 0;opacity:.85}to{translate:var(--dx) var(--dy);opacity:0}}
+@keyframes fp-fontaene{0%{translate:0 0;opacity:1}55%{translate:var(--dx) var(--dy);opacity:1}100%{translate:var(--dx2) var(--dy2);opacity:0}}
+/* Bewegung reduzieren: Schnitt statt Kamerafahrt (im JS), keine Teilchen, kein Aufploppen. */
+@media (prefers-reduced-motion:reduce){
+  .fp-nacht,.fp-spiel,.fp-spiel.an,.rest-mitte,.fp-zone,.fp-linie,.fp-hinweis{transition:none}
+  .fp-teilchen,.fp-flugstern{display:none}
+  .fp-gross,.fp-gross.zahl,.fp-gross.los,.fp-urteil,.fp-unter,.fp-bonus,.fp-serie b,.fp-zaehler b.pop,
+  .fp-kaesten > i.ja,.fp-marke.jubel,.rest-ov .fp-ruck{animation:none}
+}
 
 /* ══ Kampf-Figuren (Phase 6) ══════════════════════════════════════════════════
    Held, Gegner und Gefährte laufen über SpritePlayer; die alten CSS-Animationen

@@ -36,6 +36,8 @@ const PRECACHE = [
   './src/modules/audio.js', './src/modules/auth.js', './src/modules/avatar.js',
   './src/modules/campaign-balance.js', './src/modules/campaign-equipment.js',
   './src/modules/campaign-fight.js', './src/modules/campaign.js', './src/modules/config.js',
+  // Feuerprobe (Spiel + Töne) — campaign.js importiert beide statisch.
+  './src/modules/campaign-feuer.js', './src/modules/feuer-ton.js',
   './src/modules/decks.js', './src/modules/default-decks.js', './src/modules/dialog.js',
   './src/modules/friends.js', './src/modules/game.js', './src/modules/irregular-game.js',
   './src/modules/irregular-verbs.js', './src/modules/lazyload.js',
