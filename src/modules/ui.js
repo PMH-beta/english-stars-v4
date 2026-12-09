@@ -1,7 +1,7 @@
 // src/modules/ui.js
 import { persist, freshData, clearStorage, standFuerKonto } from './storage.js';
-import { effectivePct, statKeyFor, wortScore } from './stats.js';
-import { syncMirrorFromActiveDeck, deckProgress, presetProgressPct, renderDecks, renderModeSubBy, migrateStatKeys, migrateDeckModes, deckMode, activeDeckIdForMode, createDeck, deleteDeck, tourAufgeklappt, _modusZeile, renameDeck, talerGeholt } from './decks.js';
+import { effectivePct, statKeyFor } from './stats.js';
+import { syncMirrorFromActiveDeck, renderDecks, renderModeSubBy, migrateStatKeys, migrateDeckModes, deckMode, activeDeckIdForMode, createDeck, deleteDeck, tourAufgeklappt, _modusZeile, renameDeck, talerGeholt } from './decks.js';
 import { getPresetCategories } from './vocab.js';
 import { releaseMicStream, stopVisualizer, voskStop, speakWord, aufnahmeBeenden, _shouldUseVosk } from './speech.js';
 import { signIn, signUp, signOut, resendConfirmation, requestPasswordReset, updatePassword, signInWithGoogle } from './auth.js';
@@ -11,7 +11,7 @@ import { setGrundton, clearGrundton } from './screen-shell.js';
 import { weichUmbauen } from './klapp-anim.js';
 import { iconHTML } from './pixel-icons.js';
 import { namenPrompt, nameErlaubt } from './pruefen.js';
-import { uvMap, uvLernstand, constellationWords, FORGE_DISC, SLOTS_PER_FORM, uvTrainProgress, uvTrainForms, uvTrainWords, uvPruneOrphanSlotStats, UV_TRAIN_MIN, migrateUvTrainStats } from './irregular-game.js';
+import { uvMap, uvLernstand, constellationWords, FORGE_DISC, SLOTS_PER_FORM, uvTrainProgress, uvTrainForms, uvPruneOrphanSlotStats, UV_TRAIN_MIN, migrateUvTrainStats } from './irregular-game.js';
 import { raumMalen } from './raum.js';
 import { statistikZahlen, sammlungArchivieren, klappAbschnitt, abschnittOffen, bilanzHTML, faehigkeitenHTML, probetestZahlenHTML, uvZahlenHTML, statistikBinden, ringHTML, statHTML, zahlHTML } from './profil-statistik.js';
 import { renderAvatarInto, renderCharacter, resetCharacterFeature, setCharacterCompanion, stageHTMLFor, charEditorOeffnen, charEditorGeaendert, charEditorUebernehmen, charAenderungenFragen } from './avatar.js';
@@ -1065,23 +1065,6 @@ export async function deleteProbetestEntry(idx) {
   renderProbetestSection();
 }
 
-// Probetest-Verlauf für die Fortschritt-Seite (nur Anzeige, kein Start-Button):
-// Karten nach 8.3 — Note im Kästchen (1–2 Mint, 3–4 Hellgold, ab 5 Rosa),
-// Sammlungen, Datum und Fragenzahl.
-function _probetestBlock() {
-  const hist = Array.isArray(window.SD?.probetests) ? window.SD.probetests : [];
-  if (!hist.length) return '<div class="fs-leer">Noch keine Probetests durchgeführt.</div>';
-  return hist.map((t) => {
-    const names = (t.decks || []).map(d => window.escHtml(d.name || '')).join(' + ') || '—';
-    const ton = t.grade <= 2 ? 'var(--p-ok)' : (t.grade <= 4 ? 'var(--p-gold-hell)' : 'var(--p-falsch)');
-    const datum = new Date(t.date || Date.now()).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    return `<div class="fs-test"><span class="fs-note" style="background:${ton}">${t.grade}</span>`
-      + `<div class="fs-test-text"><div class="fs-test-name">${names}</div>`
-      + `<div class="fs-test-sub">${datum} · ${t.questions} ${t.questions === 1 ? 'Frage' : 'Fragen'}</div></div>`
-      + `<span class="fs-test-lbl">Note</span></div>`;
-  }).join('');
-}
-
 export function renderProbetestSection() {
   const el = document.getElementById('probetest-section');
   if (!el) return;
@@ -1419,6 +1402,8 @@ export function startForgeAnim() {
 // als Buttons — antippen startet eine gemischte Runde (startConstellationForm). Unter
 // der Waffe ein Fortschrittsbalken für den AKTUELLEN Schritt (das gerade pulsierende
 // Teil): Schritt-Name + % = Anteil der schon gemeisterten Verben dieses Schritts.
+// LU-18 (10.12.2026): darunter der Knopf „Teil n schmieden“, dieselbe Wirkung wie
+// das Antippen der Waffe (gleiches data-forge, läuft durch den Tipp-Pfad des Sliders).
 function _forgeItem(m, which) {
   const ob = forgeObject(m.c.idx, which);
   const steps = m.stars.filter((s) => s.which === which);
@@ -1452,6 +1437,7 @@ function _forgeItem(m, which) {
       </div>
       <div class="fw-bar"><div class="fw-bar-fill ${which}" style="width:${pct}%"></div></div>
     </div>
+    ${open && nextI >= 0 ? `<button type="button" class="forge-objekt-los fw-los" data-forge="${m.c.idx}:${which}">${iconHTML('hammer', 14)}Teil ${nextI + 1} schmieden</button>` : ''}
   </div>`;
 }
 
@@ -2149,7 +2135,6 @@ function _fsAbschnitt(icon, titel, inner) {
   return `<div class="fs-abschnitt"><span class="fs-abschnitt-ic">${iconHTML(icon, 28)}</span>`
     + `<span class="fs-abschnitt-titel">${titel}</span><span class="fs-abschnitt-linie"></span></div>${inner}`;
 }
-function _fsKicker(text) { return `<div class="fs-kicker">${text}</div>`; }
 // LU-12: eigener Stand zum Vergleich — nur in der Freund-Ansicht (sonst null).
 function _ichZumVergleich() {
   return (_statsFriendMode && _friendSDBackup && !_friendSDBackup._freundAnsicht) ? _friendSDBackup : null;
@@ -2157,53 +2142,6 @@ function _ichZumVergleich() {
 function _fsDu(wert, einheit = '') {
   const n = Math.round(Number(wert));
   return `<div class="fs-du">du ${_fsZahl(Number.isFinite(n) ? n : 0)}${einheit}</div>`;
-}
-
-// Fortschritt-Karte nach 8.3: Titel, Unterzeile, Prozent, Balken; fertig = Mint
-// mit „erledigt" und ohne Balken. Mit Liste aufklappbar (Pfeil wie 8.3, offen
-// hell auf Tinte). ton = Balkenfarbe — seit 14.10.2026 überall Flieder (Wunsch des
-// Nutzers: Grün heißt nur noch „erledigt“; vorher waren die Vokabel-Balken und
-// -Kästchen Mint und auf der grünen, fertigen Karte nicht zu sehen).
-// Freund-Ansicht (8.2, F-25): nie aufklappbar — die Wörter eines Freundes
-// bleiben verborgen. Die Listen werden trotzdem weiter gebaut (geplante
-// Eltern-Funktion), nur nicht gezeigt.
-// Balken ohne Füll-Animation (Wunsch 14.10.2026: „braucht man nicht“).
-function _fsKarte({ titel, sub, pct, fertig, ton = 'lila', bild = '', liste = '' }) {
-  if (_statsFriendMode) liste = '';
-  const rechts = fertig
-    ? `<span class="fs-erledigt">${iconHTML('check', 14)}erledigt</span>`
-    : `<span class="fs-prozent">${pct}%</span>`;
-  const pfeil = liste ? `<span class="fs-pfeil">${iconHTML('chevron', 14)}${iconHTML('chevronUpLight', 14)}</span>` : '';
-  const kopf = `<div class="fs-karte-kopf">${bild ? `<span class="fs-karte-bild">${bild}</span>` : ''}`
-    + `<div class="fs-karte-text"><div class="fs-karte-titel">${titel}</div><div class="fs-karte-sub">${sub}</div></div>`
-    + `${rechts}${pfeil}</div>`;
-  const balken = fertig ? ''
-    : `<div class="fs-balken"><i class="fs-balken--${ton}" style="width:${pct}%"></i></div>`;
-  const cls = 'fs-karte' + (fertig ? ' is-fertig' : '');
-  if (!liste) return `<div class="${cls}">${kopf}${balken}</div>`;
-  return `<details class="${cls}"><summary>${kopf}${balken}</summary>${liste}</details>`;
-}
-
-// Aufgeklappte Wortliste (8.3): je Wort ein Kästchen pro Teil, gefüllt =
-// gemeistert, rechts der Zähler. spalten = Beschriftung unter den Kästchen.
-function _fsWortListe(zeilen, ton, spalten) {
-  const rows = zeilen.map((z) => `<div class="fs-wort"><span class="fs-wort-en">${window.escHtml(z.en)}</span>`
-    + `<div class="fs-segmente" style="grid-template-columns:repeat(${z.an.length},1fr)">`
-    + z.an.map((an) => `<span${an ? ` class="is-an fs-seg--${ton}"` : ''}></span>`).join('')
-    + `</div><span class="fs-wort-zahl">${z.an.filter(Boolean).length}/${z.an.length}</span></div>`).join('');
-  return `<div class="fs-liste">${rows}</div>`
-    + (spalten ? `<div class="fs-spalten">${spalten.map((s) => `<span>${s}</span>`).join('')}</div>` : '');
-}
-// Zähler als Kästchen: die ersten m von n gefüllt.
-const _fsReihe = (m, n) => Array.from({ length: n }, (_, i) => i < m);
-
-// Vokabel-Wörter: drei Kästchen je Wort (Wählen / Schreiben / Sprechen).
-function _vocabWordRows(words, ws, presetId) {
-  const zeilen = words.map((v) => ({
-    en: v.en,
-    an: ['_mc', '_sp', '_pr'].map((suf) => wortScore(ws, v, suf, presetId).mastered),
-  }));
-  return _fsWortListe(zeilen, 'lila', ['Wählen', 'Schreiben', 'Sprechen']);
 }
 
 // LU-14 Wochenziel: Ring (diese Woche), wie oft geschafft, letzte Woche und die
@@ -2306,132 +2244,6 @@ function _campaignBlock() {
     + stat('gem', st.treasures, 'Schätze', du && du.treasures)
     + `</div><div class="fs-trenn"></div>${lauf}`
     + `<div class="fs-fuss">${iconHTML('skull', 14)}<span>${_fsZahl(lost)} ${lost === 1 ? 'Lauf' : 'Läufe'} gescheitert</span></div></div>`;
-}
-
-// „Eigene Wörter": pro Sammlung mit selbst angelegten (nicht-Vorlage) Wörtern
-// eine aufklappbare Karte mit Wortliste. %-Wert mit DERSELBEN Score-Formel wie
-// presetProgressPct (Teilpunkte je Wort × 3 Übungsarten), nicht ganz-oder-gar-
-// nicht je Wort — sonst zeigen die Blöcke verschiedene Prozente.
-function _customWordsBlock(decks) {
-  const tiles = [];
-  for (const deck of decks) {
-    const words = (deck.vocab || []).filter(v => !v._presetId);
-    if (!words.length) continue;
-    const ws = deck.wordStats || {};
-    let totalScore = 0, done = 0;
-    for (const v of words) {
-      let allDone = true;
-      for (const suffix of ['_mc', '_sp', '_pr']) {
-        const w = wortScore(ws, v, suffix);
-        if (!w.mastered) allDone = false;
-        totalScore += w.score;
-      }
-      if (allDone) done++;
-    }
-    const pct = Math.min(100, Math.round((totalScore / 3 / words.length) * 100));
-    tiles.push(_fsKarte({
-      titel: window.escHtml(deck.name),
-      sub: `${words.length} ${words.length === 1 ? 'Wort' : 'Wörter'}`,
-      pct, fertig: done === words.length,
-      liste: _vocabWordRows(words, ws, null),
-    }));
-  }
-  return _fsKicker(_statsFriendMode ? 'Eigene Sammlungen' : 'Eigene Wörter')
-    + (tiles.length ? tiles.join('') : '<div class="fs-leer">Keine eigenen Wörter angelegt.</div>');
-}
-
-// „Aktive Vorlagen" (Freier Modus): je aktive Vorlage eine aufklappbare Karte
-// mit Balken + % und der Wortliste der Vorlage.
-function _activePresetsBlock(decks, catById) {
-  const presetWs = window.SD?.globalPresetStats?.wordStats || {};
-  const activePresets = [];
-  for (const deck of decks) {
-    const ids = deck.presetCategories || [];
-    if (!ids.length) continue;
-    const deckComplete = deckProgress(deck).overallPct === 100;
-    for (const pid of ids) {
-      const cat = catById[pid];
-      activePresets.push({
-        id: pid,
-        name: cat ? cat.name : 'Vorlage',
-        deck: deck.name,
-        words: (deck.vocab || []).filter(v => v._presetId === pid),
-        pct: presetProgressPct(deck, pid),
-        done: deckComplete,
-      });
-    }
-  }
-  return _fsKicker('Aktive Vorlagen')
-    + (activePresets.length === 0
-      ? '<div class="fs-leer">Keine aktiven Vorlagen.</div>'
-      : activePresets.map(p => _fsKarte({
-          titel: window.escHtml(p.name),
-          // Freund (8.2): ohne den Namen seiner Sammlung, nur die Wortzahl.
-          sub: _statsFriendMode
-            ? `Vorlage · ${p.words.length} ${p.words.length === 1 ? 'Wort' : 'Wörter'}`
-            : `in Sammlung „${window.escHtml(p.deck)}“`,
-          pct: p.pct, fertig: p.done,
-          liste: p.words.length ? _vocabWordRows(p.words, presetWs, p.id) : '',
-        })).join(''));
-}
-
-// Formen-Wahl eines Trainings-Decks in Worten (Unterzeile 8.3).
-const _FS_FORMEN = { past: 'nur Simple Past', pp: 'nur Participle', both: 'beide Formen', open: 'Formen wählen' };
-
-// Trainingsplatz: EINE aufklappbare Karte pro Trainings-Deck mit Wortliste
-// dahinter. %-Wert score-basiert (Teilpunkte je Verb, wie bei den Vokabel-Decks)
-// statt nur ganz-oder-gar-nicht — sonst steht die Anzeige nach ein paar Runden
-// noch bei 0 %.
-function _uvTrainStatsBlock() {
-  const decks = _trainingDecks();
-  const body = !decks.length
-    ? '<div class="fs-leer">Noch kein Trainingsplatz angelegt.</div>'
-    : decks.map((deck) => {
-        const per = ['erkennen', 'schmieden', 'verzaubern'].map((d) => uvTrainProgress(deck, d));
-        const total = per.reduce((s, p) => s + p.total, 0);
-        const score = per.reduce((s, p) => s + p.score, 0);
-        const mastered = per.reduce((s, p) => s + p.mastered, 0);
-        const pct = total ? Math.round(score / total * 100) : 0;
-        const done = total > 0 && mastered === total;
-        const n = (deck.vocab || []).length;
-        const words = uvTrainWords(deck);
-        return _fsKarte({
-          titel: window.escHtml(deck.name),
-          sub: `${n} ${n === 1 ? 'Verb' : 'Verben'} · ${_FS_FORMEN[_uvTrack(deck)]}`,
-          pct, fertig: done, ton: 'lila',
-          liste: words.length ? _fsWortListe(words.map((w) => ({ en: w.en, an: _fsReihe(w.mastered, w.total) })), 'lila') : '',
-        });
-      }).join('');
-  return _fsKicker('Trainingsplatz') + body;
-}
-
-// Die Schmiede: je Auftrag eine Karte mit dem Werkstück, an dem gerade
-// geschmiedet wird — Stahl (Simple Past), bis alle 5 Teile fertig sind, danach
-// Gold (Past Participle). %-Wert score-basiert über alle 10 Teile (wie bisher).
-// Aufgeklappt: die Verben mit ihren gemeisterten Teilen (5 Stahl + 5 Gold).
-function _uvLernstandBlock() {
-  const L = uvLernstand();
-  const karten = L.rows.map((r) => {
-    const stahlFertig = r.pastLit >= r.formTotal;
-    const which = stahlFertig && r.ppLit > 0 ? 'pp' : 'past';
-    const ob = forgeObject(r.idx, which);
-    let sub = `Auftrag ${r.idx + 1} · `;
-    if (!stahlFertig) sub += `${r.pastLit} von ${r.formTotal} Teilen`;
-    else if (r.ppLit === 0) sub += 'Simple Past fertig';
-    else sub += `${r.ppLit} von ${r.formTotal} Teilen`;
-    const zeilen = (r.words || []).map((w) => ({
-      en: w.en, an: [..._fsReihe(w.past.mastered, w.past.total), ..._fsReihe(w.pp.mastered, w.pp.total)],
-    }));
-    return _fsKarte({
-      titel: objektName(ob.type, which),
-      sub, pct: r.scorePct, fertig: r.complete, ton: 'lila',
-      bild: itemTag(ob.type, which, 1),
-      liste: r.unlocked && zeilen.length ? _fsWortListe(zeilen, 'lila') : '',
-    });
-  }).join('');
-  const played = L.totalLit > 0;
-  return _fsKicker('Die Schmiede') + karten
-    + (played ? '' : '<div class="fs-leer">Noch nicht geübt — leg im Tab „Unregelmäßige“ einen Schmiede-Auftrag an.</div>');
 }
 
 // ────────────────────────────────────────────────

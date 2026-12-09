@@ -154,14 +154,6 @@ h1{
 }
 .vm-rename-btn:hover{background:#e9def9;}
 
-/* Deck-Karten (Akkordeon) */
-.deck-card{
-  background:#fff;border-radius:20px;margin-bottom:10px;
-  box-shadow:var(--shadow);
-  border:1px solid var(--line);transition:all .25s ease;
-  overflow:hidden;
-}
-
 /* Sticky Footer (Export/Import/Reset) — Glas-Leiste */
 .menu-footer{
   position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:400;
@@ -442,7 +434,6 @@ body.in-game .mode-progress{display:block;}
 }
 .scan-zone:hover{background:#f0eaff;}
 .scan-zone p{font-size:.9rem;color:#aaa;font-weight:700;margin:0;}
-.scan-preview{width:100%;border-radius:14px;max-height:220px;object-fit:cover;margin-bottom:8px;display:none;}
 .review-list{display:flex;flex-direction:column;gap:8px;width:100%;margin-bottom:14px;}
 .review-item{
   display:flex;align-items:center;gap:8px;padding:10px 12px;
@@ -734,23 +725,14 @@ body.in-game .mode-progress{display:block;}
 
 /* Kampf-Animationen — alles hart gesteppt (Pixel-Stil, kein Easing).
    Angriff des Helden in drei Phasen: Ausholen (zurück) · Vorstoß · Zurückfedern.
-   Die Waffe schwingt dabei um den Griff mit (.av-weapon, eigene Gruppe im Sprite),
-   sodass wirklich zugeschlagen wird statt nur zu rutschen. */
+   */
 .cf-hero.attack{animation:cfHeroAttack .5s steps(5,end);}
-.cf-hero.attack .av-weapon{animation:cfSwing .5s steps(6,end);}
 @keyframes cfHeroAttack{
   0%{transform:translateX(0);}
   20%{transform:translateX(-7px);}
   45%{transform:translateX(26px);}
   62%{transform:translateX(18px);}
   100%{transform:translateX(0);}
-}
-@keyframes cfSwing{
-  0%{transform:rotate(0deg);}
-  20%{transform:rotate(-40deg);}
-  45%{transform:rotate(64deg);}
-  62%{transform:rotate(50deg);}
-  100%{transform:rotate(0deg);}
 }
 /* Gegner: zusammenziehen, dann als Flamme nach vorn schnellen (Squash & Stretch). */
 .cf-enemy.attack{animation:cfEnemyAttack .5s steps(5,end);transform-origin:50% 100%;}
@@ -766,11 +748,9 @@ body.in-game .mode-progress{display:block;}
 .cf-enemy.shake{animation:cfHitR .34s steps(4,end);}
 @keyframes cfHitL{0%,100%{transform:translateX(0);}25%{transform:translateX(-10px);}50%{transform:translateX(4px);}75%{transform:translateX(-3px);}}
 @keyframes cfHitR{0%,100%{transform:translateX(0);}25%{transform:translateX(10px);}50%{transform:translateX(-4px);}75%{transform:translateX(3px);}}
-/* Sieg: Waffe hoch und hüpfen, bis der Weiter-Knopf kommt. */
+/* Sieg: hüpfen, bis der Weiter-Knopf kommt. */
 .cf-hero.cheer{animation:cfCheerHop .6s steps(2,end) infinite;}
-.cf-hero.cheer .av-weapon{animation:cfCheerArm .6s steps(2,end) infinite;}
 @keyframes cfCheerHop{0%,49%{transform:translateY(0);}50%,100%{transform:translateY(-6px);}}
-@keyframes cfCheerArm{0%,49%{transform:rotate(-24deg);}50%,100%{transform:rotate(-34deg);}}
 /* Niederlage: der Held kippt zur Seite weg und bleibt liegen. */
 .cf-hero.down{animation:cfDown .5s steps(3,end) forwards;transform-origin:50% 100%;}
 @keyframes cfDown{
@@ -988,13 +968,6 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
   border:var(--p-rahmen); border-radius:var(--p-r-karte);
   background:var(--p-karte); padding:13px 14px;
 }
-.p-karte--hell   { background:var(--p-karte-hell); }
-.p-karte--block  { padding:15px 14px 16px; }
-.p-karte--dialog { border-radius:var(--p-r-dialog); padding:22px 18px; background:var(--p-karte-hell); }
-.p-karte--leer   { border:var(--p-rahmen-leer); }           /* leere Ablagefläche */
-/* Angehobene Sammlung im Sortiermodus — der einzige Schatten im ganzen Design,
-   und bewusst hart. Sonst kommt Tiefe allein aus der Kontur. */
-.p-karte--angehoben{ box-shadow:var(--p-schatten-angehoben); transform:rotate(-1.4deg); }
 /* Trennlinie innerhalb einer Karte (Fragment 2.6: je 12 px darüber und darunter). */
 .p-karte-trenner{ border-top:var(--p-trenner); margin:12px 0 0; padding-top:12px; }
 
@@ -1009,7 +982,6 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
 .p-chip--icon{ gap:5px; padding:3px 9px 3px 7px; }
 .p-chip--eigene  { background:var(--p-info); }      /* „Eigene" */
 .p-chip--vorlage { background:var(--p-formen); }    /* „Vorlage" */
-.p-chip--aktiv   { background:var(--p-ok); }        /* „Aktiv" */
 .p-chip--gold    { background:var(--p-gold); }
 /* „Noch nicht verdient": gestrichelt und grau. Der Zustandswechsel auf gold ist
    die zentrale Belohnungsanzeige — pro Modus auf 100 % ein Taler, drei je Sammlung. */
@@ -1029,13 +1001,6 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
 .p-btn--primaer  { background:var(--p-ink); color:var(--p-gold); }
 .p-btn--akzent   { background:var(--p-ton,var(--p-lila)); color:var(--p-ink); }
 .p-btn--sekundaer{ background:var(--p-karte); font-weight:800; font-size:13px; }
-.p-btn--gefahr   { background:var(--p-falsch); font-size:12px; }
-/* Zeilen-Variante: linksbündig, wie eine antippbare Liste — Einstellungen,
-   Auswahlzeilen, sekundäre Aktionen. */
-.p-btn--zeile{
-  height:52px; justify-content:flex-start; padding:0 16px; gap:11px;
-  font:700 13px var(--p-font); color:var(--p-text-2); text-align:left;
-}
 
 /* ── Eingabefeld ─────────────────────────────────────────────────────────── */
 .p-feld{
@@ -1056,11 +1021,7 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
 }
 .p-balken > i{ display:block; height:100%; width:0; background:var(--p-ok); }
 .p-balken--modus   > i{ background:var(--p-ink); }
-.p-balken--schmiede> i{ background:var(--p-gold); }
-.p-balken--fehler  > i{ background:var(--p-falsch); }
-.p-balken--klein { height:8px; border-radius:5px; }         /* in Listen */
 .p-balken--mittel{ height:9px; border-radius:5px; }
-.p-balken--gross { height:13px; }                            /* Modus-Zeilen */
 
 /* ── Taler-Zeile unter einer Modus-Zeile ─────────────────────────────────── */
 /* Balken über die volle Breite, darunter links „6/12 gemeistert", rechts der
@@ -1199,7 +1160,6 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
   border:var(--p-rahmen); border-radius:var(--p-r-kachel); background:var(--p-karte);
   display:flex; align-items:center; justify-content:center;
 }
-.p-kachel--leer{ background:var(--p-inaktiv); opacity:.55; }
 
 /* ── Sektions-Kicker ─────────────────────────────────────────────────────── */
 .p-kicker{
@@ -1209,21 +1169,9 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
 /* LU-17: Rekord rechts in der Kicker-Zeile der Kampagnen-Karte. */
 .camp-rekord{ display:inline-flex; align-items:center; gap:4px; color:var(--p-ink); }
 
-/* ── Vondu-Hinweis ───────────────────────────────────────────────────────── */
-/* Das Maskottchen erscheint NUR bei Anmeldung, Namenseingabe, Info-Popups und
-   Bestätigungsdialogen — nicht im Hauptmenü. */
-.p-vondu{
-  display:flex; align-items:center; gap:11px;
-  border:var(--p-rahmen-leer); border-radius:var(--p-r-karte);
-  background:var(--p-karte); padding:13px;
-}
-.p-vondu > img{ width:48px; height:46px; flex:none; display:block; }
-.p-vondu-text{ font:800 11.5px/1.45 var(--p-font); color:var(--p-text-3); }
-
 /* ── Kleinteile ──────────────────────────────────────────────────────────── */
 /* Sibling-Gruppen immer flex/grid + gap, nie Margins pro Element. */
 .p-reihe { display:flex; align-items:center; gap:9px; }
-.p-spalte{ display:flex; flex-direction:column; gap:11px; }
 .p-wachs { flex:1; min-width:0; }
 
 /* ── Fokus ───────────────────────────────────────────────────────────────── */
@@ -1588,14 +1536,6 @@ body.p-app #version-badge{
 .p-aktion--gefahr{ background:var(--p-falsch); }
 
 /* ── Sortiermodus ────────────────────────────────────────────────────────── */
-/* Nach langem Halten: Griffe erscheinen links neben den Karten, die gehaltene
-   Karte hebt sich mit hartem Schatten und leichter Drehung ab. */
-.p-sortierzeile{ display:flex; align-items:center; gap:10px; }
-.p-sortierzeile > .p-sammlung{ flex:1; min-width:0; }
-.p-griff{ flex:none; display:flex; align-items:center; justify-content:center; padding:4px; }
-.p-sammlung.is-gehalten{
-  box-shadow:var(--p-schatten-angehoben); transform:rotate(-1.4deg);
-}
 /* Ablagefläche, auf der die gehaltene Karte landet (Fragment 2.5: 50 + Rahmen). */
 .p-ablage{
   height:54px; margin-top:10px;
@@ -2085,7 +2025,6 @@ button.p-chip{ cursor:pointer; }
   display:flex; flex-direction:column; align-items:center; gap:8px;
 }
 .scan-zone p{ font:700 11px/1.45 var(--p-font); color:var(--p-text-2); margin:0; }
-.scan-preview{ border:var(--p-rahmen); border-radius:var(--p-r-kachel); max-width:100%; }
 
 /* Vorlagen-Zeilen. */
 .preset-row{
@@ -2200,7 +2139,6 @@ button.p-chip{ cursor:pointer; }
   font:800 12px var(--p-font); padding:9px 16px;
   pointer-events:none; opacity:0; transition:opacity .15s; max-width:90vw;
 }
-.p-band--mitte{ z-index:10002; text-align:center; display:block; }
 
 /* ══ KAMPF ═════════════════════════════════════════════════════════════════
    Kulisse, Figuren und Gegner bleiben Pixel-Art wie bisher. Umgestellt ist nur
@@ -2258,12 +2196,6 @@ button.p-chip{ cursor:pointer; }
    Diese Klassen erzeugt weiterhin JS, das noch nicht umgebaut ist (UV-Trainings-
    decks, Freundesliste, Statistiktabellen). Sie bekommen hier die Sprache des
    Designs, damit kein Screen aus dem Rahmen faellt. */
-
-/* Karten und Kopfzeilen der Trainings-Decks. */
-.deck-card{
-  border:var(--p-rahmen); border-radius:var(--p-r-dialog); background:var(--p-karte);
-  box-shadow:none; padding:0; margin-bottom:11px; overflow:visible;
-}
 
 /* Untertitel und Minibalken in den Modus-Zeilen der Trainings-Decks. */
 .btn-progress-text{ display:block; font:700 10px var(--p-font); color:var(--p-text-3); }
@@ -2800,8 +2732,6 @@ button.p-chip{ cursor:pointer; }
   background:repeating-linear-gradient(90deg,#FFD66B 0 10px,#F2BE3C 10px 12px);
 }
 /* Hör-Knopf an der Stelle der Kachel (F.5, F.10): rosa Kreis mit zwei Ringen. */
-.mg-hoer-platz{ position:relative; width:46px; height:46px; flex:none; }
-.mg-hoer-ring{ position:absolute; inset:0; border:2px solid var(--p-rosa); border-radius:50%; pointer-events:none; }
 .mg-aufgabe .mg-hoer{
   position:absolute; inset:0; width:46px; height:46px; padding:0; cursor:pointer;
   border:var(--p-rahmen); border-radius:50%; background:var(--p-rosa);
@@ -3713,16 +3643,6 @@ button.p-chip{ cursor:pointer; }
 .gap-eingabe:focus{ outline:2px solid var(--p-ink); outline-offset:2px; }
 .gap-eingabe.correct{ border-style:solid; background:var(--p-ok); }
 .gap-eingabe.wrong{ border-style:solid; background:var(--p-falsch); }
-.gap-feld{
-  display:block; width:124px; height:60px; margin:20px auto 0; padding:0;
-  border:var(--p-rahmen); border-radius:18px; background:var(--p-feld);
-  font:900 22px var(--p-font); color:var(--p-ink); text-align:center;
-}
-.gap-feld::placeholder{ color:var(--p-text-2); opacity:1; }
-.gap-feld:focus{ outline:2px solid var(--p-ink); outline-offset:2px; }
-.gap-feld.correct{ background:var(--p-ok); }
-.gap-feld.wrong{ background:var(--p-falsch); }
-.p-fragekarte .gap-feld + .submit-btn{ margin-top:16px; }
 /* Lücke mit Prüfen-Knopf (14.10.2026): Abstand wie beim Sortieren. */
 .p-fragekarte .gap-reihe + .submit-btn{ margin-top:20px; }
 /* Ordnen (5.6 Formen, 5.9 Buchstaben). */
@@ -3974,10 +3894,6 @@ button.p-chip{ cursor:pointer; }
   display:flex; align-items:center; justify-content:center;
 }
 .fs-abschnitt-titel{ font:900 17px var(--p-font); }
-.fs-kicker{
-  font:900 10px var(--p-font); text-transform:uppercase; letter-spacing:.14em;
-  color:var(--p-text-2); margin:14px 0 8px;
-}
 
 /* Kampagne: aktueller Lauf (Reihen und Leben). */
 .fs-lauf-leer{ margin-top:10px; font:700 11px var(--p-font); color:var(--p-text-2); }
@@ -4188,78 +4104,10 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
   margin:14px -16px -14px; border:none; border-top:2px solid rgba(31,31,36,.1); border-radius:0;
 }
 
-/* Fortschritt-Karte (Vorlagen, eigene Wörter, Schmiede, Trainingsplatz). */
-.fs-karte{
-  display:block; margin-top:8px;
-  border:var(--p-rahmen); border-radius:20px; background:var(--p-karte); padding:12px 13px;
-}
-.fs-karte.is-fertig{ background:var(--p-ok); }
-.fs-karte > summary{ list-style:none; cursor:pointer; }
-.fs-karte > summary::-webkit-details-marker{ display:none; }
-.fs-karte-kopf{ display:flex; align-items:center; gap:10px; }
-.fs-karte-bild{
-  width:44px; height:58px; flex:none;
-  border:var(--p-rahmen); border-radius:12px; background:var(--p-inaktiv);
-  display:flex; align-items:center; justify-content:center;
-}
-.fs-karte-text{ flex:1; min-width:0; }
-.fs-karte-titel{ font:900 14px var(--p-font); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.fs-karte-sub{ font:700 10.5px var(--p-font); color:var(--p-text-2); margin-top:1px; }
-.fs-prozent{ flex:none; font:900 17px var(--p-font); }
-.fs-erledigt{
-  display:inline-flex; align-items:center; gap:5px; flex:none; white-space:nowrap;
-  border:var(--p-rahmen); border-radius:11px; background:var(--p-karte-hell);
-  padding:3px 9px; font:800 10px var(--p-font);
-}
-/* Pfeil wie 8.3: zu Pfeil auf Grau, offen heller Pfeil auf Tinte. */
-.fs-pfeil{
-  width:34px; height:34px; flex:none;
-  border:var(--p-rahmen); border-radius:10px; background:var(--p-inaktiv);
-  display:flex; align-items:center; justify-content:center;
-}
-.fs-pfeil canvas + canvas{ display:none; }
-.fs-karte[open] .fs-pfeil{ background:var(--p-ink); }
-.fs-karte[open] .fs-pfeil canvas:first-child{ display:none; }
-.fs-karte[open] .fs-pfeil canvas + canvas{ display:block; }
+/* Überschreibt die Statistik-Balken oben (Höhe 10 px, Radius 6, Abstand 9):
+   so sehen sie heute aus. Rest der früheren Fortschritt-Karte entfernt (10.12.2026). */
 .fs-balken{ margin-top:9px; height:10px; border-radius:6px; overflow:hidden; background:var(--p-spur); }
 .fs-balken i{ display:block; height:100%; }
-.fs-balken--mint{ background:var(--p-ok); }
-.fs-balken--lila{ background:var(--p-lila); }
-/* Aufgeklappt: Wörter mit einem Kästchen je Teil. */
-.fs-liste{
-  margin-top:11px; border-top:2px dotted rgba(31,31,36,.25); padding-top:9px;
-  display:flex; flex-direction:column; gap:7px;
-}
-.fs-wort{ display:grid; grid-template-columns:78px 1fr 30px; align-items:center; gap:9px; }
-.fs-wort-en{ font:800 12px var(--p-font); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.fs-segmente{ display:grid; gap:3px; }
-.fs-segmente span{ height:14px; border:var(--p-rahmen); border-radius:4px; background:var(--p-karte-hell); }
-.fs-segmente span.fs-seg--mint{ background:var(--p-ok); }
-.fs-segmente span.fs-seg--lila{ background:var(--p-lila); }
-.fs-wort-zahl{ font:900 11px var(--p-font); text-align:right; }
-.fs-spalten{
-  display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin:6px 39px 0 87px;
-  font:800 8.5px var(--p-font); text-transform:uppercase; letter-spacing:.08em;
-  color:var(--p-text-2); text-align:center;
-}
-
-/* Probetest-Verlauf. */
-.fs-test{
-  display:flex; align-items:center; gap:11px; margin-top:8px;
-  border:var(--p-rahmen); border-radius:18px; background:var(--p-karte); padding:10px 12px;
-}
-.fs-note{
-  width:46px; height:46px; flex:none;
-  border:var(--p-rahmen); border-radius:14px;
-  display:flex; align-items:center; justify-content:center; font:900 22px var(--p-font);
-}
-.fs-test-text{ flex:1; min-width:0; }
-.fs-test-name{ font:900 13px var(--p-font); overflow-wrap:anywhere; }
-.fs-test-sub{ font:700 10.5px var(--p-font); color:var(--p-text-2); }
-.fs-test-lbl{
-  flex:none; font:800 9px var(--p-font); text-transform:uppercase; letter-spacing:.1em;
-  color:var(--p-text-2);
-}
 
 /* ══ PROFIL 8.1 ════════════════════════════════════════════════════════════
    Kopf auf Hellblau (Brustbild im Flieder-Kasten, Stift = Charakter anpassen),
@@ -4616,6 +4464,8 @@ body.schnell-active .p-sammlung:not(.is-offen) > .p-balken{ height:9px; margin-t
   display:flex; align-items:center; justify-content:center; gap:6px;
   font:900 12px var(--p-font); color:var(--p-ink);
 }
+/* LU-18: derselbe Knopf unter dem Balken des Werkstücks (startet die Runde). */
+.fw-los{ align-self:stretch; margin-top:12px; }
 
 /* Info zur Waffe (5.2). */
 .p-dlg-grund.p-wi-grund{ padding:18px; background:rgba(31,31,36,.45); }
@@ -4683,7 +4533,6 @@ body.schnell-active .p-sammlung:not(.is-offen) > .p-balken{ height:9px; margin-t
   display:flex; align-items:center; justify-content:center; font:900 12px var(--p-font);
 }
 .p-ih-text{ flex:1; font:800 12px var(--p-font); }
-.p-ih-notiz{ font:700 11px/1.5 var(--p-font); color:var(--p-text-2); margin-top:10px; }
 .p-ih-knoepfe{ display:flex; gap:10px; margin-top:14px; }
 .p-ih-btn{
   flex:1; height:58px; cursor:pointer;

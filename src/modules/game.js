@@ -309,7 +309,7 @@ function bErkennenOrder(item, which, suf){
   return {
     type:'order', orderKind:'forms', badge:'vocab', _presetId:item._presetId||null,
     statKey:statKeyFor(item.de,item.en,suf||_verbMeta(which).suf.mc,item._presetId||null),
-    question:_uvBadge('all')+_uvInstr('Zieh die Formen in die richtige Reihenfolge')+_uvWord(_uvDe(item),true),
+    question:_uvBadge('all')+_uvInstr('Tippe oder zieh die Formen in die richtige Reihenfolge')+_uvWord(_uvDe(item),true),
     slotLabels:['Present','Simple Past','Past Participle'],
     solution:sol, tiles:_scramble(sol),
     answer:`${present} · ${past} · ${pp}`,
