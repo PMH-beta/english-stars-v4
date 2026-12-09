@@ -24,7 +24,7 @@
 // jsonb mit) → Reload mitten im Kampf verliert nichts; nur das aktuelle Wort der
 // Welle wird neu gezogen.
 
-import { scaledEnemy, roundTimeFactor, FORM_BONUS, TALISMAN_MULT, PERK_DOLCH_DODGE, STORM_BASE_MS, STORM_PER_LETTER_MS, STORM_MISS_DMG, WEAK_TIME_BONUS, WEAK_EMA, METEOR_FALL_MS, METEOR_MIN_MS, METEOR_COUNT, ECHO_TIME_MS, ECHO_CHOICES, TF_PAIRS, TF_TIME_MS, PERK_SPEER_BOSS, PERK_AXT_ELITE, PERK_HAMMER_MULT, PERK_BOGEN_FIGHT, POTION_HEAL, POTION_POWER, POTION_TIME_MS, POTION_TIME_WAVES, BOSS_WIN_TALER, BOSS_NOCHMAL_TALER, CF_MIN_ASKED, CF_MASTER, CF_NO_REPEAT, CF_SEEN_MIN, CF_LEARNED_WEIGHT, CF_TOPF_MIX, CF_BOGEN_FRUEH_C, CF_BOGEN_SPAET_C, CF_BOGEN_SPAET_W, CF_STUFE_FENSTER, CF_STUFE_HOCH, CF_STUFE_RUNTER, CF_STUFE_MAX, CF_NEU_OFFEN, CF_ABSTAND, CF_W_FAELLIG, CF_W_NICHT_FAELLIG, CF_W_GEUEBT, CF_GEUEBT_TAGE, VERB_OWN_SEEN_MIN, VERB_BOGEN_BIS, VERB_TIER_SPREAD, VERB_TIER_FLOOR, VERB_FILLED_BONUS } from './campaign-balance.js';
+import { scaledEnemy, roundTimeFactor, FORM_BONUS, PERK_DOLCH_DODGE, STORM_BASE_MS, STORM_PER_LETTER_MS, STORM_MISS_DMG, MISS_DMG_ANTEIL, WEAK_TIME_BONUS, WEAK_EMA, METEOR_FALL_MS, METEOR_MIN_MS, METEOR_COUNT, ECHO_TIME_MS, ECHO_CHOICES, TF_PAIRS, TF_TIME_MS, PERK_SPEER_BOSS, PERK_AXT_ELITE, PERK_HAMMER_MULT, PERK_BOGEN_FIGHT, POTION_HEAL, POTION_POWER, POTION_TIME_MS, POTION_TIME_WAVES, BOSS_WIN_TALER, BOSS_NOCHMAL_TALER, CF_MIN_ASKED, CF_MASTER, CF_NO_REPEAT, CF_SEEN_MIN, CF_LEARNED_WEIGHT, CF_TOPF_MIX, CF_BOGEN_FRUEH_C, CF_BOGEN_SPAET_C, CF_BOGEN_SPAET_W, CF_STUFE_FENSTER, CF_STUFE_HOCH, CF_STUFE_RUNTER, CF_STUFE_MAX, CF_NEU_OFFEN, CF_ABSTAND, CF_W_FAELLIG, CF_W_NICHT_FAELLIG, CF_W_GEUEBT, CF_GEUEBT_TAGE, VERB_OWN_SEEN_MIN, VERB_BOGEN_BIS, VERB_TIER_SPREAD, VERB_TIER_FLOOR, VERB_FILLED_BONUS } from './campaign-balance.js';
 import { startLetterstorm, stormTarget } from './minigame-letterstorm.js';
 import { startMeteors } from './minigame-meteors.js';
 import { startEcho } from './minigame-echo.js';
@@ -760,17 +760,27 @@ function _strike(wer, dmgText, color, treffer, danach) {
 // mehr beim ersten Fehler ab. Kann mitten in der Welle zum Tod führen; dann bricht der
 // Kampf sofort ab statt erst am Wellenende. waveMiss merkt sich den Fehler für den
 // Lernstand: eine mit Fehlgriffen zu Ende gebrachte Welle zählt nicht als „gewusst".
+// B-03 (10.12.2026): ein Fehlgriff kostet mit der Runde mehr (Anteil am Gegner-Schaden,
+// mindestens STORM_MISS_DMG); B-04: die Rüstung zieht ihren Schutz ab.
+function _fehlgriffSchaden() {
+  return _nachSchutz(Math.max(STORM_MISS_DMG, Math.round(_ctx.enemy.dmg * MISS_DMG_ANTEIL)));
+}
+// B-04 (10.12.2026): Schutz der Rüstung = weniger Schaden je Treffer, mindestens 1.
+function _nachSchutz(dmg) {
+  return Math.max(1, dmg - (_ctx?.eff?.schutz || 0));
+}
 function _onMiss() {
   if (!_ctx) return;
   const { run, save } = _ctx;
   _ctx.waveMiss = true;
-  run.hp = Math.max(0, run.hp - STORM_MISS_DMG);
+  const dmg = _fehlgriffSchaden();
+  run.hp = Math.max(0, run.hp - dmg);
   _setBars();
   _ctx.players?.hero?.play('hurt');
   _ctx.players?.pet?.play('hurt');
   _ruck();
   _impactBurst('cf-hero', '#ff8787');
-  _damagePop('cf-hero', '−' + STORM_MISS_DMG, '#ff8787');
+  _damagePop('cf-hero', '−' + dmg, '#ff8787');
   save();
   if (run.hp <= 0) {
     if (_ctx.mg) _ctx.mg.destroy();
@@ -971,10 +981,11 @@ function _startWave() {
   // pro KAMPF im Buchstabensturm.
   const eff = _ctx.eff;
   const f = run.fight;
-  let tBonus = (eff.timeBonusMs || 0) + feuerBonus(run).zeitMs;   // LU-03: Zeit aus der Feuerprobe
-  if (f.timeBoost > 0) { tBonus += POTION_TIME_MS; f.timeBoost--; }
-  // Grundzeit schrumpft je Runde (F-102), die Boni bleiben voll.
+  // Grundzeit schrumpft je Runde (F-102). B-08 (10.12.2026): der Zeitbonus der
+  // Ausrüstung (Handschuhe, Stab) schrumpft mit; Feuerprobe und Zeittrank bleiben voll.
   const tf = roundTimeFactor(_ctx.round);
+  let tBonus = Math.round((eff.timeBonusMs || 0) * tf) + feuerBonus(run).zeitMs;   // LU-03: Zeit aus der Feuerprobe
+  if (f.timeBoost > 0) { tBonus += POTION_TIME_MS; f.timeBoost--; }
   const zeit = (ms) => Math.round(ms * tf) + tBonus;
   // K-11: Meteoriten fallen nie schneller als METEOR_MIN_MS (vorher 5,4 s ab Runde 9).
   const fallZeit = () => Math.max(METEOR_MIN_MS, Math.round(METEOR_FALL_MS * tf)) + tBonus;
@@ -1055,7 +1066,7 @@ function _startWave() {
 
 // Schaden des Helden: Waffe + Formen-Bonus (Stahl=past / Gold=pp) + Typ-Vorteil
 // (Speer vs Boss, Axt vs Elite, Hammer verdoppelt Welle 1) + 💪 Krafttrank;
-// 🧿 Talisman: ×1.5 an 🌀-Knoten. teile > 1 = Teilangriff bei Richtig/Falsch: der
+// 🧿 Talisman: +3/+5 in Formen-Wellen (B-04). teile > 1 = Teilangriff bei Richtig/Falsch: der
 // k-te von teile Schlägen bekommt seinen Anteil (_anteil). Alle Zusatz-Effekte
 // stehen als Pixel-Icons in der Schadenszahl über dem Gegner.
 function _heroDmg(teile = 1, k = 0) {
@@ -1069,8 +1080,10 @@ function _heroDmg(teile = 1, k = 0) {
   if (weapon.type === 'bogen' && node.type === 'fight') dmg += PERK_BOGEN_FIGHT;
   const hammer = weapon.type === 'hammer' && f.wave === 1;
   if (hammer) dmg *= PERK_HAMMER_MULT;
-  const tali = node.type === 'irregular' && eff.talisman;
-  if (tali) dmg = Math.round(dmg * (eff.talismanMult || TALISMAN_MULT));   // Sonnen-Talisman stärker (F-100)
+  // B-04 (10.12.2026): Talisman = fester Bonus in jeder Formen-Welle, auch am Boss
+  // (vorher ×1,5/×1,75 nur an 🌀-Knoten). Sonnen-Talisman stärker (F-100).
+  const tali = !!_ctx.waveForm && eff.talisman;
+  if (tali) dmg += eff.talismanBonus || 0;
   if (teile > 1) dmg = _anteil(dmg, teile, k);
   return { dmg, html: '−' + dmg + (bonus ? iconHTML('star', 14) : '') + (hammer ? iconHTML('hammer', 14) : '') + (tali ? iconHTML('orb', 14) : '') + (feuer ? iconHTML('flame', 14) : '') };
 }
@@ -1153,7 +1166,7 @@ function _tfSchlag(teile) {
   ctx.waveMiss = true;
   _einreihen(ctx, () => {
     if (_ctx !== ctx || ctx.vorbei) return;
-    const dmg = _anteil(ctx.enemy.dmg, teile, (ctx.tfGegner = (ctx.tfGegner || 0) + 1) - 1);
+    const dmg = _anteil(_nachSchutz(ctx.enemy.dmg), teile, (ctx.tfGegner = (ctx.tfGegner || 0) + 1) - 1);   // B-04: Schutz einmal je Welle
     _strike('enemy', '−' + dmg, '#ff8787',
       () => {
         ctx.run.hp = Math.max(0, ctx.run.hp - dmg);
@@ -1238,9 +1251,10 @@ function _onWave(success, _rest, offen = 0, gezeigt = -1) {
     for (let i = 0; i < offen; i++) _tfSchlag(_ctx.tfPaare);
     return;
   } else {
-    _strike('enemy', '−' + enemy.dmg, '#ff8787',
+    const dmg = _nachSchutz(enemy.dmg);   // B-04: Schutz der Rüstung
+    _strike('enemy', '−' + dmg, '#ff8787',
       () => {
-        run.hp = Math.max(0, run.hp - enemy.dmg);
+        run.hp = Math.max(0, run.hp - dmg);
         _setBars();
         try { playSfx('wrong'); } catch (e) {}
       },

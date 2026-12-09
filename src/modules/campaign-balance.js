@@ -91,6 +91,10 @@ export const STORM_VORGABE = 2;
 // Meteor, falsches Echo-Wort, Fehlurteil): ein Fehler beendet die Welle nicht mehr,
 // er kostet Leben und das Minispiel läuft weiter.
 export const STORM_MISS_DMG = 6;
+// B-03 (10.12.2026): ein Fehlgriff kostet mit der Runde mehr — mindestens STORM_MISS_DMG,
+// sonst dieser Anteil vom Schaden des Gegners (Boss in Runde 10: 40 → 16). Raten soll sich
+// nicht mehr lohnen; das Minispiel läuft wie bisher weiter.
+export const MISS_DMG_ANTEIL = 0.4;
 export const WEAK_TIME_BONUS = 0.25;       // +25 % Zeit bei unsicheren Wörtern
 export const WEAK_EMA = 0.5;               // „unsicher" = EMA darunter (oder <3 Versuche)
 
@@ -176,10 +180,14 @@ export const EQUIP_EFFECT = {
   head: { stahl: 1, gold: 2, verzaubert: 0 },            // abgewehrte Wellen pro Kampf
   body: { stahl: 3, gold: 6, verzaubert: 3 },            // max. HP
   arms: { stahl: 2000, gold: 3000, verzaubert: 2000 },   // Zeitbonus je Minispiel (ms)
-  legs: { stahl: 0.08, gold: 0.14, verzaubert: 0.06 },   // Ausweich-Chance
+  legs: { stahl: 0.09, gold: 0.19, verzaubert: 0.06 },   // Ausweich-Chance (B-04: fertig 15 / 25 %)
 };
-export const TALISMAN_MULT = 1.5;          // Waffenschaden ×1.5 an 🌀-Knoten (Silber-Talisman)
-export const TALISMAN_MULT_GOLD = 1.75;    // Sonnen-Talisman ×1.75 — Gold wirkt stärker (F-100)
+// B-04 (10.12.2026): Die fertige Rüstung gibt zusätzlich Schutz — so viel weniger Schaden
+// bei JEDEM Treffer des Gegners und jedem Fehlgriff, mindestens 1 bleibt.
+export const RUESTUNG_SCHUTZ = { stahl: 2, gold: 3 };
+// B-04: Talisman = fester Bonus-Schaden in JEDER Formen-Welle (auch am Boss), statt
+// vorher ×1,5 / ×1,75 nur an 🌀-Knoten. Sonnen-Talisman (Gold) stärker (F-100).
+export const TALISMAN_BONUS = { stahl: 3, gold: 5 };
 // W-3 (24.11.2026): Vokabel-Sammlungen bringen erst ab so vielen Wörtern Taler —
 // sonst gäbe eine 1-Wort-Sammlung schnell 3 Taler. Kleinere bleiben übbar.
 export const TALER_MIN_WOERTER = 10;
