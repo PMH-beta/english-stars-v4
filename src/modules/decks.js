@@ -12,6 +12,9 @@ import { namenPrompt, pruefeEintrag, eintragFehlerText, fehlerSatz, liveUeberset
 //  UI STATE
 // ────────────────────────────────────────────────
 let _expandedDeckId = null;
+// SA-1 (10.12.2026): Fach „Geschafft“ (100-%-Sammlungen) zu- oder aufgeklappt — nur
+// für diese Sitzung, kein gespeichertes Feld; berechnet wird es aus dem Lernstand.
+let _geschafftOffen = false;
 let _dragState = null;
 
 // ────────────────────────────────────────────────
@@ -263,9 +266,59 @@ export function renderDecks(mode) {
   newBtn.addEventListener('click', () => window.newDeckFlow(mode));
   c.appendChild(newBtn);
 
-  ids.forEach(id => {
+  // SA-1 (10.12.2026): oben „Gerade dran“ (unter 100 %), darunter das Fach „Geschafft“
+  // mit allen fertigen Sammlungen, zugeklappt. Nichts wird gelöscht; Kampf und
+  // Probetest nutzen weiter alle Wörter. Ohne fertige Sammlung bleibt die Liste wie bisher.
+  const prog = {};
+  for (const id of ids) prog[id] = deckProgress(SD.decks[id]);
+  const fertig = ids.filter(id => prog[id].total > 0 && prog[id].overallPct >= 100);
+  const dran = ids.filter(id => !fertig.includes(id));
+  if (fertig.length && dran.length) {
+    const k = document.createElement('div');
+    k.className = 'p-kicker p-dran-kicker';
+    k.textContent = 'Gerade dran';
+    c.appendChild(k);
+  }
+  dran.forEach(id => c.appendChild(_deckKarte(id, prog[id])));
+  if (fertig.length) {
+    const offen = _geschafftOffen || fertig.includes(_expandedDeckId);
+    const woerter = new Set();
+    for (const id of fertig) for (const v of SD.decks[id].vocab) woerter.add((v.de + '|' + v.en).toLowerCase());
+    const huelle = document.createElement('div');
+    huelle.className = 'p-geschafft-huelle' + (offen ? ' is-offen' : '');
+    huelle.innerHTML = `
+      <button type="button" class="p-geschafft" onclick="toggleGeschafft()" aria-expanded="${offen}">
+        <span class="p-geschafft-icon">${iconHTML('crown', 28)}
+          <canvas data-ui="sparkle" data-d="0" width="7" height="7" class="p-geschafft-funke p-geschafft-funke--1"></canvas>
+          <canvas data-ui="sparkle" data-d="6" width="7" height="7" class="p-geschafft-funke p-geschafft-funke--2"></canvas>
+        </span>
+        <span class="p-wachs">
+          <span class="p-geschafft-kicker">Geschafft · ${fertig.length} ${fertig.length === 1 ? 'Sammlung' : 'Sammlungen'}</span>
+          <span class="p-geschafft-zahl">${woerter.size}<span class="p-geschafft-einheit">${woerter.size === 1 ? 'Wort' : 'Wörter'} gelernt</span></span>
+        </span>
+        <span class="p-chevron">${iconHTML('chevron', 14)}${iconHTML('chevronUpLight', 14)}</span>
+      </button>`;
+    if (offen) fertig.forEach(id => huelle.appendChild(_deckKarte(id, prog[id])));
+    c.appendChild(huelle);
+  }
+}
+
+// SA-1: Fach „Geschafft“ auf- und zuklappen (weich wie die Karten).
+export function toggleGeschafft() {
+  const sel = '#' + _activeDecksContainerId() + ' .p-geschafft-huelle';
+  weichUmbauen(sel, () => {
+    const zu = document.querySelector(sel)?.classList.contains('is-offen');
+    _geschafftOffen = !zu;
+    if (zu && _expandedDeckId && document.querySelector(sel + ' [data-deck-id="' + CSS.escape(_expandedDeckId) + '"]')) _expandedDeckId = null;
+    renderDecks();
+  }, sel);
+}
+
+// Eine Sammlungskarte (vorher direkt in renderDecks).
+function _deckKarte(id, p) {
+  const SD = window.SD;
+  {
     const deck = SD.decks[id];
-    const p = deckProgress(deck);
     // Freigespielte Taler dieses Decks (MC/Schreiben/Sprechen je 100 %).
     const zuKlein = deck.vocab.length < TALER_MIN_WOERTER;   // W-3: keine Taler unter 10 Wörtern
     const talerEarned = [[p.perMode.vocab, 'mc'], [p.perMode.spelling, 'sp'], [p.perMode.pronounce, 'pr']]
@@ -315,8 +368,8 @@ export function renderDecks(mode) {
       </div>` : ''}
     `;
     _attachCardListeners(card, id);
-    c.appendChild(card);
-  });
+    return card;
+  }
 }
 
 // ────────────────────────────────────────────────
@@ -464,7 +517,7 @@ function _moveDrag(clientY) {
     const r = c.getBoundingClientRect();
     if (clientY < r.top + r.height / 2) { insertBefore = c; break; }
   }
-  if (insertBefore) container.insertBefore(ph, insertBefore);
+  if (insertBefore) insertBefore.before(ph);   // SA-1: Karte kann im Fach „Geschafft“ liegen
   else if (cards.length) cards[cards.length - 1].after(ph);
   else container.appendChild(ph);
 }

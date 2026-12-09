@@ -1479,6 +1479,35 @@ body.p-app #version-badge{
 }
 .p-sammlung + .p-sammlung, .p-neu + .p-sammlung{ margin-top:11px; }
 .p-sammlung > .p-balken{ margin-top:11px; }
+/* SA-1 (10.12.2026): „Gerade dran“ über den offenen Sammlungen, darunter das Fach
+   „Geschafft“ (Gold wie die Taler) mit den fertigen Sammlungen und der Zahl der
+   gelernten Wörter. Krone und Funken aus Icon-Engine bzw. ui-anim (sparkle). */
+.p-dran-kicker{ margin-top:18px; margin-bottom:9px; border:0; padding:0; }
+.p-dran-kicker + .p-sammlung{ margin-top:0; }
+.p-geschafft-huelle{ margin-top:16px; }
+.p-geschafft-huelle > .p-sammlung{ margin-top:11px; }
+.p-geschafft{
+  width:100%; display:flex; align-items:center; gap:13px; padding:13px 14px;
+  border:var(--p-rahmen); border-radius:var(--p-r-dialog); background:var(--p-gold-hell);
+  font-family:var(--p-font); color:var(--p-ink); text-align:left; cursor:pointer;
+}
+.p-geschafft-icon{
+  position:relative; flex:none; width:52px; height:52px;
+  border:var(--p-rahmen); border-radius:var(--p-r-slot); background:var(--p-karte-hell);
+  display:flex; align-items:center; justify-content:center;
+}
+.p-geschafft-funke{ position:absolute; width:14px; height:14px; image-rendering:pixelated; }
+.p-geschafft-funke--1{ right:-9px; top:-9px; }
+.p-geschafft-funke--2{ left:-8px; bottom:-7px; }
+.p-geschafft-kicker{
+  display:block; font:900 10px var(--p-font); letter-spacing:var(--p-ls-kicker);
+  text-transform:uppercase; color:var(--p-text-2);
+}
+.p-geschafft-zahl{ display:flex; align-items:baseline; gap:7px; font:900 28px/1.1 var(--p-font); margin-top:3px; }
+.p-geschafft-einheit{ font:800 13px var(--p-font); color:var(--p-text-2); }
+.p-geschafft-huelle.is-offen > .p-geschafft > .p-chevron{ background:var(--p-ink); }
+.p-geschafft-huelle.is-offen > .p-geschafft > .p-chevron [data-icon="chevron"]{ display:none; }
+.p-geschafft-huelle.is-offen > .p-geschafft > .p-chevron [data-icon="chevronUpLight"]{ display:block; }
 /* Aufgeklappt (Fragment 2.4): etwas mehr Luft ringsum, Balken 1 px näher. */
 /* Offen: Abstand oben, Kopf und Balken bleiben, wo sie zu standen (Wunsch des
    Nutzers 10.10.2026 — vorher rückte die Karte beim Öffnen 1 px, ihr Kopf 2 px). */
