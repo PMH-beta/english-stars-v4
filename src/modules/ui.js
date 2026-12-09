@@ -19,7 +19,7 @@ import { paintStages } from './hero.js';
 import { installHinweisEinmal, installMoeglich } from './pwa.js';
 import { IRREGULAR_PRESET_ID, uvAvailableVerbs, CONSTELLATION_SIZE, cefrOf, forgeObject, FORGE_OBJECTS, usedForgeObjects, allVerbsSorted, verbsByEns, UV_TRAIN_SUF, objektName } from './irregular-verbs.js';
 import { objectPerkText, renderEquipmentPanel, resetEquipmentSelection, forgedItems, equippedGearMap, objectInfoRows, ohneEmoji, SLOTS } from './campaign-equipment.js';
-import { renderFriendsSection, refreshFriendBadge, friendProgress, subscribeFriendRealtime, unsubscribeFriendRealtime } from './friends.js';
+import { renderFriendsSection, refreshFriendBadge, friendProgress, subscribeFriendRealtime, unsubscribeFriendRealtime, friendRealtimeOrt } from './friends.js';
 import { renderCampaign, renderCampaignDemo, updateTalerBadge, refreshClaimedTaler } from './campaign.js';
 import { tourStarten, tourLaeuft, tourZurueck, tourAbbrechen, TOUR_SCHRITTE } from './tour.js';
 import { itemTag, forgeTag, forgeGrauTag, PART_ANIM } from './world.js';
@@ -115,6 +115,7 @@ export function showScreen(id) {
   _currentScreen = id; // aktuellen Screen merken (Android-Back-Layer)
   if (id === 'menu-screen') resumeNachholen();   // D-6
   if (id === 'game-screen') _spielWaechterAn(); else _spielWaechterAus();
+  friendRealtimeOrt();   // 4.6: Freunde-Live nur außerhalb des Spiels
   // Echte VORWÄRTS-Navigation zu einem In-App-Screen (nicht Menü, nicht Pre-Login)
   // bekommt einen eigenen History-Eintrag, damit der Zurück erst zum Menü navigiert
   // (Branch 3) statt sofort den Menü-Exit (Branch 4) auszulösen. NICHT aus dem

@@ -15,7 +15,7 @@ import { zeigeWochenkarte } from './modules/lernwoche.js';
 import { renderWochenBanner } from './modules/ui.js';
 import { startConstellationStar, startConstellationForm, startUvTraining, uvProgress, uvTeilMeldung } from './modules/irregular-game.js';
 import { openVocabManager, openPresetDeckStats, vmTab, renderVocabList, parsePastedText, onScanFile, scanBildWeg, scanZsLos, scanBildTipp, scanPlus, rvBildOeffnen, rvBildPlus, rvZurueck, showReview, renderReviewList, removeReviewItem, addReviewItem, confirmAddVocab, rvEingabe, rvGeaendert, rvRueckgaengig, renderPresetsTab, togglePresetCategory, vmBack, vmRenameActiveDeck, newDeckFlow, newDeckPreset, newDeckCustom, confirmAbortDraft } from './modules/vocab.js';
-import { onFriendSearchInput, onFriendSearchEnter, sendFriendRequest, respondFriendRequest, cancelFriendRequest, confirmRemoveFriend, openFriendStats, refreshFriendBadge, refreshFriendsLive } from './modules/friends.js';
+import { onFriendSearchInput, onFriendSearchEnter, sendFriendRequest, respondFriendRequest, cancelFriendRequest, confirmRemoveFriend, openFriendStats, refreshFriendBadge, refreshFriendsLive, friendRealtimeOrt } from './modules/friends.js';
 import { startCampaignRun, campaignNode, campPotionInfo, talerTest, talerDeckTest } from './modules/campaign.js';
 import './modules/dialog.js'; // registriert window.esAlert/esConfirm/esPrompt (App-Overlays statt nativer Dialoge)
 import { startupSequence, finishStartup, showStartGate } from './modules/startup.js';
@@ -267,6 +267,7 @@ window.addEventListener('online', () => { if (window.currentUser) flushPendingSy
 const RESUME_RELOAD_MS = 2 * 60 * 1000;   // 2 Minuten
 let _hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
+  friendRealtimeOrt();   // 4.6: im Hintergrund keine Live-Verbindung
   if (document.visibilityState === 'hidden') {
     _hiddenAt = Date.now();
     if (window.currentUser) flushPendingSync().catch(() => {});
@@ -302,6 +303,7 @@ startBilderWache();   // nach der Rückkehr in die App: verworfene Symbole/Figur
   const pruefe = () => {
     const offen = document.documentElement.classList.toggle('popup-offen', !!document.querySelector(SEL));
     if (!offen) resumeNachholen();   // D-6: nach dem Overlay das verschobene Laden nachholen
+    friendRealtimeOrt();   // 4.6: Kampf (#cf-overlay) auf/zu → Freunde-Live trennen/verbinden
   };
   new MutationObserver(pruefe).observe(document.body, { childList: true });
   pruefe();

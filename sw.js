@@ -27,8 +27,10 @@ const STATIC_RE = /\/(models|music|arena)\/|\/vendor\/vosk\.js$|\/vendor\/ort-/;
 // ersten erfolgreichen Laden im Cache, sind aber eben nicht garantiert da.
 // BEWUSST NICHT hier: vendor/vosk.js (5,6 MB), models/ (41 MB), music/*.mp3 (ganz geladen von audio.js) — die
 // würden bei jedem Versionssprung neu gezogen. Sie kommen cache-first bei Bedarf.
+// './' steht nicht mehr drin (SW-7, 09.12.2026): Es war dieselbe Datei wie index.html
+// und wurde doppelt geladen; Seitenaufrufe bekommen index.html (seitenAntwort).
 const PRECACHE = [
-  './', './index.html', './manifest.json',
+  './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/favicon-32.png',
   './vondu-logo.svg', './vondu-wordmark.svg',
   './src/style.css', './src/main.js',
@@ -69,6 +71,10 @@ const PRECACHE = [
   './src/modules/speech.js', './src/modules/startup.js', './src/modules/stats.js',
   './src/modules/storage.js', './src/modules/supabase.js', './src/modules/sync.js',
   './src/modules/ui.js', './src/modules/vocab.js',
+  // Fehlten seit LU-14/K2/30.11. (09.12.2026 gefunden): alle statisch importiert —
+  // ohne sie startete ein frisch geladener Stand offline nicht.
+  './src/modules/lernwoche.js', './src/modules/klappen.js',
+  './src/modules/profil-statistik.js', './src/modules/schnell-stand.js',
 ];
 
 // Kampfplätze als fertige Bilder (Update 1, zusammen 1,7 MB) — vorher kamen sie
@@ -138,6 +144,16 @@ self.addEventListener('install', e => {
     } else {
       console.log('[SW] Precache vollständig:', PRECACHE.length, 'Dateien —', CACHE);
     }
+    // SW-4 (09.12.2026): Die App startet jetzt aus diesem Cache. Er muss deshalb
+    // genau den Stand enthalten, für den dieser SW steht. Lieferte der Server
+    // mitten im Deploy schon (oder noch) einen anderen Stand, scheitert die
+    // Installation; die App versucht es beim nächsten Nachsehen erneut.
+    const cfg = await c.match('./src/modules/config.js');
+    const text = cfg ? await cfg.text() : '';
+    if (VERSION !== 'v4' && !text.includes("'" + VERSION + "'")) {
+      await caches.delete(CACHE);
+      throw new Error('[SW] Server liefert nicht ' + VERSION + ' — Installation verworfen');
+    }
   }));
 });
 
@@ -166,30 +182,39 @@ const CACHE_FIRST_RE = /\.(tar\.gz|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|eot
 // Cache-Namen, wodurch activate() den alten Stand komplett wegräumt.
 const VENDOR_RE = /\/vendor\//;
 
-// Deckel fürs Netz: online kommt ein frischer Deploy weiterhin sofort an, aber ein
-// totes oder zähes Netz kostet nie mehr als das. Vorher gab es KEINEN Timeout —
-// offline hing jeder einzelne Request am Netzwerk-Stack, bei 30+ Dateien pro Start.
-const NET_TIMEOUT = 2500;
-// SW-1: Kam die Seite aus dem Netz, warten ihre Dateien bis zu diesem Deckel aufs Netz.
-const NET_TIMEOUT_NETZ = 15000;
-
-// ── Stand je Start (SW-1) ──
-// Vorher lief jede Datei einzeln gegen den 2,5-s-Deckel: Nach einem Update kamen
-// kleine Dateien neu aus dem Netz, große alt aus dem Cache — ein Mischzustand, der
-// den Modulgraphen brechen kann (Ladescreen bleibt stehen). Jetzt entscheidet die
-// Seite (Navigation) für ihren ganzen Start: kam sie aus dem Netz, kommen auch ihre
-// Dateien aus dem Netz; kam sie aus dem Cache, kommen auch ihre Dateien aus dem Cache.
-// Schlüssel: clientId der Seite. Unbekannte Clients (Worker, SW zwischendurch neu
-// gestartet) bekommen das bisherige Verhalten.
-const _seitenStand = new Map();   // clientId → { quelle: 'netz' | 'cache', t }
-function _standMerken(clientId, quelle) {
+// ── Stand je Start (SW-1, seit SW-4 immer aus dem Speicher) ──
+// Jede Seite startet mit EINEM vollständigen Stand: index.html und alle Dateien,
+// die sie danach anfordert, kommen aus demselben Cache. Kein Mischzustand aus
+// alten und neuen Modulen. Schlüssel: clientId der Seite → Name des Caches.
+// Unbekannte Clients (Worker) bekommen den eigenen Cache dieses SW.
+// Startet eine Seite mit einem NEUEREN Stand als diesem SW (seitenAntwort), steht
+// die Zuordnung zusätzlich im SEITEN_CACHE: Der Browser beendet einen untätigen
+// SW nach ~30 s, und ohne den Eintrag bekämen spätere Anfragen der Seite (z. B.
+// nachgeladene Dateien) den eigenen, älteren Cache. activate() räumt ihn mit weg.
+const SEITEN_CACHE = 'english-stars-seiten';
+const _seitenStand = new Map();   // clientId → Name des Caches
+const _seitenSchluessel = id => './__seite/' + encodeURIComponent(id);
+async function _standMerken(clientId, name) {
   if (!clientId) return;
-  const jetzt = Date.now();
-  for (const [k, v] of _seitenStand) if (jetzt - v.t > 10 * 60 * 1000) _seitenStand.delete(k);
-  _seitenStand.set(clientId, { quelle, t: jetzt });
+  _seitenStand.set(clientId, name);
+  if (name === CACHE) return;
+  try { await (await caches.open(SEITEN_CACHE)).put(_seitenSchluessel(clientId), new Response(name)); } catch (e) {}
 }
-function _mitDeckel(p, ms) {
-  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('sw-timeout')), ms))]);
+async function _standVon(clientId) {
+  if (!clientId) return CACHE;
+  if (_seitenStand.has(clientId)) return _seitenStand.get(clientId);
+  let name = CACHE;
+  try {
+    if (await caches.has(SEITEN_CACHE)) {
+      const r = await (await caches.open(SEITEN_CACHE)).match(_seitenSchluessel(clientId));
+      if (r) name = await r.text();
+    }
+  } catch (e) {}
+  _seitenStand.set(clientId, name);
+  return name;
+}
+function _swVersion(w) {
+  try { return (w && new URL(w.scriptURL).searchParams.get('v')) || null; } catch (e) { return null; }
 }
 
 self.addEventListener('fetch', e => {
@@ -214,12 +239,16 @@ self.addEventListener('fetch', e => {
   }
 
   const sameOrigin = url.origin === self.location.origin;
-  // Network-first NUR für same-origin App-Code/Shell (HTML, JS, CSS, manifest, JSON):
-  // damit Deploy-Updates online sofort ankommen — kein Boot-Cache-Wipe mehr nötig.
-  // Cross-Origin (CDN-Libs), vendor/ + große statische Assets bleiben cache-first.
-  const networkFirst = sameOrigin && !CACHE_FIRST_RE.test(url.pathname) && !VENDOR_RE.test(url.pathname) && !STATIC_RE.test(url.pathname);
+  // Nachsehen, ob es einen neuen Stand gibt (pwa.js holt config.js?stand=…): an
+  // Cache und SW vorbei direkt ans Netz, nichts speichern.
+  if (sameOrigin && url.searchParams.has('stand')) return;
 
-  if (networkFirst) {
+  // App-Code/Shell (HTML, JS, CSS, manifest, JSON): seit SW-4 aus dem gespeicherten
+  // Stand (appCodeResponse). Cross-Origin (CDN-Libs), vendor/ + große statische
+  // Assets bleiben wie bisher cache-first.
+  const appCode = sameOrigin && !CACHE_FIRST_RE.test(url.pathname) && !VENDOR_RE.test(url.pathname) && !STATIC_RE.test(url.pathname);
+
+  if (appCode) {
     e.respondWith(appCodeResponse(e));
     return;
   }
@@ -247,71 +276,77 @@ async function staticResponse(request, cacheName) {
 }
 
 /**
- * App-Code: Netz zuerst, aber mit Zeitlimit und verlässlichem Cache-Fallback.
+ * App-Code und Seite: aus dem gespeicherten Stand, nicht mehr übers Netz (SW-4,
+ * 09.12.2026, Wunsch des Nutzers: offline zuverlässig, nie aufs Netz warten).
  *
- * cache:'no-cache' statt des früheren 'reload': beides erzwingt die Rückfrage beim
- * Server (ein frischer Deploy ist also weiterhin sofort da), aber 'no-cache' erlaubt
- * eine 304-Antwort — der Inhalt wird nur bei echter Änderung neu übertragen.
- * 'reload' lud JEDE Datei bei JEDEM Start komplett neu: 30+ Volldownloads pro
- * App-Start, auf Mobilfunk der Hauptgrund für die lange Startzeit.
+ * Vorher „Netz zuerst“: jeder Start schickte ~56 Nachfragen los und wartete darauf,
+ * bei totem, aber verbundenem Netz bis zu ~28 s bis zum Menü. Jetzt kommt alles
+ * sofort aus dem Cache dieses Stands.
+ *
+ * Neue Stände: pwa.js sieht nach dem Start im Hintergrund nach (config.js?stand=…)
+ * und registriert bei einem neueren Stand dessen SW. Der lädt alle Dateien in
+ * seinen eigenen Cache und wartet. Der NÄCHSTE Start (seitenAntwort) bekommt von
+ * diesem SW schon den neuen Cache — ein neuer Stand kommt also einen Start später
+ * an, ohne Warten und ohne Neuladen mitten in der Nutzung.
+ * Der neue SW übernimmt erst, wenn keine Seite mehr offen ist (App geschlossen),
+ * der normale Weg des Browsers. KEIN skipWaiting: Chrome lässt neue Seitenaufrufe
+ * dann warten, bis der alte SW ganz untätig ist (bis 5 min) — im Test hing der
+ * nächste Start so mehrfach (09.12.2026).
  */
 async function appCodeResponse(e) {
   const request = e.request;
-  const cache = await caches.open(CACHE);
-  const seite = request.mode === 'navigate';
-  const quelle = seite ? null : (_seitenStand.get(e.clientId) || {}).quelle;
-
-  // Läuft unabhängig vom Timeout weiter und aktualisiert den Cache, auch wenn wir
-  // unten schon aus dem Cache geantwortet haben → der nächste Start ist dann frisch.
-  const net = fetch(request, { cache: 'no-cache' }).then(r => {
-    if (r && r.ok) cache.put(request, r.clone()).catch(()=>{});
-    return r;
-  });
-  net.catch(()=>{});   // keine unhandled rejection, wenn der Timeout zuerst greift
-
-  // Seite kam aus dem Cache → ihre Dateien auch (gleicher Stand). Das Netz oben
-  // frischt im Hintergrund auf, der nächste Start ist dann aktuell.
-  if (quelle === 'cache') {
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    return net.catch(() => Response.error());   // nicht im Cache: aufs Netz warten (SW-2)
-  }
-
-  let r = null, zeitUm = false;
+  if (request.mode === 'navigate') return seitenAntwort(e);
+  // Datei kommt aus dem Stand ihrer Seite (gleicher Stand wie index.html).
+  let name = await _standVon(e.clientId);
+  if (name !== CACHE && !(await caches.has(name))) name = CACHE;   // nie einen gelöschten Cache neu anlegen
+  const cache = await caches.open(name);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  // Nicht im Stand (steht nicht im Precache, z. B. nachgeladene Daten): Netz, und
+  // für den nächsten Offline-Start merken. Ohne Deckel — ohne Eintrag gibt es
+  // nichts Besseres als die Netzantwort (SW-2).
   try {
-    r = await _mitDeckel(net, quelle === 'netz' ? NET_TIMEOUT_NETZ : NET_TIMEOUT);
+    const r = await fetch(request, { cache: 'no-cache' });
+    if (r && r.ok) cache.put(request, r.clone()).catch(() => {});
+    return r;
   } catch (err) {
-    zeitUm = !!err && err.message === 'sw-timeout';
+    return Response.error();
   }
-  if (r && r.ok) {
-    if (seite) _standMerken(e.resultingClientId, 'netz');
+}
+
+async function seitenAntwort(e) {
+  const request = e.request;
+  const pfad = new URL(request.url).pathname;
+  const scopePfad = new URL(self.registration.scope).pathname;
+  // Nur der App-Start (./ oder ./index.html, auch mit ?… oder #…) kommt aus dem
+  // Stand. Andere Seiten im Ordner (dev/, Testseiten) wie bisher übers Netz.
+  const appStart = pfad === scopePfad || pfad === scopePfad + 'index.html';
+  if (!appStart) {
+    try { return await fetch(request); }
+    catch (err) { return (await caches.match(request)) || Response.error(); }
+  }
+
+  // Liegt ein neuer Stand vollständig bereit (sein SW ist installiert und wartet),
+  // startet diese Seite schon damit. Nur mit resultingClientId: Ohne sie fänden
+  // die Dateien der Seite ihren Stand nicht (Mischzustand).
+  const kandidaten = [];
+  const wv = _swVersion(self.registration.waiting);
+  if (wv && wv !== VERSION && e.resultingClientId && (await caches.has('english-stars-' + wv))) {
+    kandidaten.push('english-stars-' + wv);
+  }
+  kandidaten.push(CACHE);
+  for (const name of kandidaten) {
+    if (name !== CACHE && !(await caches.has(name))) continue;
+    const cache = await caches.open(name);
+    const r = (await cache.match(request)) || (await cache.match('./index.html'));
+    if (!r) continue;
+    await _standMerken(e.resultingClientId, name);
     return r;
   }
-  if (r) {
-    // 404/500: ein brauchbarer Cache-Eintrag ist besser als eine Fehlerseite
-    const fallback = await cache.match(request);
-    if (fallback && seite) _standMerken(e.resultingClientId, 'cache');
-    return fallback || r;
+  // Noch nichts gespeichert (allererster Start, Speicher geräumt): Netz.
+  try {
+    return await fetch(request, { cache: 'no-cache' });
+  } catch (err) {
+    return Response.error();
   }
-  // Netz gescheitert oder Zeit um.
-  let cached = await cache.match(request);
-  // Navigation ohne passenden Eintrag → App-Shell ausliefern.
-  // (Vorher stand hier `r || caches.match(...) || caches.match(...)` — caches.match
-  // liefert ein PROMISE, das ist immer truthy, der letzte Zweig war toter Code und
-  // im Fehlerfall ging `undefined` an respondWith → Ladefehler statt Fallback.)
-  if (!cached && seite) cached = (await cache.match('./index.html')) || (await cache.match('./'));
-  if (cached) {
-    if (seite) _standMerken(e.resultingClientId, 'cache');
-    return cached;
-  }
-  // SW-2: Nur die Zeit ist um und es gibt keinen Cache-Eintrag (z. B. ein neues Modul
-  // im ersten Start nach einem Update) → weiter aufs Netz warten statt Fehler.
-  if (zeitUm) {
-    try {
-      const spaet = await net;
-      if (seite && spaet && spaet.ok) _standMerken(e.resultingClientId, 'netz');
-      return spaet;
-    } catch (err) {}
-  }
-  return Response.error();
 }

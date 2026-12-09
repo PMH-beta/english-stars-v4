@@ -308,6 +308,11 @@ function _campaignFrom(profile) {
   const c = profile.campaign;
   if (c && typeof c === 'object' && !Array.isArray(c)) {
     return {
+      // SW-6 (09.12.2026): Felder, die diese Version nicht kennt, unverändert
+      // mitnehmen. Sonst wirft eine ältere App (Gerät, das noch nicht neu gestartet
+      // hat) ein neues Feld beim Laden weg und schreibt campaign ohne es zurück.
+      // Die bekannten Felder unten werden wie bisher geprüft und überschreiben.
+      ...c,
       claimed:    Array.isArray(c.claimed) ? c.claimed : [],
       talerSpent: Number(c.talerSpent) || 0,
       run:        (c.run && typeof c.run === 'object') ? c.run : null,

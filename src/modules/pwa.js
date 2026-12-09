@@ -119,60 +119,114 @@ async function requestPersistentStorage() {
   } catch(e) { console.warn('[Storage] persist fehlgeschlagen:', e && e.message); }
 }
 
-// Service Worker registrieren
+// ── Service Worker und neue Stände (SW-4/SW-6, 09.12.2026) ──
+// Die App startet aus dem gespeicherten Stand (sw.js). Ob es einen neueren gibt,
+// sieht sie im Hintergrund nach: kurz nach dem Start und beim Zurückkommen in die
+// App (höchstens alle 10 min). Einen neueren Stand lädt sein eigener SW komplett
+// herunter; der nächste Start nimmt ihn (sw.js seitenAntwort).
+// SW-6 „Dauerläufer“ (App wird tagelang nie neu gestartet): Wer nach mindestens
+// 30 min zurückkommt und einen fertig geladenen neuen Stand hat, startet neu, aber
+// nur, wenn gerade nichts läuft (kein Spiel, Kampf, Dialog, Scan).
+const PRUEF_ABSTAND = 10 * 60 * 1000;
+const DAUERLAEUFER_MS = 30 * 60 * 1000;
+const _swV = w => { try { return (w && new URL(w.scriptURL).searchParams.get('v')) || null; } catch (e) { return null; } };
+// 'v4.0.610' > 'v4.0.609'? Zahl für Zahl.
+function _vNeuer(a, b) {
+  if (!a) return false;
+  if (!b) return true;
+  const x = a.replace(/^v/, '').split('.').map(Number), y = b.replace(/^v/, '').split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] || 0) - (y[i] || 0);
+    if (d) return d > 0;
+  }
+  return false;
+}
+function _beschaeftigt() {
+  return document.body.classList.contains('in-game')
+    || document.documentElement.classList.contains('popup-offen')
+    || !!document.getElementById('cf-overlay')
+    || ['scan-screen', 'review-screen'].some(id => {
+         const el = document.getElementById(id);
+         return el && el.style.display !== 'none';
+       });
+}
+
+let _letztePruefung = 0;
+async function _neuenStandSuchen(reg) {
+  if (!reg || navigator.onLine === false) return;
+  if (Date.now() - _letztePruefung < PRUEF_ABSTAND) return;
+  _letztePruefung = Date.now();
+  try {
+    // ?stand=… lässt sw.js durch: direkt vom Server, an keinem Cache vorbei.
+    const r = await fetch('./src/modules/config.js?stand=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const m = (await r.text()).match(/APP_VERSION\s*=\s*['"](v\d+\.\d+\.\d+)['"]/);
+    const v = m && m[1];
+    // Nur echt neuere Stände, und nicht noch einmal, was schon lädt oder wartet.
+    const neuester = reg.installing || reg.waiting || reg.active;
+    if (!_vNeuer(v, APP_VERSION) || !_vNeuer(v, _swV(neuester))) return;
+    console.log('[SW] neuer Stand', v, '— lädt im Hintergrund, gilt ab dem nächsten Start');
+    await navigator.serviceWorker.register('sw.js?v=' + v);
+  } catch (e) { /* offline oder Server weg: beim nächsten Mal */ }
+}
+
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
+  window.addEventListener('load', async () => {
     requestPersistentStorage();
-    // Versions-Query koppelt den SW an APP_VERSION: pro Deploy ändert sich die
-    // Script-URL → der Browser installiert einen neuen SW → activate/purge läuft
-    // (sw.js leitet seinen CACHE-Namen aus genau diesem ?v ab). Eine Quelle der
-    // Wahrheit (config.js), kein manuelles Synchronhalten zweier Nummern.
-    navigator.serviceWorker.register('sw.js?v=' + APP_VERSION).then(reg => {
-      try {
-        const last = parseInt(localStorage.getItem('es_sw_lastcheck') || '0', 10);
-        if (Date.now() - last > 24 * 3600 * 1000) {
-          reg.update().catch(() => {});
-          localStorage.setItem('es_sw_lastcheck', String(Date.now()));
-        }
-      } catch(e) {}
-      // Bereits wartender SW (installiert, bevor dieser Tab den updatefound-Pfad sah):
-      // updatefound feuert dann NICHT erneut → skipWaiting hier nachholen, sonst bleibt
-      // der alte SW aktiv und der Auto-Reload greift nie. Nur bei echtem Update
-      // (Controller vorhanden), nicht beim Erstinstall.
-      if (reg.waiting && navigator.serviceWorker.controller) {
-        reg.waiting.postMessage({ action: 'skipWaiting' });
+    let reg = null;
+    try {
+      // Versions-Query koppelt den SW an APP_VERSION (sw.js leitet daraus seinen
+      // Cache-Namen ab). NICHT neu registrieren, wenn schon ein neuerer Stand lädt
+      // oder wartet — sonst würde diese (ältere) Seite ihn wieder verdrängen.
+      reg = await navigator.serviceWorker.getRegistration();
+      const neuester = reg && (reg.installing || reg.waiting || reg.active);
+      if (!reg || !_vNeuer(_swV(neuester), APP_VERSION)) {
+        reg = await navigator.serviceWorker.register('sw.js?v=' + APP_VERSION);
       }
-      reg.addEventListener('updatefound', () => {
-        const newSW = reg.installing;
-        if (!newSW) return;
-        newSW.addEventListener('statechange', () => {
-          if (newSW.state === 'installed' && navigator.serviceWorker.controller) {
-            newSW.postMessage({ action: 'skipWaiting' });
-          }
-        });
-      });
-      let refreshing = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (refreshing) return;
-        // Der neue SW gehört zu genau dem Stand, den diese Seite schon fährt (der
-        // App-Code kommt network-first): nichts neu zu laden. Sonst warf das
-        // Neuladen beim ersten Start nach jedem neuen Stand zurück auf „Los geht's“.
+    } catch (e) { console.warn('SW reg failed:', e); return; }
+    if (!reg) return;   // z. B. Service Worker vom Browser gesperrt
+
+    // Kein skipWaiting mehr (09.12.2026): Ein neuer SW übernimmt, sobald keine Seite
+    // mehr offen ist. Bis dahin liefert der alte SW schon den neuen Stand aus (sw.js
+    // seitenAntwort). Erzwungenes Übernehmen ließ in Chrome den nächsten Start hängen.
+
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      // Der neue SW gehört zu genau dem Stand, den diese Seite schon fährt: nichts
+      // neu zu laden. Sonst warf das Neuladen beim ersten Start nach jedem neuen
+      // Stand zurück auf „Los geht's“.
+      try {
+        const c = navigator.serviceWorker.controller;
+        if (c && _swV(c) === APP_VERSION) return;
+      } catch (e) {}
+      refreshing = true;
+      // Nicht mitten in Nutzung neuladen (Spiel/Scan/Review) — Reload aufschieben,
+      // showMenu() führt ihn beim nächsten Menübesuch aus.
+      if (_beschaeftigt()) { window._pendingReload = true; return; }
+      window.location.reload();
+    });
+
+    // Nach dem Start nachsehen, wenn die App fertig geladen hat.
+    setTimeout(() => _neuenStandSuchen(reg), 4000);
+    let verstecktSeit = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { verstecktSeit = Date.now(); return; }
+      const lange = verstecktSeit && Date.now() - verstecktSeit > DAUERLAEUFER_MS;
+      verstecktSeit = 0;
+      const w = reg.waiting;
+      if (lange && w && _vNeuer(_swV(w), APP_VERSION) && !_beschaeftigt()) {
+        // Höchstens einmal je Stand versuchen (kann der Browser den Stand beim
+        // Seitenaufruf nicht wechseln, gäbe es sonst bei jeder Rückkehr einen Neustart).
         try {
-          const c = navigator.serviceWorker.controller;
-          if (c && new URL(c.scriptURL).searchParams.get('v') === APP_VERSION) return;
+          if (sessionStorage.getItem('es_sw_neustart') === _swV(w)) return _neuenStandSuchen(reg);
+          sessionStorage.setItem('es_sw_neustart', _swV(w));
         } catch (e) {}
-        refreshing = true;
-        // Nicht mitten in Nutzung neuladen (Spiel/Scan/Review) — Reload aufschieben,
-        // showMenu() führt ihn beim nächsten Menübesuch aus.
-        const busy = document.body.classList.contains('in-game')
-          || ['scan-screen','review-screen'].some(id => {
-               const el = document.getElementById(id);
-               return el && el.style.display !== 'none';
-             });
-        if (busy) { window._pendingReload = true; return; }
         window.location.reload();
-      });
-    }).catch(e => console.warn('SW reg failed:', e));
+        return;
+      }
+      _neuenStandSuchen(reg);
+    });
   });
 }
 

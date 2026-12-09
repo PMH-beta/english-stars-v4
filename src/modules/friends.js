@@ -112,10 +112,43 @@ export async function refreshFriendsLive() {
   refreshFriendBadge(nReq);
 }
 
+// 4.6 (09.12.2026): Verbunden nur, solange die App sichtbar ist und kein Spiel oder
+// Kampf läuft — nur Menü und Profil zeigen das Freunde-Abzeichen. Vorher hielt der
+// Herzschlag (alle ~30 s) das Funkmodul die ganze Sitzung wach, auch im Hintergrund.
+// Ohne Kanal trennt supabase-js die WebSocket selbst. Beim Wiederverbinden wird
+// einmal nachgeladen, damit nichts verpasst wird.
+let _rtGewollt = false;   // angemeldet → Realtime erwünscht (Login bis Logout)
+let _rtLauf = 0;          // zählt Verbindungsversuche; ein überholter bricht ab
+let _rtVerpasst = false;  // war getrennt → beim Verbinden nachladen
+let _rtVerbindet = false; // setAuth läuft gerade
+
 export async function subscribeFriendRealtime() {
-  const uid = window.currentUser?.id;
-  if (!uid) return;
-  unsubscribeFriendRealtime();
+  if (!window.currentUser?.id) return;
+  _trennen();
+  _rtGewollt = true;
+  _rtVerpasst = false;
+  friendRealtimeOrt();
+}
+
+export function unsubscribeFriendRealtime() {
+  _rtGewollt = false;
+  _trennen();
+}
+
+function _realtimeNoetig() {
+  return _rtGewollt && !!window.currentUser?.id && !document.hidden
+    && !document.body.classList.contains('in-game') && !document.getElementById('cf-overlay');
+}
+
+/** Bei Screen-Wechsel, Kampf auf/zu und Sichtbarkeit aufrufen: verbindet oder trennt. */
+export function friendRealtimeOrt() {
+  if (_realtimeNoetig()) { if (!_rtChannel && !_rtVerbindet) _verbinden(); }
+  else if (_rtChannel || _rtVerbindet) { _trennen(); if (_rtGewollt) _rtVerpasst = true; }
+}
+
+async function _verbinden() {
+  const lauf = ++_rtLauf;
+  _rtVerbindet = true;
   // WICHTIG: Realtime muss den User-JWT kennen, sonst greift die RLS-Policy nicht und
   // es kommen gar keine Events an. setAuth ist async → awaiten, sonst kann der Token
   // erst nach subscribe() ankommen und alle Events werden weggefiltert.
@@ -123,6 +156,8 @@ export async function subscribeFriendRealtime() {
     const { data: { session } } = await supabase.auth.getSession();
     if (session?.access_token) await supabase.realtime.setAuth(session.access_token);
   } catch (e) { console.warn('[friends] setAuth:', e?.message); }
+  if (lauf !== _rtLauf || !_realtimeNoetig()) { if (lauf === _rtLauf) _rtVerbindet = false; return; }
+  _rtVerbindet = false;
   // Kein Filter nötig: die RLS-Policy liefert mir ohnehin nur meine eigenen Paar-Zeilen,
   // und refreshFriendsLive lädt sowieso alles neu. Eine Bindung = robuster.
   _rtChannel = supabase.channel('friendships-rt')
@@ -130,13 +165,16 @@ export async function subscribeFriendRealtime() {
     .subscribe((status, err) => {
       if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.warn('[friends] realtime', status, err?.message || '');
     });
+  if (_rtVerpasst) { _rtVerpasst = false; _scheduleLiveRefresh(); }
 }
 
-export function unsubscribeFriendRealtime() {
+function _trennen() {
+  _rtLauf++;
+  _rtVerbindet = false;
+  clearTimeout(_liveTimer);
   if (!_rtChannel) return;
   supabase.removeChannel(_rtChannel);
   _rtChannel = null;
-  clearTimeout(_liveTimer);
 }
 
 // ── FREUNDE-Sektion auf der Profilseite ──
