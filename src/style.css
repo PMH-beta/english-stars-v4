@@ -5088,3 +5088,41 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
 .cf-leiste-seite--feind{ border-left-color:rgba(31,31,36,.2); }
 .cf-leiste-balken{ border-color:var(--p-ink); background:var(--p-spur); }
 .cf-leiste .cf-potion{ border-color:var(--p-ink); }
+
+/* ── Kampf im neuen Stil (10.12.2026, kampf-auftakt.js) ──────────────────────
+   Auftakt: kurz dunkel, Kamera zieht vom Gegner zurück, „Kampf!“/„Boss!“ groß,
+   Kopf- und Lebensleiste gleiten herein. Jede Welle: Aufgabe ploppt auf. */
+#cf-overlay.cf-auftakt::after{
+  content:''; position:fixed; inset:0; z-index:50; background:#1F1F24; pointer-events:none;
+  animation:sp-vorhang .7s ease-out both;
+}
+#cf-overlay.cf-auftakt .cf-scenery{ transform-origin:72% 78%; animation:cf-kamera 1.25s cubic-bezier(.65,0,.35,1) both; }
+#cf-overlay.cf-auftakt .cf-buehne{ transform-origin:74% 62%; animation:cf-kamera 1.25s cubic-bezier(.65,0,.35,1) both; }
+#cf-overlay.cf-auftakt .cf-kopf{ animation:cf-von-oben .45s ease-out .95s both; }
+#cf-overlay.cf-auftakt .cf-leiste{ animation:cf-von-unten .45s ease-out 1.05s both; }
+.cf-ansage{
+  position:fixed; left:0; right:0; top:30%; z-index:60; pointer-events:none;
+  display:flex; flex-direction:column; align-items:center; gap:10px;
+}
+.cf-ansage-titel{
+  font:900 58px/1 var(--p-font); color:#fff; letter-spacing:.02em;
+  text-shadow:3px 0 var(--p-ink),-3px 0 var(--p-ink),0 3px var(--p-ink),0 -3px var(--p-ink),
+    2px 2px var(--p-ink),-2px -2px var(--p-ink),2px -2px var(--p-ink),-2px 2px var(--p-ink),0 6px 0 rgba(31,31,36,.35);
+  animation:cf-ansage 1.45s ease-out .25s both;
+}
+.cf-ansage-titel.boss{ color:var(--p-falsch-stark); font-size:66px; }
+.cf-ansage-name{
+  border:var(--p-rahmen); border-radius:12px; background:var(--p-karte-hell); color:var(--p-ink);
+  padding:5px 14px; font:900 15px var(--p-font); animation:cf-ansage 1.45s ease-out .4s both;
+}
+#cf-stage.cf-neu > *{ animation:sp-karte .34s ease-out both; }
+#cf-stage.cf-neu > :nth-child(2){ animation-delay:.08s; }
+@keyframes cf-kamera{ 0%{ scale:1.55; } 30%{ scale:1.55; } 100%{ scale:1; } }
+@keyframes cf-von-oben{ 0%{ translate:0 -90px; opacity:0; } 100%{ translate:0 0; opacity:1; } }
+@keyframes cf-von-unten{ 0%{ translate:0 140px; opacity:0; } 100%{ translate:0 0; opacity:1; } }
+@keyframes cf-ansage{ 0%{ scale:.3; opacity:0; } 14%{ scale:1.2; opacity:1; } 26%{ scale:1; } 78%{ opacity:1; scale:1; } 100%{ opacity:0; scale:1.08; } }
+@media (prefers-reduced-motion: reduce){
+  #cf-overlay.cf-auftakt::after, #cf-overlay.cf-auftakt .cf-scenery, #cf-overlay.cf-auftakt .cf-buehne,
+  #cf-overlay.cf-auftakt .cf-kopf, #cf-overlay.cf-auftakt .cf-leiste, .cf-ansage-titel, .cf-ansage-name,
+  #cf-stage.cf-neu > *{ animation:none; }
+}

@@ -40,6 +40,7 @@ import { heroCombatSheet, enemyCombatSheet, SpritePlayer, ProjectileLayer } from
 import { gearFor, createPetPlayer, petKind, petColorHex } from './hero.js';
 import { playSfx, playSchlag, schlaegeVorladen } from './game.js';
 import { musikOrt } from './audio.js';
+import { kampfAuftakt, welleAuftritt, welleGewonnenTon, kampfEndeTon } from './kampf-auftakt.js';
 import { effectivePct, statKeyFor, heuteTag, kurzSchluessel, statBasis, geuebtTag } from './stats.js';
 import { getConstellations, IRREGULAR_VERBS, IRREGULAR_PRESET_ID, verbsByEns } from './irregular-verbs.js';
 import { uvFormPracticed } from './irregular-game.js';
@@ -414,7 +415,15 @@ export function openFight({ run, node, save, onEnd, round, stat, kannNochmal, en
   // SW-5: Kampfmusik der Arena (der Boss hat ein eigenes Stück), Schläge vorladen.
   musikOrt(node.type === 'boss' ? 'boss' : arenaForRound(round));
   schlaegeVorladen();
-  _startWave();
+  // Kampf im neuen Stil (10.12.2026, kampf-auftakt.js): Auftakt nur bei einem frischen
+  // Kampf (Welle 1); die erste Welle und ihre Zeit starten erst danach.
+  const warten = run.fight.wave === 1
+    ? kampfAuftakt(_el('cf-overlay'), { boss: node.type === 'boss', name: enemyName(enemyKey) || enemy.name })
+    : 0;
+  if (warten) {
+    const ctx = _ctx;
+    setTimeout(() => { if (_ctx === ctx && _el('cf-overlay')) _startWave(); }, warten);
+  } else _startWave();
 }
 
 // ── Tränke im Kampf ──────────────────────────────────────────────────────────
@@ -945,6 +954,7 @@ function _verbWaveType() {
 function _startWave() {
   const { run, node } = _ctx;
   if (!run.fight) { _close(null); return; }
+  requestAnimationFrame(() => { if (_ctx) welleAuftritt(_el('cf-stage')); });   // Aufgabe ploppt auf (10.12.2026)
   const stock = _stock();
   const pool = stock.pool;
   const verbs = _verbPool();
@@ -1211,13 +1221,16 @@ function _onWave(success, _rest, offen = 0, gezeigt = -1) {
     setTimeout(() => { if (_ctx) _startWave(); }, 300);
     return;
   }
+  // Gewonnene Wellen in Folge klingen höher (10.12.2026); jede verlorene setzt zurück.
+  _ctx.serie = success ? (_ctx.serie || 0) + 1 : 0;
+  const serie = _ctx.serie;
   if (success) {
     const { dmg, html } = _heroDmg();
     _strike('hero', html, '#c084fc',
       () => {
         f.enemyHp = Math.max(0, f.enemyHp - dmg);
         _setBars();
-        try { playSfx('correct'); } catch (e) {}
+        welleGewonnenTon(serie);
       },
       () => {
         if (!_ctx) return;
@@ -1301,7 +1314,7 @@ function _endScreen(victory) {
   const boss = node.type === 'boss';
   const bossWin = victory && boss;
   const stage = _el('cf-stage');
-  if (victory) try { playSfx('end'); } catch (e) {}
+  kampfEndeTon(victory);   // Fanfare bzw. Verglühen (10.12.2026)
   // Sieg und Niederlage kommen aus dem Modul (7.15/7.16 bzw. 7.17):
   // play('win') laeuft in Schleife, play('die') geht von selbst in 'ko' ueber -
   // nicht selbst zurueck auf 'idle' schalten (Handoff-Regel 6).
