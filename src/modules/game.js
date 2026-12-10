@@ -13,8 +13,8 @@ import { setGrundton } from './screen-shell.js';
 import { schnellSichern, schnellZurueck } from './schnell-stand.js';
 import { zaehleRichtig, wochenStand, wochenChipHTML, frischGeschafftAbholen } from './lernwoche.js';
 import { tonWert, SCHLAEGE } from './audio.js';
-import { buehneStart, buehneFrage, buehneAntwort, buehneAus, buehneAktiv } from './wahl-buehne.js';
-import { schwungStart, schwungAus, schwungFrage, schwungStein, schwungAntwort, schwungAktiv } from './uebung-schwung.js';
+import { buehneFrage, buehneAntwort, buehneAus, buehneAktiv } from './wahl-buehne.js';
+import { schwungStart, schwungAus, schwungFrage, schwungStein, schwungAntwort, schwungAktiv, schwungWeiter } from './uebung-schwung.js';
 
 // Game state – all on window.* so Commit B functions (still in index.html) can read them as globals
 window.isSchnellModus = false;            // gespiegelter Zustand des AKTIVEN Modus
@@ -695,8 +695,10 @@ function _launchGame(m) {
   }
   hideFeedback();
   showScreen('game-screen');
-  buehneStart();   // WS-1/2/3 (10.12.2026): Bühne nur im Spiel „Vokabeln“
-  schwungStart();  // alle übrigen Übungen: Ploppen und Funken (10.12.2026)
+  // Die Lagerfeuer-Bühne (wahl-buehne.js) startet nicht mehr: Nutzer 10.12.2026 abends —
+  // kein Lagerfeuer mit Figur, keine Kästchen-Leiste mit Krone, das Aussehen bleibt wie
+  // vorher; auch „Vokabeln“ bekommt nur Ploppen, Federn und Töne wie alle Übungen.
+  schwungStart();
   updateScoreBar();
   window._lastModePct=0;
   updateModeProgress(false);
@@ -1078,8 +1080,12 @@ function esc(s) { return(s+'').replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
 export function nextQuestion() {
   try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
   window.stopConfetti?.();   // Serien-Konfetti (5/10 richtig) endet mit „Weiter“
-  window.questionIndex++;
-  showQuestion();
+  // Die alte Frage geht kurz weg, dann ploppt die neue auf (uebung-schwung.js);
+  // ein zweites Tippen auf „Weiter“ in der Zwischenzeit zählt nicht doppelt.
+  schwungWeiter(()=>{
+    window.questionIndex++;
+    showQuestion();
+  });
 }
 
 export function restartSame() { startGame(window.mode); }

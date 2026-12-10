@@ -5264,6 +5264,10 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
 #streak-display.sw-hupf, #points-display.sw-hupf{ animation:fp-zahl .35s ease-out; }
 #game-screen.is-schwung .feedback.show{ animation:sw-band .3s ease-out both; }
 #game-screen.is-schwung .feedback.show.error + .next-btn--unten{ animation:sp-band .24s ease-out .06s both; }
+/* Weiter: die alte Frage geht kurz weg (.15 s), dann ploppt die neue auf. */
+#game-screen.sw-weiter .p-fragekarte, #game-screen.sw-weiter .feedback.show,
+#game-screen.sw-weiter .feedback.show.error + .next-btn--unten{ animation:sw-weg .15s ease-in both; }
+@keyframes sw-weg{ to{ opacity:0; scale:.95; } }
 @keyframes sw-plopp{ 0%{ scale:1; } 40%{ scale:1.2; } 100%{ scale:1; } }
 @keyframes sw-drueck{ to{ scale:.93; } }
 @keyframes sw-feder{ 0%{ scale:.93; } 45%{ scale:1.05; } 100%{ scale:1; } }

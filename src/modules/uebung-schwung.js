@@ -12,8 +12,11 @@
 // - Richtig: Funken am Knopf bzw. Feld, ein Stern fliegt zu den Punkten, die aufhüpfen;
 //   jeder Treffer in Folge klingt eine Stufe höher, ab 5 in Folge glüht die Karte.
 // - Falsch: Rauch mit „pff“. Die Rückmeldung federt herein.
+// - Weiter: die alte Frage geht kurz weg, dann ploppt die neue auf.
 // Regeln, Punkte und Ablauf bleiben (game.js). „Bewegung reduzieren“: nur die Töne.
-// Das Spiel „Vokabeln“ hat seine eigene Bühne (wahl-buehne.js) — dort nichts hiervon.
+// Seit 10.12.2026 abends auch im Spiel „Vokabeln“ (Nutzer: kein Lagerfeuer mit Figur,
+// keine Kästchen-Leiste mit Krone — „mir ging es eher so um die Interaktion, das
+// Aufploppen, Animationen, wie es dann weitergeht“); die Bühne startet dort nicht mehr.
 
 import { buehneAktiv } from './wahl-buehne.js';
 import { iconHTML } from './pixel-icons.js';
@@ -27,6 +30,7 @@ const FEDERN = '.choice-btn, .submit-btn, .mic-btn, .next-btn, .sp-los, .sr-knop
 
 let _an = false;
 let _druecker = false;
+let _weiter = false;
 
 const _ruhig = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const _screen = () => document.getElementById('game-screen');
@@ -40,7 +44,7 @@ function _nochmal(el, cls) {
 /** Läuft gerade eine Übung mit Schwung? (game.js nimmt dann diese Töne statt der alten.) */
 export function schwungAktiv() { return _an; }
 
-/** Beim Start einer Runde (game.js _launchGame, nach buehneStart). */
+/** Beim Start einer Runde (game.js _launchGame). */
 export function schwungStart() {
   schwungAus();
   const scr = _screen();
@@ -75,10 +79,28 @@ export function schwungStart() {
   }
 }
 
+/**
+ * „Weiter“ (game.js nextQuestion): die alte Frage und die Rückmeldung gehen kurz weg,
+ * dann ruft es `weiter` auf. Ein zweiter Aufruf in der Zwischenzeit zählt nicht.
+ */
+export function schwungWeiter(weiter) {
+  if (_weiter) return;
+  const scr = _screen();
+  if (!_an || !scr || _ruhig()) { weiter(); return; }
+  _weiter = true;
+  scr.classList.add('sw-weiter');
+  setTimeout(() => {
+    _weiter = false;
+    scr.classList.remove('sw-weiter');
+    if (_an) weiter();
+  }, 150);
+}
+
 /** Runde vorbei oder Menü. */
 export function schwungAus() {
   _an = false;
-  _screen()?.classList.remove('is-schwung');
+  _weiter = false;
+  _screen()?.classList.remove('is-schwung', 'sw-weiter');
   document.getElementById('game-card')?.classList.remove('sp-gluehen');
 }
 
