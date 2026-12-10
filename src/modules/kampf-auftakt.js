@@ -13,6 +13,7 @@
 // „Bewegung reduzieren“: kein Auftakt, keine Animation (Töne bleiben).
 
 import { tonJetzt, trommel, trefferTon, fanfare, verglueht, plopp } from './feuer-ton.js';
+import { feuerTeilchen } from './campaign-feuer.js';
 
 const AUFTAKT_MS = 1500;
 const KAMERA_ZOOM = 1.55;
@@ -90,4 +91,134 @@ export function welleGewonnenTon(serie) {
 /** Kampfende: Fanfare oder Verglühen. */
 export function kampfEndeTon(sieg) {
   if (sieg) fanfare(); else verglueht();
+}
+
+// ── Wucht im Kampf (Entscheidung 10.12.2026 „Kampf-Spiele dynamisch“) ─────────────
+// Gilt für alle Kampf-Spiele, nur Aussehen: Nahkämpfer springen zum Gegner, der
+// Getroffene wird zurückgestoßen, die Kamera stößt kurz auf ihn zu (mit der Serie
+// stärker), ab 3 gewonnenen Wellen in Folge glüht der Rand, der Boss bebt und wird
+// bei halbem Leben sichtbar wütend, der letzte Schlag blitzt und sprüht Funken.
+// Regeln, Schaden und Zeiten bleiben gleich. „Bewegung reduzieren“: nichts davon.
+const FUNKEN = ['#F2A23C', '#FFD66B', '#FFFFFF'];
+const _ov = () => document.getElementById('cf-overlay');
+const _zoomVon = (ov) => (ov && ov.offsetWidth ? ov.getBoundingClientRect().width / ov.offsetWidth : 1);
+// Klasse kurz setzen und danach wieder weg (sonst überdeckt sie die nächste Bewegung).
+function _kurz(el, cls, ms) {
+  _nochmal(el, cls);
+  clearTimeout(el['_t' + cls]);
+  el['_t' + cls] = setTimeout(() => el.classList.remove(cls), ms);
+}
+const _mitte = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+
+/** Angriff beginnt. Gibt eine Funktion zurück, die den Angreifer zurück auf seinen Platz holt. */
+export function angriffSprung(wer, { fern = false } = {}) {
+  if (_ruhig() || fern) return null;
+  const held = document.getElementById('cf-hero'), feind = document.querySelector('.cf-feind-platz');
+  if (!held || !feind) return null;
+  const luecke = (feind.getBoundingClientRect().left - held.getBoundingClientRect().right) / _zoomVon(_ov());
+  const vorHeld = wer === 'hero';
+  const el = vorHeld ? held : feind;
+  const weit = Math.round(Math.max(18, luecke * (vorHeld ? 0.75 : 0.6))) * (vorHeld ? 1 : -1);
+  el.style.setProperty('--cf-weit', weit + 'px');
+  el.classList.remove('cf-her');
+  _nochmal(el, 'cf-hin');
+  return () => {
+    el.classList.remove('cf-hin');
+    _kurz(el, 'cf-her', 340);
+  };
+}
+
+// Kamera-Stoß: Kulisse und Bühne zoomen kurz auf den Getroffenen (gleicher Mittelpunkt).
+function _stoss(ov, ziel, staerke) {
+  const szene = ov.querySelector('.cf-scenery'), buehne = ov.querySelector('.cf-buehne');
+  if (!szene || !buehne || !ziel || ov.classList.contains('cf-auftakt')) return;
+  const z = _zoomVon(ov), p = _mitte(ziel);
+  for (const e of [szene, buehne]) {
+    const r = e.getBoundingClientRect();
+    e.style.transformOrigin = `${Math.round((p.x - r.left) / z)}px ${Math.round((p.y - r.top) / z)}px`;
+    e.style.setProperty('--cf-stoss', String(1 + 0.025 * staerke));
+    _kurz(e, 'cf-stoss', 380);
+  }
+}
+function _blitz(ov, art) {
+  const d = document.createElement('div');
+  d.className = 'cf-blitz ' + art;
+  ov.appendChild(d);
+  setTimeout(() => d.remove(), 560);
+}
+
+/** Treffer (im onHit des Angriffs): held = der Held hat getroffen; kill = letzter Schlag. */
+export function trefferWucht({ held, serie = 0, kill = false }) {
+  const ov = _ov();
+  if (!ov || _ruhig()) return;
+  const ziel = held ? ov.querySelector('.cf-feind-platz') : ov.querySelector('#cf-hero');
+  if (!ziel) return;
+  _kurz(ziel, 'cf-weg', 420);
+  if (held) {
+    _stoss(ov, ziel, kill ? 3.2 : serie >= 5 ? 2.2 : serie >= 3 ? 1.6 : 1);
+    if (kill) {
+      _blitz(ov, 'gold');
+      const b = ov.querySelector('.cf-buehne');
+      if (b) {
+        const z = _zoomVon(ov), r = b.getBoundingClientRect(), p = _mitte(ziel);
+        feuerTeilchen(b, (p.x - r.left) / z, (p.y - r.top) / z, { n: 28, farben: FUNKEN, weit: 130, hoch: 30, ms: 950, groessen: [4, 6, 8] });
+      }
+    }
+  } else {
+    _blitz(ov, 'rot');
+    _stoss(ov, ziel, 1.2);
+  }
+}
+
+/** Fehlgriff im Minispiel: roter Rand, schwächer als ein echter Treffer. */
+export function fehlgriffWucht() {
+  const ov = _ov();
+  if (!ov || _ruhig()) return;
+  _blitz(ov, 'rot leicht');
+  const held = ov.querySelector('#cf-hero');
+  if (held) _kurz(held, 'cf-weg', 420);
+}
+
+/** Serie der gewonnenen Wellen: Zähler über der Bühne, ab 3 glüht der Rand (stärker ab 5 und 7). */
+export function serieAnzeige(serie) {
+  const ov = _ov();
+  const b = ov?.querySelector('.cf-buehne');
+  if (!b) return;
+  let chip = b.querySelector('.cf-serie');
+  if (serie >= 2) {
+    if (!chip) { chip = document.createElement('div'); chip.className = 'cf-serie'; b.appendChild(chip); }
+    chip.innerHTML = `<b>${serie}er-Serie!</b>`;
+    if (!_ruhig()) _nochmal(chip, 'pop');
+  } else chip?.remove();
+  ov.classList.toggle('cf-glut1', serie >= 3 && serie < 5);
+  ov.classList.toggle('cf-glut2', serie >= 5 && serie < 7);
+  ov.classList.toggle('cf-glut3', serie >= 7);
+}
+
+/** Boss: bebt immer; bei höchstens halbem Leben wird er wütend (einmal mit Ansage). */
+export function bossZustand(anteil) {
+  const ov = _ov();
+  const platz = ov?.querySelector('.cf-feind-platz.boss');
+  if (!platz) return;
+  platz.classList.add('cf-bebt');
+  const wuetend = anteil > 0 && anteil <= 0.5;
+  if (!ov.dataset.bz) {   // erster Blick auf diesen Kampf: Zustand still übernehmen
+    ov.dataset.bz = wuetend ? 'w' : 'n';
+    platz.classList.toggle('wuetend', wuetend);
+    return;
+  }
+  if (ov.dataset.bz !== 'n' || !wuetend) return;
+  ov.dataset.bz = 'w';
+  platz.classList.add('wuetend');
+  if (_ruhig()) return;
+  const a = document.createElement('div');
+  a.className = 'cf-ansage cf-ansage--wut';
+  a.innerHTML = '<div class="cf-ansage-titel boss">Wütend!</div>';
+  ov.appendChild(a);
+  setTimeout(() => a.remove(), 1500);
+  const t = tonJetzt();
+  trommel(t + 0.05, 1.2);
+  trommel(t + 0.22, 1.35);
+  _blitz(ov, 'rot');
+  _stoss(ov, platz, 2.4);
 }

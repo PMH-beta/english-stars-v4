@@ -40,7 +40,7 @@ import { heroCombatSheet, enemyCombatSheet, SpritePlayer, ProjectileLayer } from
 import { gearFor, createPetPlayer, petKind, petColorHex } from './hero.js';
 import { playSfx, playSchlag, schlaegeVorladen } from './game.js';
 import { musikOrt } from './audio.js';
-import { kampfAuftakt, welleAuftritt, welleGewonnenTon, kampfEndeTon } from './kampf-auftakt.js';
+import { kampfAuftakt, welleAuftritt, welleGewonnenTon, kampfEndeTon, angriffSprung, trefferWucht, fehlgriffWucht, serieAnzeige, bossZustand } from './kampf-auftakt.js';
 import { effectivePct, statKeyFor, heuteTag, kurzSchluessel, statBasis, geuebtTag } from './stats.js';
 import { getConstellations, IRREGULAR_VERBS, IRREGULAR_PRESET_ID, verbsByEns } from './irregular-verbs.js';
 import { uvFormPracticed } from './irregular-game.js';
@@ -630,6 +630,7 @@ function _buildPlayers() {
     pet = createPetPlayer(petEl, petKind(a.pet), petColorHex(a.pet, a.petColor), hs, gm.companion.which === 'pp');   // Holo-Fell F-97
   }
   _ctx.players = { hero, feind, pet };
+  if (boss && _ctx.run.fight) bossZustand(_ctx.run.fight.enemyHp / _ctx.run.fight.enemyHpMax);   // still, ohne Ansage
   if (flug) { try { _ctx.layer = new ProjectileLayer(flug, { scale: hs }); } catch (e) { _ctx.layer = null; } }
   // Ist der Kampf verkleinert (_passeGroesse), misst toLocal am Bildschirm um _zoom zu
   // klein — Abstand hier zurückrechnen, sonst landet der Pfeil neben dem Ziel.
@@ -658,6 +659,7 @@ function _setBars() {
   const p = _el('cf-php'), pb = _el('cf-phpbar');
   if (p) p.textContent = run.hp;
   if (pb) pb.style.width = (run.hp / run.hpMax * 100) + '%';
+  if (f && _ctx.node?.type === 'boss') bossZustand(f.enemyHp / f.enemyHpMax);
 }
 
 // Schadenszahl über dem Getroffenen (F.2, F.3, E.6): groß, mit Tintenkontur,
@@ -665,13 +667,13 @@ function _setBars() {
 // Treffer am Gegner), Heilung und Tränke grün. `html` darf Pixel-Icons enthalten;
 // `text` = Wort statt Zahl (Trank-Name) in der kleineren Knopf-Stufe (E.1).
 const _POP_TON = { '#c084fc': 'var(--p-falsch-stark)', '#ff8787': 'var(--p-falsch-stark)', '#69db7c': 'var(--p-richtig)' };
-function _damagePop(overId, html, color, text = false) {
+function _damagePop(overId, html, color, text = false, wucht = false) {
   const arena = document.querySelector('.cf-buehne');
   const over = _el(overId);
   if (!arena || !over) return;
   const a = arena.getBoundingClientRect(), o = over.getBoundingClientRect();
   const s = document.createElement('span');
-  s.className = 'cf-dmg' + (text ? ' cf-dmg--text' : '');
+  s.className = 'cf-dmg' + (text ? ' cf-dmg--text' : '') + (wucht ? ' cf-dmg--wucht' : '');
   s.innerHTML = html;
   s.style.color = _POP_TON[color] || 'var(--p-falsch-stark)';
   s.style.left = ((o.left - a.left + o.width / 2) / _zoom) + 'px';
@@ -746,8 +748,9 @@ function _strike(wer, dmgText, color, treffer, danach) {
   const getroffen = held ? p.feind : p.hero;
   const onHit = () => {
     treffer();
-    _damagePop(ziel, dmgText, color);
+    _damagePop(ziel, dmgText, color, false, true);
     playSchlag(held ? 'schlag' : 'treffer');
+    trefferWucht({ held, serie: _ctx?.serie || 0, kill: held && (_ctx?.run?.fight?.enemyHp ?? 1) <= 0 });
     _impactBurst(ziel, color);
     getroffen?.play('hurt');
     if (!held) { p.pet?.play('hurt'); _ruck(); }   // der Gefaehrte zuckt mit, die Bühne ruckt
@@ -757,10 +760,12 @@ function _strike(wer, dmgText, color, treffer, danach) {
   const heroEl = _el('cf-hero');
   if (held && heroEl) heroEl.classList.add('vorn');
   if (held) p.pet?.play('attack');
+  // Nahkampf: der Angreifer springt zum Gegner und danach zurück (kampf-auftakt.js).
+  const zurueck = angriffSprung(held ? 'hero' : 'feind', { fern: !!(held ? _ctx.heroSheet : _ctx.enemySheet)?.ranged });
   angreifer.play('attack', {
     target: getroffen, layer: _ctx.layer,
     onHit,
-    onEnd: () => { if (held && heroEl) heroEl.classList.remove('vorn'); if (danach) danach(); },
+    onEnd: () => { zurueck?.(); if (held && heroEl) heroEl.classList.remove('vorn'); if (danach) danach(); },
   });
 }
 
@@ -788,8 +793,9 @@ function _onMiss() {
   _ctx.players?.hero?.play('hurt');
   _ctx.players?.pet?.play('hurt');
   _ruck();
+  fehlgriffWucht();
   _impactBurst('cf-hero', '#ff8787');
-  _damagePop('cf-hero', '−' + dmg, '#ff8787');
+  _damagePop('cf-hero', '−' + dmg, '#ff8787', false, true);
   save();
   if (run.hp <= 0) {
     if (_ctx.mg) _ctx.mg.destroy();
@@ -1224,6 +1230,7 @@ function _onWave(success, _rest, offen = 0, gezeigt = -1) {
   // Gewonnene Wellen in Folge klingen höher (10.12.2026); jede verlorene setzt zurück.
   _ctx.serie = success ? (_ctx.serie || 0) + 1 : 0;
   const serie = _ctx.serie;
+  serieAnzeige(serie);
   if (success) {
     const { dmg, html } = _heroDmg();
     _strike('hero', html, '#c084fc',
