@@ -35,7 +35,7 @@ const COUNTS = {
 export const AVATAR_VERSION = 2;
 
 export const NEUE_COUNTS = {
-  skin: 16, hair: 25, hairC: 12, eyes: 12, iris: 8, mouth: 12,
+  skin: 16, hair: 29, hairC: 12, eyes: 12, iris: 8, mouth: 12,
   top: 16, topC: 12, pants: 16, pantsC: 12, build: 3,
   pet: 20, petColor: 6, raum: RAUM_NAMEN.length,
 };
