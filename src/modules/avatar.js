@@ -3,8 +3,10 @@
 // Figur umrechnen (avatarVersion 2), zeichnen über hero.js (renderAvatarInto,
 // stageHTMLFor, petSVG) und der Charakter-Editor (1.9, 1.10, 8.4–8.12).
 //
-// Datenmodell: SD.avatar = { skin, hair, hairC, eyes, iris, mouth, top, topC,
-// pants, pantsC, build, pet, petColor, raum, avatarVersion: 2 }.
+// Datenmodell: SD.avatar = { skin, hair, hairC, eyes, iris, mouth, top, topC, top2C,
+// pants, pantsC, shoes, shoesC, build, pet, petColor, raum, avatarVersion: 2 }.
+// top2C (zweite Farbe des Oberteils), shoes und shoesC seit 10.12.2026; fehlen sie, gelten die
+// Vorgaben (7 = Creme wie bisher, Stiefel in Leder) und die Figur sieht aus wie vorher.
 // raum = Raum hinter der Figur (raum.js, seit 30.11.2026), fehlt er: 0 = Steinsaal.
 
 import { persist } from './storage.js';
@@ -12,7 +14,7 @@ import { markDirty } from './sync.js';
 import { commitDirty } from './dialog.js';
 // Paletten der NEUEN Figur — nur für die Migration (nächstliegender Farbton).
 import { imgTag, petTag, petURL, gearFor, fitScale, MASSE, ausschnitt, stageHTML, petKind, petColorHex, editorFigurHTML, editorPetHTML, kachelURL, paintStages } from './hero.js';
-import { SKIN as NEU_SKIN, HAIR as NEU_HAIR, CLOTH as NEU_CLOTH, IRIS as NEU_IRIS, HAIR_N as NEU_HAIR_N, EYES_N as NEU_EYES_N, MOUTH_N as NEU_MOUTH_N, TOPS_N as NEU_TOPS_N, PANTS_N as NEU_PANTS_N, PETS as NEU_PETS } from './pixel-hero-fine.js';
+import { SKIN as NEU_SKIN, HAIR as NEU_HAIR, CLOTH as NEU_CLOTH, IRIS as NEU_IRIS, HAIR_N as NEU_HAIR_N, EYES_N as NEU_EYES_N, MOUTH_N as NEU_MOUTH_N, TOPS_N as NEU_TOPS_N, PANTS_N as NEU_PANTS_N, SHOES_N as NEU_SHOES_N, PETS as NEU_PETS } from './pixel-hero-fine.js';
 import { iconHTML } from './pixel-icons.js';
 import { RAUM_NAMEN, raumMalen, raumKachelURL, raumBuesteURL } from './raum.js';
 
@@ -36,7 +38,7 @@ export const AVATAR_VERSION = 2;
 
 export const NEUE_COUNTS = {
   skin: 16, hair: 29, hairC: 12, eyes: 12, iris: 8, mouth: 12,
-  top: 16, topC: 12, pants: 16, pantsC: 12, build: 3,
+  top: 22, topC: 12, top2C: 12, pants: 21, pantsC: 12, shoes: 6, shoesC: 13, build: 3,
   pet: 20, petColor: 6, raum: RAUM_NAMEN.length,
 };
 
@@ -91,7 +93,7 @@ const SKIN = [
 export function defaultAvatar() {
   return {
     skin: 1, hair: 0, hairC: 1, eyes: 0, iris: 0, mouth: 0,
-    top: 1, topC: 0, pants: 0, pantsC: 6, build: 1,
+    top: 1, topC: 0, top2C: 7, pants: 0, pantsC: 6, shoes: 0, shoesC: 0, build: 1,
     pet: 0, petColor: 0, raum: 0,
     avatarVersion: AVATAR_VERSION,
   };
@@ -242,6 +244,8 @@ const _FARBEN_AUGE = ['Blau', 'Grün', 'Braun', 'Lila', 'Dunkel', 'Rot', 'Gold',
 const _FARBEN_STOFF = ['Lila', 'Blau', 'Grün', 'Rot', 'Gelb', 'Orange', 'Anthrazit', 'Creme', 'Pink', 'Petrol', 'Braun', 'Marine'];
 const _HAUT = ['Hell', 'Rosé', 'Beige', 'Mittel', 'Karamell', 'Braun', 'Dunkelbraun', 'Tiefbraun', 'Mint', 'Moosgrün', 'Himmelblau', 'Nachtblau', 'Flieder', 'Rosa', 'Stein', 'Gold'];
 const _STATUR = ['Schmal', 'Mittel', 'Kräftig'];
+// Schuhfarbe 0 = Leder (Farbe der bisherigen Stiefel, mittlerer Ton der Leder-Rampe), dann die Stofffarben.
+const _LEDER = '#9c643b';
 
 // Reiter: key des Merkmals, Namen, Farbe (optional), Ausschnitt + Maßstab der Kachel.
 const _REITER = [
@@ -253,9 +257,13 @@ const _REITER = [
     farbe: { key: 'iris', label: '', namen: _FARBEN_AUGE, pal: () => NEU_IRIS, proZeile: 8 } },
   { id: 'mund', label: 'Mund', icon: 'catMouth', key: 'mouth', namen: () => NEU_MOUTH_N, art: 'gesicht', s: 3 },
   { id: 'oberteil', label: 'Oberteil', icon: 'catTop', key: 'top', namen: () => NEU_TOPS_N, art: 'oberkoerper', s: 2,
-    farbe: { key: 'topC', label: 'Farbe', namen: _FARBEN_STOFF, pal: () => NEU_CLOTH } },
-  { id: 'hose', label: 'Hose', icon: 'catPants', key: 'pants', namen: () => NEU_PANTS_N, art: 'beine', s: 2,
-    farbe: { key: 'pantsC', label: 'Farbe', namen: _FARBEN_STOFF, pal: () => NEU_CLOTH } },
+    farbe: { key: 'topC', label: 'Farbe', namen: _FARBEN_STOFF, pal: () => NEU_CLOTH },
+    farbe2: { key: 'top2C', label: 'Zweite Farbe', namen: _FARBEN_STOFF, pal: () => NEU_CLOTH } },
+  { id: 'hose', label: 'Hose und Schuhe', icon: 'catPants', key: 'pants', namen: () => NEU_PANTS_N, art: 'beine', s: 2,
+    farbe: { key: 'pantsC', label: 'Farbe', namen: _FARBEN_STOFF, pal: () => NEU_CLOTH },
+    // Schuhe (10.12.2026) im selben Reiter: ein elfter Reiter passt auf 360 px breiten Handys nicht mehr.
+    dazu: { key: 'shoes', label: 'Schuhe', namen: () => NEU_SHOES_N, art: 'beine', s: 2,
+      farbe: { key: 'shoesC', label: 'Schuhfarbe', namen: ['Leder', ..._FARBEN_STOFF], pal: () => [_LEDER, ...NEU_CLOTH], proZeile: 7 } } },
   { id: 'statur', label: 'Statur', icon: 'catBuild', key: 'build', namen: () => _STATUR, art: 'voll', s: 1, hoch: true },
   { id: 'gefaehrte', label: 'Gefährte', icon: 'paw', key: 'pet', namen: () => NEU_PETS.map((p) => p[1]), pet: true,
     farbe: { key: 'petColor', label: 'Farbe', namen: [1, 2, 3, 4, 5, 6].map((n) => 'Variante ' + n), pal: (cfg) => NEU_PETS[cfg.pet][2] } },
@@ -379,13 +387,17 @@ function _renderTafel() {
     el.innerHTML = html;
     return;
   }
-  if (r.farbe) {
-    const f = r.farbe, pal = f.pal(_entwurf), fw = _entwurf[f.key];
-    if (f.label) html += `<div class="ce-gruppe"><span>${f.label}</span><span>${f.namen[fw] || ''}</span></div>`;
-    html += `<div class="ce-farben${f.label ? '' : ' ohne-titel'}" style="grid-template-columns:repeat(${f.proZeile || 6},minmax(0,1fr))">`
+  const farbReihe = (f, weiter) => {
+    const pal = f.pal(_entwurf), fw = _entwurf[f.key];
+    let h = '';
+    if (f.label) h += `<div class="ce-gruppe${weiter ? ' is-weiter' : ''}"><span>${f.label}</span><span>${f.namen[fw] || ''}</span></div>`;
+    h += `<div class="ce-farben${f.label ? '' : ' ohne-titel'}" style="grid-template-columns:repeat(${f.proZeile || 6},minmax(0,1fr))">`
       + pal.map((hex, i) => `<button class="ce-farbe${i === fw ? ' is-aktiv' : ''}" aria-label="${f.namen[i] || ''}" onclick="charFarbe('${f.key}',${i})"><span style="background:${hex}"></span></button>`).join('')
       + '</div>';
-  }
+    return h;
+  };
+  if (r.farbe) html += farbReihe(r.farbe, false);
+  if (r.farbe2) html += farbReihe(r.farbe2, true);
   const kachel = (i) => `<button class="ce-kachel${r.hoch ? ' is-hoch' : ''}${i === v ? ' is-aktiv' : ''}" aria-label="${namen[i]}" data-i="${i}" onclick="charOption(${i})">`
     + `<img class="ce-kachel-bild" alt="" style="image-rendering:pixelated;display:block">`
     + `<span class="ce-haken">${iconHTML('check', 14)}</span></button>`;
@@ -394,6 +406,14 @@ function _renderTafel() {
       + `<div class="ce-kacheln">${Array.from({ length: b - a }, (_, k) => kachel(a + k)).join('')}</div>`).join('');
   } else {
     html += `<div class="ce-kacheln">${Array.from({ length: n }, (_, i) => kachel(i)).join('')}</div>`;
+  }
+  // Zweite Auswahl im selben Reiter (Schuhe): eigene Kacheln, Klick wählt direkt (charFarbe setzt jedes Merkmal).
+  if (r.dazu) {
+    const z = r.dazu, zn = z.namen(), zv = _entwurf[z.key];
+    html += `<div class="ce-gruppe is-weiter"><span>${z.label}</span><span>${zn[zv] || ''}</span></div>`;
+    html += `<div class="ce-kacheln">${zn.map((name, i) => `<button class="ce-kachel${i === zv ? ' is-aktiv' : ''}" aria-label="${name}" data-k="${z.key}" data-i="${i}" onclick="charFarbe('${z.key}',${i})">`
+      + `<img class="ce-kachel-bild" alt="" style="image-rendering:pixelated;display:block"><span class="ce-haken">${iconHTML('check', 14)}</span></button>`).join('')}</div>`;
+    if (z.farbe) html += farbReihe(z.farbe, true);
   }
   el.innerHTML = html;
   _fuelleKacheln(el, r);
@@ -410,8 +430,9 @@ function _fuelleKacheln(el, r) {
   const schritt = () => {
     if (lauf !== _fuellLauf) return;
     for (let n = 0; n < 4 && i < imgs.length; n++, i++) {
-      const v = +imgs[i].parentElement.dataset.i;
-      imgs[i].src = r.raum ? raumKachelURL(v) : r.pet ? petURL(v, cfg.petColor, { scale: 2 }) : kachelURL({ ...cfg, [r.key]: v }, r.art, r.s);
+      const v = +imgs[i].parentElement.dataset.i, dk = imgs[i].parentElement.dataset.k;
+      imgs[i].src = dk ? kachelURL({ ...cfg, [dk]: v }, r.dazu.art, r.dazu.s)
+        : r.raum ? raumKachelURL(v) : r.pet ? petURL(v, cfg.petColor, { scale: 2 }) : kachelURL({ ...cfg, [r.key]: v }, r.art, r.s);
     }
     if (i < imgs.length) requestAnimationFrame(schritt);
   };
@@ -421,7 +442,7 @@ function _fuelleKacheln(el, r) {
 // Auswahl ohne neue Bilder: Markierung, Zähler und Name nachziehen.
 function _markiere() {
   const r = _aktiverReiter(), v = _entwurf[r.key];
-  document.querySelectorAll('#ce-tafel .ce-kachel[data-i]').forEach((k) => k.classList.toggle('is-aktiv', +k.dataset.i === v));
+  document.querySelectorAll('#ce-tafel .ce-kachel[data-i]:not([data-k])').forEach((k) => k.classList.toggle('is-aktiv', +k.dataset.i === v));
   const z = document.querySelector('#ce-tafel .ce-zaehler');
   if (z) z.textContent = `${v + 1} / ${NEUE_COUNTS[r.key]}`;
   const nm = document.querySelector('#ce-tafel .ce-tafel-name');
