@@ -15,6 +15,32 @@
 import { tonJetzt, trommel, trefferTon, fanfare, verglueht, plopp } from './feuer-ton.js';
 
 const AUFTAKT_MS = 1500;
+const KAMERA_ZOOM = 1.55;
+const _klemm = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// Kamera (Nutzer 10.12.2026: „versetzt reingezoomt“): Kulisse und Bühne bekommen
+// denselben Bildschirm-Punkt als Mittelpunkt (den Gegner) und dieselbe Verschiebung,
+// damit sie wie EIN Bild zoomen. Der Gegner steht zu Beginn in der Mitte; geklemmt,
+// damit die vergrößerte Kulisse an keinem Rand eine Lücke lässt (wie die Feuerprobe).
+function _kamera(ov) {
+  const feind = ov.querySelector('#cf-enemy'), szene = ov.querySelector('.cf-scenery'), buehne = ov.querySelector('.cf-buehne');
+  if (!feind || !szene || !buehne) return [];
+  const z = ov.offsetWidth ? ov.getBoundingClientRect().width / ov.offsetWidth : 1;   // Verkleinerung kleiner Bildschirme
+  const sR = szene.getBoundingClientRect(), fR = feind.getBoundingClientRect();
+  const fx = fR.left + fR.width / 2, fy = fR.top + fR.height / 2;
+  const W = sR.width / z, H = sR.height / z, S = KAMERA_ZOOM;
+  const O = { x: (fx - sR.left) / z, y: (fy - sR.top) / z };
+  const X = _klemm(W / 2, W - S * (W - O.x), S * O.x);
+  const Y = _klemm(H * 0.45, H - S * (H - O.y), S * O.y);
+  const els = [szene, buehne];
+  for (const el of els) {
+    const r = el.getBoundingClientRect();
+    el.style.transformOrigin = `${Math.round((fx - r.left) / z)}px ${Math.round((fy - r.top) / z)}px`;
+    el.style.setProperty('--cf-kx', Math.round(X - O.x) + 'px');
+    el.style.setProperty('--cf-ky', Math.round(Y - O.y) + 'px');
+  }
+  return els;
+}
 const _ruhig = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function _nochmal(el, cls) {
   if (!el) return;
@@ -29,6 +55,7 @@ function _nochmal(el, cls) {
  */
 export function kampfAuftakt(ov, { boss = false, name = '' } = {}) {
   if (!ov || _ruhig()) return 0;
+  const kamera = _kamera(ov);
   ov.classList.add('cf-auftakt');
   const ansage = document.createElement('div');
   ansage.className = 'cf-ansage';
@@ -43,6 +70,7 @@ export function kampfAuftakt(ov, { boss = false, name = '' } = {}) {
   setTimeout(() => {
     ov.classList.remove('cf-auftakt');
     ansage.remove();
+    kamera.forEach((el) => { el.style.transformOrigin = ''; el.style.removeProperty('--cf-kx'); el.style.removeProperty('--cf-ky'); });
   }, AUFTAKT_MS + 150);
   return AUFTAKT_MS;
 }
