@@ -5252,6 +5252,28 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
   .cf-feind-platz.wuetend::after{ display:none; }
 }
 
+/* ── Übungen mit Schwung (Entscheidung 10.12.2026, uebung-schwung.js) ───────────
+   Rechtschreibung, Aussprache, Formen, Probetest, Schnellmodus: dieselben Screens,
+   dazu Aufploppen, Federn beim Tippen, Funken und Stern zu den Punkten. Nur Bewegung. */
+/* Der Glanz ab 5 in Folge und das Aufploppen der Karte dürfen über den Kartenrand (wie in der Bühne). */
+#game-screen.is-schwung .game-card{ overflow:visible; }
+#game-screen.is-schwung .sw-auf{ animation:sp-knopf .3s ease-out both; }
+#game-screen.is-schwung .sw-plopp{ animation:sw-plopp .26s ease-out; }
+#game-screen.is-schwung .sw-drueck{ animation:sw-drueck .09s ease-out both; }
+#game-screen.is-schwung .sw-feder{ animation:sw-feder .32s ease-out; }
+#streak-display.sw-hupf, #points-display.sw-hupf{ animation:fp-zahl .35s ease-out; }
+#game-screen.is-schwung .feedback.show{ animation:sw-band .3s ease-out both; }
+#game-screen.is-schwung .feedback.show.error + .next-btn--unten{ animation:sp-band .24s ease-out .06s both; }
+@keyframes sw-plopp{ 0%{ scale:1; } 40%{ scale:1.2; } 100%{ scale:1; } }
+@keyframes sw-drueck{ to{ scale:.93; } }
+@keyframes sw-feder{ 0%{ scale:.93; } 45%{ scale:1.05; } 100%{ scale:1; } }
+@keyframes sw-band{ 0%{ scale:.95; } 55%{ scale:1.02; } 100%{ scale:1; } }
+@media (prefers-reduced-motion: reduce){
+  #game-screen.is-schwung .sw-auf, #game-screen.is-schwung .sw-plopp, #game-screen.is-schwung .sw-drueck,
+  #game-screen.is-schwung .sw-feder, #streak-display.sw-hupf, #points-display.sw-hupf,
+  #game-screen.is-schwung .feedback.show, #game-screen.is-schwung .feedback.show.error + .next-btn--unten{ animation:none; }
+}
+
 /* ── Kampf-Spiele im Feuerprobe-Stil (10.12.2026, minigame-wucht.js) ──────────
    Fliegende Steine/Sterne, Aufploppen im Ziel, goldenes Aufglühen beim Lösen,
    rot pulsierende Zeit in den letzten 5 Sekunden. */

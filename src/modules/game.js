@@ -14,6 +14,7 @@ import { schnellSichern, schnellZurueck } from './schnell-stand.js';
 import { zaehleRichtig, wochenStand, wochenChipHTML, frischGeschafftAbholen } from './lernwoche.js';
 import { tonWert, SCHLAEGE } from './audio.js';
 import { buehneStart, buehneFrage, buehneAntwort, buehneAus, buehneAktiv } from './wahl-buehne.js';
+import { schwungStart, schwungAus, schwungFrage, schwungStein, schwungAntwort, schwungAktiv } from './uebung-schwung.js';
 
 // Game state – all on window.* so Commit B functions (still in index.html) can read them as globals
 window.isSchnellModus = false;            // gespiegelter Zustand des AKTIVEN Modus
@@ -695,6 +696,7 @@ function _launchGame(m) {
   hideFeedback();
   showScreen('game-screen');
   buehneStart();   // WS-1/2/3 (10.12.2026): Bühne nur im Spiel „Vokabeln“
+  schwungStart();  // alle übrigen Übungen: Ploppen und Funken (10.12.2026)
   updateScoreBar();
   window._lastModePct=0;
   updateModeProgress(false);
@@ -707,6 +709,7 @@ function _launchGame(m) {
 // von einem (auf Chrome skippable) Re-Push-Wächter abhängt.
 export async function goHomeSaving() {
   buehneAus();
+  schwungAus();
   saveProgress();
   hideFeedback();
   // Laufende Aufnahme samt Timern beenden und die Frage sperren, solange gespeichert
@@ -770,6 +773,7 @@ function showQuestion() {
       </div>`;
       document.getElementById('game-screen')?.classList.add('is-nochmal');
       card.querySelector('.sp-los')?.addEventListener('click',()=>showQuestion(),{once:true});
+      schwungFrage();
       return;
     }
     showEnd();return;
@@ -779,6 +783,7 @@ function showQuestion() {
   window.currentQ=window.questionPool[window.questionIndex];
   renderQuestion(window.currentQ);
   buehneFrage(window.questionIndex, window.questionPool.length, !!window.isRetryPhase);
+  schwungFrage();
   if(window.isUV) updateModeProgress(false);   // Balken auf das aktuelle Teil (Frage-Modus)
 }
 
@@ -968,8 +973,10 @@ function initOrderDnD(){
       const occ=target.querySelector('.order-tile');
       if(occ && occ!==tile) heim(occ).appendChild(occ);   // belegten Slot räumen
       target.appendChild(tile);
+      schwungStein(tile, slots.indexOf(target));   // Stein ploppt ins Feld (10.12.2026)
     } else {
       heim(tile).appendChild(tile);
+      schwungStein(tile, null);
     }
     updateCheck();
   }
@@ -978,6 +985,7 @@ function initOrderDnD(){
   function tapPlace(tile){
     if(tile.parentElement && tile.parentElement.classList.contains('order-slot')){
       heim(tile).appendChild(tile);
+      schwungStein(tile, null);
     } else {
       const slot=slots.find(s=>!s.querySelector('.order-tile'));
       if(!slot) return;
@@ -1403,7 +1411,8 @@ function handleCorrect() {
     const msg=window.isRetryPhase?baseMsg+' +'+bonus+' Punkte (Wiederholung)':baseMsg+' +'+bonus+' Punkte';
     showFeedback(true,msg,'');
     if(window.currentQ&&window.currentQ.type==='pronounce') setMicFinalStatus(true);
-    if(!buehneAktiv()) try{ playSfx(window.streak>=3?'streak':'correct'); }catch(e){}   // Bühne: steigende Töne
+    if(!buehneAktiv()&&!schwungAktiv()) try{ playSfx(window.streak>=3?'streak':'correct'); }catch(e){}   // Bühne/Schwung: steigende Töne
+    schwungAntwort(true);   // Funken, Stern zu den Punkten (10.12.2026)
     if(window.currentQ&&(window.currentQ.speak||window.currentQ.answer)){
       // speak überschreibt answer (z. B. Buchstaben-Lücke: ganzes Wort statt 1 Buchstabe).
       const w=window.currentQ.speak||window.currentQ.answer;
@@ -1454,7 +1463,8 @@ function handleWrong() {
     // Eine Zeile wie 4.3: „Üben hilft! Richtige Antwort: **brown**".
     const subText=isPronounce?'Hör dir die richtige Aussprache an':('Richtige Antwort: <strong>'+window.escHtml(window.currentQ&&window.currentQ.answer||'?')+'</strong>');
     showFeedback(false,headline,subText);
-    if(!buehneAktiv()) try{ playSfx('wrong'); }catch(e){}   // Bühne: „pff“
+    if(!buehneAktiv()&&!schwungAktiv()) try{ playSfx('wrong'); }catch(e){}   // Bühne/Schwung: „pff“
+    schwungAntwort(false);
     if(window.currentQ&&window.currentQ.answer){
       const w=window.currentQ.answer;
       setTimeout(()=>{ try{ speakWordOnce(w); }catch(e){} }, 200);
@@ -1731,6 +1741,7 @@ function _endeWoche(){
 
 function showEnd() {
   buehneAus();
+  schwungAus();
   hideFeedback();saveProgress();
   if(window.isExamMode){
     const totalQ=window.questionPool.length;
