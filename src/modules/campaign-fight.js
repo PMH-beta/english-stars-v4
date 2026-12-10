@@ -40,7 +40,7 @@ import { heroCombatSheet, enemyCombatSheet, SpritePlayer, ProjectileLayer } from
 import { gearFor, createPetPlayer, petKind, petColorHex } from './hero.js';
 import { playSfx, playSchlag, schlaegeVorladen } from './game.js';
 import { musikOrt } from './audio.js';
-import { kampfAuftakt, welleAuftritt, welleGewonnenTon, kampfEndeTon, angriffSprung, trefferWucht, fehlgriffWucht, serieAnzeige, bossZustand } from './kampf-auftakt.js';
+import { kampfAuftakt, kampfCountdown, welleAuftritt, welleGewonnenTon, kampfEndeTon, angriffSprung, trefferWucht, fehlgriffWucht, serieAnzeige, bossZustand } from './kampf-auftakt.js';
 import { effectivePct, statKeyFor, heuteTag, kurzSchluessel, statBasis, geuebtTag } from './stats.js';
 import { getConstellations, IRREGULAR_VERBS, IRREGULAR_PRESET_ID, verbsByEns } from './irregular-verbs.js';
 import { uvFormPracticed } from './irregular-game.js';
@@ -416,14 +416,20 @@ export function openFight({ run, node, save, onEnd, round, stat, kannNochmal, en
   musikOrt(node.type === 'boss' ? 'boss' : arenaForRound(round));
   schlaegeVorladen();
   // Kampf im neuen Stil (10.12.2026, kampf-auftakt.js): Auftakt nur bei einem frischen
-  // Kampf (Welle 1); die erste Welle und ihre Zeit starten erst danach.
-  const warten = run.fight.wave === 1
+  // Kampf (Welle 1), danach – auch beim Fortsetzen – der Countdown 3 – 2 – 1 – Los!
+  // (Entscheidung 10.12.2026). Die erste Welle und ihre Zeit starten erst danach.
+  const auftakt = run.fight.wave === 1
     ? kampfAuftakt(_el('cf-overlay'), { boss: node.type === 'boss', name: enemyName(enemyKey) || enemy.name })
     : 0;
-  if (warten) {
-    const ctx = _ctx;
-    setTimeout(() => { if (_ctx === ctx && _el('cf-overlay')) _startWave(); }, warten);
-  } else _startWave();
+  const warten = kampfCountdown(_el('cf-overlay'), auftakt ? auftakt + 100 : 150);
+  const ctx = _ctx;
+  const los = () => {
+    if (_ctx !== ctx || !_el('cf-overlay')) return;
+    // Steht gerade „Zurückgehen?“ offen, wartet die Welle, bis entschieden ist.
+    if (document.querySelector('.cf-weg-grund')) { setTimeout(los, 200); return; }
+    _startWave();
+  };
+  setTimeout(los, warten);
 }
 
 // ── Tränke im Kampf ──────────────────────────────────────────────────────────

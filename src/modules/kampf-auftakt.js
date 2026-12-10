@@ -76,6 +76,38 @@ export function kampfAuftakt(ov, { boss = false, name = '' } = {}) {
   return AUFTAKT_MS;
 }
 
+// ── Countdown vor der ersten Aufgabe (Entscheidung 10.12.2026 „Kampf-Countdown“) ───
+// Nach der Ansage „Kampf!“/„Boss!“ (und beim Fortsetzen eines Kampfes ohne Ansage)
+// zählt es groß 3 – 2 – 1 – Los! mit Trommel. Erst danach erscheint die Aufgabe und
+// läuft ihre Zeit; die Zeiten selbst bleiben gleich. „Bewegung reduzieren“: dieselben
+// Zahlen und Pausen, nur ohne Bewegung (style.css).
+const ZAEHL_MS = 650;
+const LOS_MS = 420;
+
+/**
+ * Startet den Countdown nach `ab` ms. Gibt zurück, nach wie vielen ms (ab jetzt) die
+ * erste Welle starten soll.
+ */
+export function kampfCountdown(ov, ab = 0) {
+  if (!ov) return ab;
+  ['3', '2', '1', 'Los!'].forEach((text, i) => {
+    setTimeout(() => {
+      if (!ov.isConnected) return;
+      ov.querySelector('.cf-zaehler')?.remove();
+      const el = document.createElement('div');
+      el.className = 'cf-zaehler' + (i === 3 ? ' los' : '');
+      el.setAttribute('aria-live', 'assertive');
+      el.innerHTML = `<b>${text}</b>`;
+      ov.appendChild(el);
+      const t = tonJetzt();
+      if (i < 3) trommel(t, 0.55 + i * 0.15);
+      else { trommel(t, 1.15); plopp(t + 0.03, 4); }
+      setTimeout(() => el.remove(), i < 3 ? ZAEHL_MS : LOS_MS + 380);
+    }, ab + i * ZAEHL_MS);
+  });
+  return ab + 3 * ZAEHL_MS + LOS_MS;
+}
+
 /** Neue Welle: die Aufgabe in der Mitte ploppt auf. */
 export function welleAuftritt(stage) {
   if (!stage || _ruhig()) return;

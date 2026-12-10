@@ -5120,6 +5120,17 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
   border:var(--p-rahmen); border-radius:12px; background:var(--p-karte-hell); color:var(--p-ink);
   padding:5px 14px; font:900 15px var(--p-font); animation:cf-ansage 1.45s ease-out .4s both;
 }
+/* Countdown 3 – 2 – 1 – Los! (Entscheidung 10.12.2026, kampf-auftakt.js) — Schrift wie die Ansage. */
+.cf-zaehler{ position:fixed; left:0; right:0; top:34%; z-index:60; pointer-events:none; display:flex; justify-content:center; }
+.cf-zaehler b{
+  font:900 88px/1 var(--p-font); color:#fff;
+  text-shadow:3px 0 var(--p-ink),-3px 0 var(--p-ink),0 3px var(--p-ink),0 -3px var(--p-ink),
+    2px 2px var(--p-ink),-2px -2px var(--p-ink),2px -2px var(--p-ink),-2px 2px var(--p-ink),0 6px 0 rgba(31,31,36,.35);
+  animation:cf-zaehl .65s ease-out both;
+}
+.cf-zaehler.los b{ color:var(--p-gold); font-size:70px; animation:cf-los .8s ease-out both; }
+@keyframes cf-zaehl{ 0%{ scale:1.9; opacity:0; } 18%{ scale:.92; opacity:1; } 32%{ scale:1; } 78%{ opacity:1; scale:1; } 100%{ opacity:0; scale:.72; } }
+@keyframes cf-los{ 0%{ scale:.3; opacity:0; } 20%{ scale:1.25; opacity:1; } 38%{ scale:1; } 68%{ opacity:1; } 100%{ opacity:0; scale:1.35; } }
 #cf-stage.cf-neu > *{ animation:sp-karte .34s ease-out both; }
 #cf-stage.cf-neu > :nth-child(2){ animation-delay:.08s; }
 @keyframes cf-kamera{ 0%, 30%{ translate:var(--cf-kx,0) var(--cf-ky,0); scale:1.55; } 100%{ translate:0 0; scale:1; } }
@@ -5129,7 +5140,7 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
 @media (prefers-reduced-motion: reduce){
   #cf-overlay.cf-auftakt::after, #cf-overlay.cf-auftakt .cf-scenery, #cf-overlay.cf-auftakt .cf-buehne,
   #cf-overlay.cf-auftakt .cf-kopf, #cf-overlay.cf-auftakt .cf-leiste, .cf-ansage-titel, .cf-ansage-name,
-  #cf-stage.cf-neu > *{ animation:none; }
+  #cf-stage.cf-neu > *, .cf-zaehler b{ animation:none; }
 }
 
 /* ── Lagerfeuer-Spiele Holzturm und Glühwürmchen (10.12.2026, feuer-spiele.js) ──
