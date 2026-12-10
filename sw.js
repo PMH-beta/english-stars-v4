@@ -41,7 +41,7 @@ const PRECACHE = [
   // Feuerprobe (Spiel + Töne) — campaign.js importiert beide statisch.
   './src/modules/campaign-feuer.js', './src/modules/feuer-ton.js',
   // Wählen-Bühne (10.12.2026) — game.js importiert sie statisch.
-  './src/modules/wahl-buehne.js', './src/modules/kampf-auftakt.js',
+  './src/modules/wahl-buehne.js', './src/modules/kampf-auftakt.js', './src/modules/feuer-spiele.js',
   './src/modules/decks.js', './src/modules/default-decks.js', './src/modules/dialog.js',
   './src/modules/friends.js', './src/modules/game.js', './src/modules/irregular-game.js',
   './src/modules/irregular-verbs.js', './src/modules/lazyload.js',

@@ -19,8 +19,9 @@ import { markDirty } from './sync.js';
 import { commitDirty } from './dialog.js';
 import { iconHTML } from './pixel-icons.js';
 import { startFunkenTakt, feuerWuerfeln, feuerChip, FEUER_ARTEN } from './campaign-feuer.js';
+import { startHolzturm, startGluehwuermchen } from './feuer-spiele.js';
 import { playSfx } from './game.js';
-import { HP_MAX, REST_HEAL, FEUER_AB_REIHE, FEUER_STREU, FUNKEN_ANZAHL, FUNKEN_ZIEL, BOSS_WIN_TALER, BOSS_NOCHMAL_TALER, TALER_MIN_WOERTER, scaledEnemy, roundTimeFactor, STORM_BASE_MS } from './campaign-balance.js';
+import { HP_MAX, REST_HEAL, FEUER_AB_REIHE, FEUER_STREU, FUNKEN_ANZAHL, FUNKEN_ZIEL, HOLZ_ANZAHL, HOLZ_ZIEL, GLUEH_FOLGEN, GLUEH_ZIEL, BOSS_WIN_TALER, BOSS_NOCHMAL_TALER, TALER_MIN_WOERTER, scaledEnemy, roundTimeFactor, STORM_BASE_MS } from './campaign-balance.js';
 import { enemyCombatSheet, SpritePlayer } from './pixel-anim.js';
 import { pickEnemyKey, enemyBattleSVG } from './enemies.js';
 import { openFight, fightPoolReady, verbsReady, loadPresetSupply } from './campaign-fight.js';
@@ -341,7 +342,7 @@ function _renderRestWahl(id) {
         </button>
         <button class="rest-wahl" id="rest-probe">
           <span class="rest-wahl-icon" style="background:var(--p-pfirsich)">${iconHTML('flame', 28)}</span>
-          <span class="rest-wahl-text"><b>Feuerprobe</b><small>Triff ${FUNKEN_ZIEL} von ${FUNKEN_ANZAHL} Funken: Stärke, Schutz oder Zeit bis zum Boss</small></span>
+          <span class="rest-wahl-text"><b>Feuerprobe</b><small>Ein Geschick-Spiel am Feuer: Stärke, Schutz oder Zeit bis zum Boss</small></span>
         </button>
       </div>`);
   const besuchen = () => {
@@ -361,19 +362,32 @@ function _renderRestWahl(id) {
     besuchen();
     _saveCampaign();
     renderCampaign();
+    // 10.12.2026: eines von drei Spielen, zufällig (Belohnung bei allen gleich).
+    const sp = FEUER_SPIELE[Math.floor(Math.random() * FEUER_SPIELE.length)];
     _feuerprobe(_restRahmen(`
       <div class="rest-karte">
-        <div class="rest-h1">Feuerprobe</div>
-        <div class="rest-tx">Tippe, wenn ein Funke die goldene Linie kreuzt. ${FUNKEN_ZIEL} von ${FUNKEN_ANZAHL} Treffern – dann stärkt dich das Feuer bis zum Boss.</div>
-        <div class="funken-punkte" id="funken-punkte">${'<i></i>'.repeat(FUNKEN_ANZAHL)}</div>
+        <div class="rest-h1">Feuerprobe · ${sp.name}</div>
+        <div class="rest-tx">${sp.text} ${sp.ziel} von ${sp.anzahl} – dann stärkt dich das Feuer bis zum Boss.</div>
+        <div class="funken-punkte" id="funken-punkte">${'<i></i>'.repeat(sp.anzahl)}</div>
         <button class="rest-weiter" id="funken-los">Los!</button>
-      </div>`), run);
+      </div>`), run, sp);
   });
 }
 
+// Die drei Lagerfeuer-Spiele (10.12.2026): Funken-Takt (campaign-feuer.js), Holzturm
+// und Glühwürmchen (feuer-spiele.js). Gleiche Schnittstelle, gleiche Belohnung.
+const FEUER_SPIELE = [
+  { name: 'Funken', start: startFunkenTakt, anzahl: FUNKEN_ANZAHL, ziel: FUNKEN_ZIEL, einheit: 'Funken getroffen',
+    text: 'Tippe, wenn ein Funke die goldene Linie kreuzt.' },
+  { name: 'Holzturm', start: startHolzturm, anzahl: HOLZ_ANZAHL, ziel: HOLZ_ZIEL, einheit: 'Scheite gestapelt',
+    text: 'Ein Scheit pendelt über dem Feuer. Tippe, wenn es über dem Stapel schwebt.' },
+  { name: 'Glühwürmchen', start: startGluehwuermchen, anzahl: GLUEH_FOLGEN.reduce((a, b) => a + b, 0), ziel: GLUEH_ZIEL, einheit: 'Töne nachgetippt',
+    text: 'Die Glühwürmchen leuchten eine Folge vor. Tippe sie nach.' },
+];
+
 // 05.12.2026: das Spiel läuft im Vollbild (Kamera aufs Feuer, Nacht, Trommel) —
-// Ablauf und Töne in campaign-feuer.js. Hier nur Bonus und Ergebniskarte.
-function _feuerprobe(ov, run) {
+// Ablauf und Töne in campaign-feuer.js bzw. feuer-spiele.js. Hier nur Bonus und Ergebniskarte.
+function _feuerprobe(ov, run, sp = FEUER_SPIELE[0]) {
   const los = ov.querySelector('#funken-los');
   los?.addEventListener('click', (ev) => {
     ev.stopPropagation();
@@ -381,11 +395,11 @@ function _feuerprobe(ov, run) {
     los.disabled = true;
     const punkte = ov.querySelectorAll('#funken-punkte i');
     let geschafft = false;
-    startFunkenTakt(ov, {
+    sp.start(ov, {
       onWertung: (i, ok) => { if (punkte[i]) punkte[i].className = ok ? 'ja' : 'nein'; },
       auswerten: (treffer) => {
         if (!ov.isConnected) return null;
-        geschafft = treffer >= FUNKEN_ZIEL;
+        geschafft = treffer >= sp.ziel;
         if (!geschafft) return null;
         // 30.11.2026: gleiche Art wie ein schon gewonnener Bonus → Werte addieren;
         // andere Art → ersetzt (wie bisher).
@@ -405,7 +419,7 @@ function _feuerprobe(ov, run) {
           <div class="rest-h1">${geschafft ? 'Bestanden!' : 'Verglüht'}</div>
           ${geschafft ? `<span class="rest-wahl-icon" style="background:var(--p-gold)">${iconHTML(FEUER_ARTEN[run.feuer.art].icon, 28)}</span>` : ''}
         </div>
-        <div class="rest-tx">${treffer} von ${FUNKEN_ANZAHL} Funken getroffen. ${geschafft ? 'Das Feuer stärkt dich bis zum Boss.' : 'Diesmal stärkt dich das Feuer nicht.'}</div>
+        <div class="rest-tx">${treffer} von ${sp.anzahl} ${sp.einheit}. ${geschafft ? 'Das Feuer stärkt dich bis zum Boss.' : 'Diesmal stärkt dich das Feuer nicht.'}</div>
         ${geschafft ? `<div class="rest-plus">${feuerChip(run.feuer)}</div>` : ''}
         <button class="rest-weiter" id="rest-weiter">Weiter</button>
       </div>`;

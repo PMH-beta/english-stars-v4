@@ -433,3 +433,6 @@ export function startFunkenTakt(ov, { onWertung, auswerten, fertig } = {}) {
 
   return { stopp: aufraeumen };
 }
+
+// Für die weiteren Lagerfeuer-Spiele (feuer-spiele.js, 10.12.2026): dieselben Teilchen.
+export { _teilchen as feuerTeilchen, _fontaene as feuerFontaene };

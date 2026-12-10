@@ -77,6 +77,27 @@ export const FUNKEN_FENSTER_MS = 140;    // ± um die Linie zählt als Treffer
 // Abstand der Funken (ms nach dem Start): gleichmäßiger Takt mit zwei schnellen Doppeln.
 export const FUNKEN_TAKT = [0, 750, 1500, 2250, 2625, 3000, 3750, 4500, 5250, 5625];
 export const FEUER_BONUS = { staerke: 1, schutz: 2, zeitMs: 1000 };
+// Weitere Lagerfeuer-Spiele (10.12.2026, feuer-spiele.js) — kommen zufällig statt des
+// Funken-Takts; bestanden = gleiche Belohnung (FEUER_BONUS × feuerMult).
+// Holzturm: ein Scheit pendelt über dem Feuer, Tippen lässt es fallen; landet es
+// höchstens HOLZ_TREFFER_PX neben der Mitte des Stapels, zählt es.
+export const HOLZ_ANZAHL = 10;
+export const HOLZ_ZIEL = 8;
+// Das Scheit pendelt ±HOLZ_WEITE_PX; über der Mitte ist es am schnellsten. Zeitfenster dort
+// = TREFFER_PX × PENDEL_MS / (π × WEITE): bei 3200 ms ±138 ms (wie die Funken, ±140), bei
+// 2300 ms ±100 ms. Steht der Stapel schief (nicht in der Mitte), wird es leichter.
+export const HOLZ_WEITE_PX = 96;
+export const HOLZ_TREFFER_PX = 26;
+export const HOLZ_PERFEKT_PX = 9;
+export const HOLZ_PENDEL_MS = [3200, 3100, 3000, 2900, 2800, 2700, 2600, 2500, 2400, 2300];   // eine Schwingung hin und zurück
+export const HOLZ_WARTE_MS = 6000;    // nicht getippt → das Scheit fällt von selbst (daneben)
+// Glühwürmchen: vier Glühwürmchen leuchten eine Folge vor, nachtippen; Folgen 1–4 lang
+// = 10 Töne, jeder richtig nachgetippte zählt.
+export const GLUEH_FOLGEN = [1, 2, 3, 4];
+export const GLUEH_ZIEL = 8;
+export const GLUEH_ZEIGEN_MS = 520;    // je Ton beim Vorspielen
+export const GLUEH_WARTE_MS = 5000;    // so lange wartet ein Ton aufs Nachtippen
+
 export function feuerMult(runde) { return runde >= 8 ? 3 : runde >= 4 ? 2 : 1; }
 
 // Buchstabensturm (Minispiel).

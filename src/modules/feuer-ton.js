@@ -162,3 +162,21 @@ export function fauch() {
   _zisch(a, { filter: 'lowpass', f: [500, 2600], q: 0.8, laut: 0.26, dauer: 0.34, start: t });
   _ton(a, { form: 'sine', f: [150, 270], laut: 0.07, dauer: 0.22, start: t });
 }
+
+/** Glühwürmchen (feuer-spiele.js): jedes der vier hat seinen eigenen Ton. */
+const GLUEH_TOENE = [523.25, 659.25, 783.99, 1046.5];
+export function gluehTon(i, wann) {
+  const a = _aus(); if (!a) return;
+  const f = GLUEH_TOENE[((i % 4) + 4) % 4];
+  const t = wann ?? a.ctx.currentTime;
+  _ton(a, { form: 'triangle', f, laut: 0.3, dauer: 0.34, start: t });
+  _ton(a, { form: 'sine', f: f * 2, laut: 0.06, dauer: 0.22, start: t + 0.01 });
+}
+
+/** Holzscheit landet (feuer-spiele.js): dumpfes „Tock“, bei perfekt mit hellem Glanz. */
+export function tock(perfekt) {
+  const a = _aus(); if (!a) return;
+  const t = a.ctx.currentTime;
+  _ton(a, { form: 'sine', f: [330, 160], laut: 0.5, dauer: 0.12, start: t });
+  _zisch(a, { filter: 'bandpass', f: 1800, q: 2, laut: 0.18, dauer: 0.05, start: t });
+}

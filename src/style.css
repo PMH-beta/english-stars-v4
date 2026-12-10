@@ -5126,3 +5126,46 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
   #cf-overlay.cf-auftakt .cf-kopf, #cf-overlay.cf-auftakt .cf-leiste, .cf-ansage-titel, .cf-ansage-name,
   #cf-stage.cf-neu > *{ animation:none; }
 }
+
+/* ── Lagerfeuer-Spiele Holzturm und Glühwürmchen (10.12.2026, feuer-spiele.js) ──
+   Rahmen, Kästchen, Ansagen und Teilchen wie die Feuerprobe (fp-…). */
+.fp-gross.klein{ font-size:44px; }
+#rest-feuer.fs-auf{ animation:sp-auf .6s ease-out; }
+.fh-stapel{ position:absolute; left:0; top:0; right:0; height:0; transition:transform .26s ease-out; }
+.fh-scheit{
+  position:absolute; left:0; top:0; width:66px; height:18px;
+  border:2px solid var(--p-ink); border-radius:9px;
+  background:radial-gradient(circle at calc(100% - 8px) 50%, #E8B57E 0 3px, #C98C55 3px 6px, transparent 6px),
+    linear-gradient(180deg, #C98C55 0 30%, var(--p-holz) 30% 70%, var(--p-holz-dunkel) 70%);
+}
+.fh-scheit.faellt{ transition:transform .26s cubic-bezier(.5,0,1,1); }
+.fh-scheit.weg{ transition:transform .5s ease-in, opacity .5s ease-in; opacity:0; }
+.fh-scheit.brennt{ transition:opacity .45s ease-in, filter .45s; opacity:0; filter:brightness(1.6) sepia(1) saturate(3); }
+.fh-ziel{
+  position:absolute; width:2px; opacity:.65;
+  background:repeating-linear-gradient(180deg, var(--p-gold) 0 4px, transparent 4px 9px);
+}
+.fg-wurm{
+  position:absolute; width:76px; height:76px; margin:-38px 0 0 -38px;
+  display:flex; align-items:center; justify-content:center;
+  animation:fg-schweben 2.4s ease-in-out infinite;
+}
+.fg-wurm::before{
+  content:''; position:absolute; inset:10px; border-radius:50%;
+  background:radial-gradient(circle, var(--fg) 0, transparent 70%); opacity:.35;
+  transition:inset .15s, opacity .15s;
+}
+.fg-licht{
+  position:relative; width:34px; height:34px; border-radius:50%; border:var(--p-rahmen);
+  background:radial-gradient(circle at 35% 35%, #fff 0 3px, var(--fg) 4px); filter:brightness(.62);
+  transition:filter .15s, box-shadow .15s;
+}
+.fg-wurm.an::before{ inset:-14px; opacity:1; }
+.fg-wurm.an .fg-licht{ filter:brightness(1.08); box-shadow:0 0 18px 6px var(--fg); }
+.fg-wurm.falsch::before{ inset:-4px; opacity:1; background:radial-gradient(circle, var(--p-falsch-stark) 0, transparent 70%); }
+.fg-wurm.falsch .fg-licht{ filter:none; background:var(--p-falsch-stark); }
+@keyframes fg-schweben{ 0%,100%{ translate:0 0; } 50%{ translate:0 -6px; } }
+@media (prefers-reduced-motion: reduce){
+  .fg-wurm, #rest-feuer.fs-auf{ animation:none; }
+  .fh-stapel, .fh-scheit.faellt, .fh-scheit.weg{ transition:none; }
+}
