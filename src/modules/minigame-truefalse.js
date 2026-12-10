@@ -18,6 +18,8 @@
 import { playSfx } from './game.js';
 import { iconHTML } from './pixel-icons.js';
 import { aufgabeKarte, sekText, steinHTML, passend, innenBreite } from './minigame-karte.js';
+import { richtigTon, verrauchen, funkeln, sternZumGegner, eile, ruhig } from './minigame-wucht.js';
+import { wackeln } from './minigame-letterstorm.js';
 
 const LOCK_OK_MS = 220;    // kurze Sperre nach richtig — verhindert Doppel-Tipp
 const LOCK_BAD_MS = 700;   // länger nach falsch: man soll das Paar noch sehen
@@ -90,6 +92,8 @@ export function startTrueFalse({ host, pairs, timeLimitMs, onMiss, onRight, onRe
     _passend(deEl, card, zeichen);
     _passend(enEl, card, zeichen);
     _kaestchen();
+    // 10.12.2026: jedes neue Paar ploppt auf.
+    if (idx > 0 && !ruhig()) { card.classList.remove('mgw-neu'); void card.offsetWidth; card.classList.add('mgw-neu'); }
   }
 
   // Kästchen je Paar (F.6): grün = richtig beurteilt, rot = falsch, Papier = offen.
@@ -102,6 +106,7 @@ export function startTrueFalse({ host, pairs, timeLimitMs, onMiss, onRight, onRe
     if (done) return;
     done = true;
     if (timer) clearInterval(timer);
+    eile(host, 0);
     host.querySelector('#tf-no').disabled = true;
     host.querySelector('#tf-yes').disabled = true;
     onResult(success, Math.max(0, endAt - Date.now()), pairs.length - urteil.filter((u) => u != null).length,
@@ -124,16 +129,20 @@ export function startTrueFalse({ host, pairs, timeLimitMs, onMiss, onRight, onRe
   function _judge(said) {
     if (done || locked) return;
     if (said === pairs[idx].ok) {
-      try { playSfx('click'); } catch (e) {}
       urteil[idx] = true;
       _kaestchen();
       _faerben(true);
+      // 10.12.2026: Ton steigt mit jedem richtigen Urteil, Funken, ein Stern fliegt zum Gegner.
+      richtigTon(urteil.filter((u) => u === true).length - 1);
+      funkeln(card, { n: 10, weit: 60 });
+      sternZumGegner(card);
       if (onRight) onRight(idx);
       _next(LOCK_OK_MS);
       return;
     }
     // Fehlurteil: kostet HP, das Paar bleibt kurz rot stehen — dann geht es weiter.
-    try { playSfx('wrong'); } catch (e) {}
+    verrauchen(card);
+    wackeln(card);
     _faerben(false);
     urteil[idx] = false;
     _kaestchen();
@@ -151,6 +160,7 @@ export function startTrueFalse({ host, pairs, timeLimitMs, onMiss, onRight, onRe
     const secs = host.querySelector('#tf-secs');
     if (bar) bar.style.width = Math.max(0, remain / timeLimitMs * 100) + '%';
     if (secs) secs.textContent = sekText(remain);
+    if (!done) eile(host, remain);
     if (remain <= 0) { try { playSfx('wrong'); } catch (e) {} _finish(false); }
   }
   timer = setInterval(_tick, 100);

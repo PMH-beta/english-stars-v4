@@ -14,6 +14,7 @@
 import { playSfx } from './game.js';
 import { aufgabeKarte, frageDE, steinHTML, flammeHTML, abzeichenHTML, funkenHTML, passeAufgabe, passend } from './minigame-karte.js';
 import { richtigChip, loesungChip } from './minigame-letterstorm.js';
+import { geloest, verrauchen, einschlagNah } from './minigame-wucht.js';
 
 // Gefallen wird im Takt des Bildschirms (requestAnimationFrame), nicht mehr in
 // 8-fps-Stufen: die Wörter sollen sich im Fallen gut lesen lassen (Wunsch des
@@ -75,6 +76,7 @@ export function startMeteors({ host, de, answer, choices, prompt, fallMs, onMiss
     if (done) return;
     done = true;
     _halt();
+    einschlagNah(sky.querySelector('.mg-einschlag'), 0);
     btns.forEach(b => { b.style.pointerEvents = 'none'; });
     if (success) richtigChip(host, answer);
     else {
@@ -97,13 +99,13 @@ export function startMeteors({ host, de, answer, choices, prompt, fallMs, onMiss
     btn.onclick = () => {
       if (done || btn._used) return;
       if (isAnswer) {
-        try { playSfx('correct'); } catch (e) {}
         _markiere(btn, 'richtig');
+        geloest(btn);   // 10.12.2026: glüht, funkelt, ein Stern fliegt zum Gegner
         _finish(true);
       } else {
         // Falscher Meteor: ist raus und kostet HP — der Rest fällt weiter.
         btn._used = true;
-        try { playSfx('wrong'); } catch (e) {}
+        verrauchen(btn);
         _markiere(btn, 'falsch');
         btn.style.pointerEvents = 'none';
         if (onMiss) onMiss();
@@ -154,8 +156,10 @@ export function startMeteors({ host, de, answer, choices, prompt, fallMs, onMiss
   endAt = startAt + answerDur;
 
   // Einschlag des richtigen Meteoriten = Welle verloren.
+  const linie = sky.querySelector('.mg-einschlag');
   function _tick() {
     _setzen();
+    einschlagNah(linie, endAt - Date.now());
     if (Date.now() >= endAt) {
       try { playSfx('wrong'); } catch (e) {}
       _finish(false);

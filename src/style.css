@@ -5240,3 +5240,33 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
   .cf-feind-platz.cf-bebt .cf-enemy, .cf-feind-platz.wuetend::before, .cf-feind-platz.wuetend::after{ animation:none; }
   .cf-feind-platz.wuetend::after{ display:none; }
 }
+
+/* ── Kampf-Spiele im Feuerprobe-Stil (10.12.2026, minigame-wucht.js) ──────────
+   Fliegende Steine/Sterne, Aufploppen im Ziel, goldenes Aufglühen beim Lösen,
+   rot pulsierende Zeit in den letzten 5 Sekunden. */
+#mgw-lage{ position:fixed; inset:0; z-index:8600; pointer-events:none; }
+.mgw-flug{
+  position:absolute; display:flex; align-items:center; justify-content:center; pointer-events:none;
+  animation:mgw-flug .36s cubic-bezier(.4,0,.6,1) both;
+}
+@keyframes mgw-flug{
+  0%{ translate:0 0; scale:1; }
+  50%{ translate:calc(var(--dx) * .5) calc(var(--dy) * .5 - 40px); scale:1.12; }
+  100%{ translate:var(--dx) var(--dy); scale:var(--s, 1); }
+}
+.cf-slot.mgw-wartet{ color:transparent !important; }
+.cf-slot.mgw-plopp{ animation:fp-bam .3s ease-out; }
+.mgw-geloest{ animation:mgw-gold .75s ease-out; }
+@keyframes mgw-gold{ 0%{ filter:none; } 30%{ filter:drop-shadow(0 0 10px rgba(255,214,107,.95)) brightness(1.08); } 100%{ filter:none; } }
+.mg-zeit.mgw-eile .mg-zeit-fuell{ background:var(--p-falsch-stark) !important; animation:mgw-puls .5s ease-in-out infinite alternate; }
+.mg-zeit.mgw-eile .mg-zeit-sek{ color:var(--p-falsch-kante); }
+@keyframes mgw-puls{ from{ opacity:1; } to{ opacity:.5; } }
+@media (prefers-reduced-motion: reduce){
+  .mgw-flug{ display:none; }
+  .cf-slot.mgw-plopp, .mgw-geloest, .mg-zeit.mgw-eile .mg-zeit-fuell{ animation:none; }
+}
+.mg-einschlag.mgw-nah{ animation:mgw-nah .25s ease-in-out infinite alternate; }
+@keyframes mgw-nah{ from{ filter:none; } to{ filter:drop-shadow(0 0 6px var(--p-falsch-stark)) brightness(1.3) saturate(2); } }
+@media (prefers-reduced-motion: reduce){ .mg-einschlag.mgw-nah{ animation:none; } }
+.tf-paar.mgw-neu{ animation:sp-karte .3s ease-out both; }
+@media (prefers-reduced-motion: reduce){ .tf-paar.mgw-neu{ animation:none; } }

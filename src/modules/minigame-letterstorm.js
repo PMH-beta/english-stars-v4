@@ -19,6 +19,7 @@ import { playSfx } from './game.js';
 import { STORM_PENALTY_MS, STORM_VORGABE_AB, STORM_VORGABE } from './campaign-balance.js';
 import { aufgabeKarte, frageDE, sekText, steinHTML, passeAufgabe, innenBreite } from './minigame-karte.js';
 import { iconHTML } from './pixel-icons.js';
+import { flug, richtigTon, verrauchen, geloest, eile } from './minigame-wucht.js';
 
 // Wackeln bei einem falschen Buchstaben (Übersicht 9.7): 8 Bilder im 8-fps-Takt,
 // harte Stufen, keine CSS-Übergänge. Bei „Bewegung reduzieren" nur die Farbe.
@@ -201,11 +202,13 @@ export function startLetterstorm({ host, de, en, prompt, timeLimitMs, guards = 0
     if (done) return;
     done = true;
     if (timer) clearInterval(timer);
+    eile(host, 0);
     if (success) {
       // Gelöst (7.6): die ganze Leiste wird mint und steht still, darunter
       // „Richtig · Wort".
-      host.querySelectorAll('.cf-slot').forEach(s => { s.classList.remove('cf-dran'); s.classList.add('cf-ok'); delete s.dataset.ui; s.style.transform = ''; });
+      host.querySelectorAll('.cf-slot').forEach(s => { s.classList.remove('cf-dran', 'mgw-wartet'); s.classList.add('cf-ok'); delete s.dataset.ui; s.style.transform = ''; });
       richtigChip(host, target);
+      geloest(host.querySelector('#cf-slots'));   // 10.12.2026: Leiste glüht golden auf
     } else loesungChip(host, target);
     onResult(success, Math.max(0, endAt - Date.now()));
   }
@@ -231,13 +234,17 @@ export function startLetterstorm({ host, de, en, prompt, timeLimitMs, guards = 0
         // jedes „e" zählt fürs nächste „e").
         btn.classList.add('cf-hit');
         const slot = host.querySelector(`.cf-slot[data-i="${nextIdx}"]`);
+        const k = gefuellt;
         if (slot) {
           slot.textContent = t.ch; slot.classList.add('cf-filled');
           slot.dataset.a = '1.5'; slot.dataset.d = String((gefuellt++ * 3) % 12); slot.dataset.ui = 'bob';
+          // 10.12.2026: der Stein fliegt in sein Feld, dort ploppt der Buchstabe auf.
+          slot.classList.add('mgw-wartet');
+          flug(btn, slot, { fertig: () => { slot.classList.remove('mgw-wartet'); slot.classList.add('mgw-plopp'); setTimeout(() => slot.classList.remove('mgw-plopp'), 300); } });
         }
         advance();
         markDran();
-        try { playSfx('click'); } catch (e) {}
+        richtigTon(k);   // jeder Buchstabe eine Stufe höher
         if (nextIdx >= chars.length) _finish(true);
       } else if (guards > 0) {
         // 🐾 Gefährte fängt den Fehlgriff ab — kein Fehler, keine Zeitstrafe.
@@ -246,8 +253,8 @@ export function startLetterstorm({ host, de, en, prompt, timeLimitMs, guards = 0
         if (onGuardUsed) try { onGuardUsed(); } catch (e) {}
         try { playSfx('click'); } catch (e) {}
       } else {
-        // Falsch (7.5): Stein rot, wackelt in 8 harten Stufen.
-        try { playSfx('wrong'); } catch (e) {}
+        // Falsch (7.5): Stein rot, wackelt in 8 harten Stufen und verraucht kurz („pff“).
+        verrauchen(btn);
         btn.classList.add('cf-shake');
         wackeln(btn, () => btn.classList.remove('cf-shake'));
         endAt -= STORM_PENALTY_MS;
@@ -271,7 +278,8 @@ export function startLetterstorm({ host, de, en, prompt, timeLimitMs, guards = 0
     const secs = host.querySelector('#cf-secs');
     if (bar) bar.style.width = Math.max(0, remain / timeLimitMs * 100) + '%';
     if (secs) secs.textContent = sekText(remain);
-    if (remain <= 0) _finish(false);
+    if (!done) eile(host, remain);
+    if (remain <= 0) { eile(host, 0); _finish(false); }
   }
   timer = setInterval(_tick, 100);
   _tick();

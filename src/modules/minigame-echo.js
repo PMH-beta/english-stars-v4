@@ -19,6 +19,7 @@ import { playSfx } from './game.js';
 import { speakWord } from './speech.js';
 import { ensureStormStyle, setDrift, richtigChip, loesungChip } from './minigame-letterstorm.js';
 import { aufgabeKarte, frageDE, sekText, blasenBalken, abzeichenHTML, passeAufgabe, passend } from './minigame-karte.js';
+import { geloest, verrauchen, eile } from './minigame-wucht.js';
 
 export function startEcho({ host, de, answer, speakText, choices, prompt, timeLimitMs, onMiss, onResult }) {
   ensureStormStyle();   // cfDrift-Keyframes
@@ -38,6 +39,7 @@ export function startEcho({ host, de, answer, speakText, choices, prompt, timeLi
     if (done) return;
     done = true;
     if (timer) clearInterval(timer);
+    eile(host, 0);
     if (success) richtigChip(host, answer);
     else loesungChip(host, answer);
     speak();   // das Echo: jetzt erst hört man das Wort
@@ -62,15 +64,15 @@ export function startEcho({ host, de, answer, speakText, choices, prompt, timeLi
     btn.onclick = () => {
       if (done || btn._used) return;
       if (word === answer) {
-        try { playSfx('correct'); } catch (e) {}
         btn.classList.add('is-richtig');
+        geloest(btn);   // 10.12.2026: glüht, funkelt, ein Stern fliegt zum Gegner
         btn.insertAdjacentHTML('beforeend', abzeichenHTML(true));
         _finish(true);
       } else {
         // Falsches Wort: Blase ist raus (rot mit Kreuz) und kostet HP — die
         // übrigen treiben weiter.
         btn._used = true;
-        try { playSfx('wrong'); } catch (e) {}
+        verrauchen(btn);
         btn.classList.add('is-falsch');
         btn.insertAdjacentHTML('beforeend', abzeichenHTML(false));
         if (onMiss) onMiss();
@@ -114,6 +116,7 @@ export function startEcho({ host, de, answer, speakText, choices, prompt, timeLi
     const secs = host.querySelector('#cf-echosecs');
     if (bar) bar.style.width = Math.max(0, remain / timeLimitMs * 100) + '%';
     if (secs) secs.textContent = sekText(remain);
+    if (!done) eile(host, remain);
     if (remain <= 0) { try { playSfx('wrong'); } catch (e) {} _finish(false); }
   }
   timer = setInterval(_tick, 100);
