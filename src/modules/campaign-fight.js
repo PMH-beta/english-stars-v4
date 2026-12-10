@@ -559,6 +559,7 @@ function _renderOverlay() {
   document.body.appendChild(ov);
   _passeGroesse();
   window.addEventListener('resize', _passeGroesse);
+  _ueberlaufWaechter(ov);
   // Erst jetzt zeichnen: renderAvatarInto misst den Container, um die Figur
   // ganzzahlig zu skalieren (Handoff-Regel 6). Vor dem Einhaengen hat .cf-hero
   // noch keine Groesse.
@@ -1403,8 +1404,44 @@ function _close(result) {
   if (onEnd) onEnd(result, enemyKey);
 }
 
+// Scrollen nur, wenn der Inhalt wirklich nicht hineinpasst (Nutzer 10.12.2026, 2. Meldung):
+// Ruck, Kamera-Stoß, Funken und der Gegner am Rand ragen bei jedem Treffer kurz über den
+// Rand des Kampffensters. Als Scroll-Container blendete es dann – wo der Browser die Leiste
+// nicht versteckt – rechts eine Scrollleiste ein, das Bild rückte nach links (weißer Streifen).
+// Gemessen wird der Platz der Teile ohne Effekte (offsetTop/offsetHeight kennen keine
+// Verschiebungen); passt alles, ist das Fenster gar kein Scroll-Container mehr.
+let _ueberlauf = null;
+function _ueberlaufWaechter(ov) {
+  _ueberlauf?.disconnect();
+  if (typeof ResizeObserver !== 'function') return;
+  const imFluss = (el) => { const pos = getComputedStyle(el).position; return pos !== 'absolute' && pos !== 'fixed'; };
+  // Unterkante eines Teils samt Inhalt (die Mitte wächst nicht mit, ihr Inhalt steht über).
+  const boden = (el) => {
+    let b = el.offsetHeight;
+    for (const k of el.children) if (k.offsetParent === el && imFluss(k)) b = Math.max(b, k.offsetTop + k.offsetHeight);
+    return b;
+  };
+  const pruefe = () => {
+    if (!ov.isConnected) return;
+    let unten = 0;
+    for (const c of ov.children) if (imFluss(c)) unten = Math.max(unten, c.offsetTop + boden(c));
+    ov.style.overflowY = unten > ov.clientHeight + 1 ? 'auto' : 'hidden';
+    if (ov.scrollLeft) ov.scrollLeft = 0;
+  };
+  const ro = new ResizeObserver(pruefe);
+  const beobachte = () => { ro.observe(ov); for (const c of ov.children) { ro.observe(c); for (const k of c.children) ro.observe(k); } };
+  // Neue Welle oder Endkarte = neue Teile: mitbeobachten und neu messen.
+  const mo = new MutationObserver(() => { beobachte(); pruefe(); });
+  for (const c of ov.children) mo.observe(c, { childList: true });
+  beobachte();
+  pruefe();
+  _ueberlauf = { disconnect: () => { ro.disconnect(); mo.disconnect(); } };
+}
+
 function _removeOverlay() {
   window.removeEventListener('resize', _passeGroesse);
+  _ueberlauf?.disconnect();
+  _ueberlauf = null;
   const ov = _el('cf-overlay');
   if (ov) ov.remove();
 }
