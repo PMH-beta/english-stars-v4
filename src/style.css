@@ -5054,3 +5054,37 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
   .sp-kaesten > i.ja, .sp-krone.jubel, #streak-display.sp-hupf,
   #game-screen.is-buehne .feedback.show, #game-screen.is-buehne .feedback.show.error + .next-btn--unten{ animation:none; }
 }
+
+/* ── Fensterfarben Variante B (FA, Entscheidung 10.12.2026) ──────────────────
+   Fenster mit farbigem Kopf (Lila, bei Gefahr Rosa), das Bild sitzt auf der Kante,
+   Schatten statt flach; Schleier heller. Knöpfe nach Bedeutung: Mint = sicher/weiter
+   (vorher Tinte mit Gold), „Weiter“ im Spiel Lila (auf der mintfarbenen Rückmeldung),
+   Löschen bleibt Rosa. Kampf-Leisten halbhell mit Tinte-Schrift (vorher schwarz).
+   Die Karte „Neue Runde“ (p-runde-karte) bleibt bewusst dunkel. */
+.p-dlg-grund, .p-dlg-grund.p-ptw-grund, .p-dlg-grund.p-pfad-grund,
+.p-dlg-grund.p-lv-grund, .p-dlg-grund.p-schatz-grund{ background:rgba(31,31,36,.3); }
+.p-dlg-karte{ position:relative; box-shadow:0 8px 0 rgba(31,31,36,.22), 0 20px 44px rgba(31,31,36,.28); }
+.p-dlg-karte:not(.p-runde-karte){ background:var(--p-karte-hell); }
+.p-dlg-karte:not(.p-runde-karte):has(> :is(.p-dlg-emblem, .cf-ende-emblem):first-child){ padding-top:17px; }
+.p-dlg-karte:not(.p-runde-karte):has(> :is(.p-dlg-emblem, .cf-ende-emblem):first-child)::before{
+  content:''; position:absolute; left:0; right:0; top:0; height:48px;
+  background:var(--p-lila); border-bottom:var(--p-rahmen);
+}
+.p-dlg-karte:not(.p-runde-karte):has(> .p-ton-rosa:first-child)::before{ background:var(--p-rosa); }
+.p-dlg-karte:not(.p-runde-karte) > :is(.p-dlg-emblem, .cf-ende-emblem):first-child{
+  position:relative; z-index:1; background:var(--p-karte-hell) !important;
+}
+.p-btn--primaer, .p-ptw-knopf--start, .p-lv-ok, .p-kstart-btn, .p-schatz-nehmen, .p-dlg-btn--ok,
+.rest-weiter, .cf-ende-btn, .cf-weg-btn--bleib, .vm-confirm, .p-ih-btn--ok, .ce-speichern,
+.p-ce-btn--ja, .tv-weiter{ background:var(--p-ok); color:var(--p-ink); }
+.next-btn, .feedback.success .next-btn, .feedback.error .next-btn{ background:var(--p-lila); color:var(--p-ink); }
+.p-dlg-btn--ab{ background:var(--p-karte-hell); }
+.cf-kopfleiste{ background:rgba(253,250,243,.86); border:var(--p-rahmen); }
+.cf-titel, .cf-welle b{ color:var(--p-ink); }
+.cf-welle{ color:var(--p-text-2); }
+.cf-leiste{ background:rgba(253,250,243,.86); border:var(--p-rahmen); }
+.cf-leiste-name, .cf-leiste-zahl{ color:var(--p-ink); }
+.cf-leiste-max{ color:var(--p-text-2); }
+.cf-leiste-seite--feind{ border-left-color:rgba(31,31,36,.2); }
+.cf-leiste-balken{ border-color:var(--p-ink); background:var(--p-spur); }
+.cf-leiste .cf-potion{ border-color:var(--p-ink); }
