@@ -145,3 +145,20 @@ export function verglueht() {
   [392, 329.63, 261.63].forEach((f, i) => _ton(a, { form: 'sine', f, laut: 0.22, dauer: 0.34, start: t + i * 0.2 }));
   _zisch(a, { filter: 'lowpass', f: [1800, 300], laut: 0.12, dauer: 0.7, start: t + 0.1 });
 }
+
+// ── Wählen-Bühne (wahl-buehne.js, 10.12.2026) ───────────────────────────────────
+/** Leises „Plopp“, wenn eine Antwort aufploppt; stufe 0–3 klingt Stufe für Stufe höher. */
+export function plopp(wann, stufe = 0) {
+  const a = _aus(); if (!a) return;
+  const f = LEITER[Math.max(0, Math.min(LEITER.length - 1, stufe * 2))];
+  _ton(a, { form: 'sine', f: [f * 0.6, f], laut: 0.11, dauer: 0.08, start: wann });
+  _ton(a, { form: 'triangle', f: f * 2, laut: 0.025, dauer: 0.05, start: wann + 0.01 });
+}
+
+/** Der Stern fällt ins Feuer: kurzes Auflodern. */
+export function fauch() {
+  const a = _aus(); if (!a) return;
+  const t = a.ctx.currentTime;
+  _zisch(a, { filter: 'lowpass', f: [500, 2600], q: 0.8, laut: 0.26, dauer: 0.34, start: t });
+  _ton(a, { form: 'sine', f: [150, 270], laut: 0.07, dauer: 0.22, start: t });
+}

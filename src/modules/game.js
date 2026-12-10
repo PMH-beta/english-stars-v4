@@ -13,6 +13,7 @@ import { setGrundton } from './screen-shell.js';
 import { schnellSichern, schnellZurueck } from './schnell-stand.js';
 import { zaehleRichtig, wochenStand, wochenChipHTML, frischGeschafftAbholen } from './lernwoche.js';
 import { tonWert, SCHLAEGE } from './audio.js';
+import { buehneStart, buehneFrage, buehneAntwort, buehneAus, buehneAktiv } from './wahl-buehne.js';
 
 // Game state – all on window.* so Commit B functions (still in index.html) can read them as globals
 window.isSchnellModus = false;            // gespiegelter Zustand des AKTIVEN Modus
@@ -693,6 +694,7 @@ function _launchGame(m) {
   }
   hideFeedback();
   showScreen('game-screen');
+  buehneStart();   // WS-1/2/3 (10.12.2026): Bühne nur im Spiel „Vokabeln“
   updateScoreBar();
   window._lastModePct=0;
   updateModeProgress(false);
@@ -704,6 +706,7 @@ function _launchGame(m) {
 // verlassen). Zuverlässig, weil zum-Menü-gehen eine echte Navigation ist und nicht
 // von einem (auf Chrome skippable) Re-Push-Wächter abhängt.
 export async function goHomeSaving() {
+  buehneAus();
   saveProgress();
   hideFeedback();
   // Laufende Aufnahme samt Timern beenden und die Frage sperren, solange gespeichert
@@ -775,6 +778,7 @@ function showQuestion() {
   document.getElementById('progress-fill').style.width=(window.questionIndex/window.questionPool.length*100)+'%';
   window.currentQ=window.questionPool[window.questionIndex];
   renderQuestion(window.currentQ);
+  buehneFrage(window.questionIndex, window.questionPool.length, !!window.isRetryPhase);
   if(window.isUV) updateModeProgress(false);   // Balken auf das aktuelle Teil (Frage-Modus)
 }
 
@@ -1090,6 +1094,7 @@ export function checkMC(btn, chosen) {
     });
   }
   ok?handleCorrect():handleWrong();
+  buehneAntwort(ok, btn, window.questionIndex, window.streak);
 }
 
 export function submitType() {
@@ -1398,7 +1403,7 @@ function handleCorrect() {
     const msg=window.isRetryPhase?baseMsg+' +'+bonus+' Punkte (Wiederholung)':baseMsg+' +'+bonus+' Punkte';
     showFeedback(true,msg,'');
     if(window.currentQ&&window.currentQ.type==='pronounce') setMicFinalStatus(true);
-    try{ playSfx(window.streak>=3?'streak':'correct'); }catch(e){}
+    if(!buehneAktiv()) try{ playSfx(window.streak>=3?'streak':'correct'); }catch(e){}   // Bühne: steigende Töne
     if(window.currentQ&&(window.currentQ.speak||window.currentQ.answer)){
       // speak überschreibt answer (z. B. Buchstaben-Lücke: ganzes Wort statt 1 Buchstabe).
       const w=window.currentQ.speak||window.currentQ.answer;
@@ -1449,7 +1454,7 @@ function handleWrong() {
     // Eine Zeile wie 4.3: „Üben hilft! Richtige Antwort: **brown**".
     const subText=isPronounce?'Hör dir die richtige Aussprache an':('Richtige Antwort: <strong>'+window.escHtml(window.currentQ&&window.currentQ.answer||'?')+'</strong>');
     showFeedback(false,headline,subText);
-    try{ playSfx('wrong'); }catch(e){}
+    if(!buehneAktiv()) try{ playSfx('wrong'); }catch(e){}   // Bühne: „pff“
     if(window.currentQ&&window.currentQ.answer){
       const w=window.currentQ.answer;
       setTimeout(()=>{ try{ speakWordOnce(w); }catch(e){} }, 200);
@@ -1725,6 +1730,7 @@ function _endeWoche(){
 }
 
 function showEnd() {
+  buehneAus();
   hideFeedback();saveProgress();
   if(window.isExamMode){
     const totalQ=window.questionPool.length;
