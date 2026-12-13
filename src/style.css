@@ -3999,6 +3999,7 @@ body{ text-wrap-style:pretty; }
 .fs-klapp > .fs-abschnitt{ margin-top:18px; }
 #profile-decks-summary > .fs-klapp:first-child > .fs-abschnitt,
 #prof-fortschritt > .fs-klapp:first-child > .fs-abschnitt{ margin-top:0; }
+#prof-fortschritt{ margin-top:20px; }   /* klebte an der Freunde-Karte (14.12.2026) */
 .fs-klapp-inhalt{ padding-bottom:2px; }
 /* Runder Knopf mit dickem Winkel; offen: Tinte, Winkel zeigt nach oben. */
 .fs-knopf{
@@ -4011,6 +4012,25 @@ body{ text-wrap-style:pretty; }
   border-right:3px solid var(--p-ink); border-bottom:3px solid var(--p-ink); border-radius:1px;
   transform:rotate(45deg);
 }
+/* 14.12.2026: die wichtigste Zahl, solange der Abschnitt zu ist; Schuljahr-Auswahl;
+   Kronen je fertiger Sammlung. */
+.fs-abschnitt-kurz{
+  margin-left:auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font:800 12px var(--p-font); color:var(--p-text-2);
+}
+.fs-abschnitt-kurz + .fs-knopf{ margin-left:0; }
+details[open] > summary .fs-abschnitt-kurz{ visibility:hidden; }
+.fs-klapp .fs-abschnitt-titel{ flex:none; }
+.fs-jahre{ display:flex; flex-wrap:wrap; gap:8px; }
+.fs-jahr{ min-height:38px; padding:5px 14px; border-radius:14px; font:800 12px var(--p-font); color:var(--p-ink); }
+.fs-jahr.is-an{ background:var(--p-lila); }
+.fs-kronen{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.fs-krone{
+  width:30px; height:30px; border:2px dashed rgba(31,31,36,.28); border-radius:50%; background:var(--p-blatt);
+  display:flex; align-items:center; justify-content:center;
+}
+.fs-krone--da{ border:var(--p-rahmen); background:var(--p-gold-hell); }
+.fs-kronen b{ font:900 12px var(--p-font); color:var(--p-text-2); }
 details[open] > summary .fs-knopf{ background:var(--p-ink); }
 details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); margin:4px 0 0; transform:rotate(225deg); }
 

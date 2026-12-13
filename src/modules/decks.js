@@ -295,8 +295,9 @@ export function renderDecks(mode) {
   }
 }
 
-// Eine Sammlung ist fertig, wenn alle drei Übungsarten auf 100 % stehen.
-const istFertig = (p) => p.total > 0 && p.overallPct >= 100;
+// Eine Sammlung ist fertig, wenn alle drei Übungsarten auf 100 % stehen (nicht nach
+// der gerundeten Gesamtzahl: bei vielen Wörtern stünde dort schon vorher 100 %).
+const istFertig = (p) => p.total > 0 && Object.values(p.perMode).every(m => m.mastered >= p.total);
 
 // Schuljahr auf- und zuklappen (weich wie die Karten).
 export function toggleSchuljahr(jahr) {
@@ -324,6 +325,7 @@ function _deckKarte(id, p) {
     const isActive = id === SD.activeDeckId;
     const isExpanded = id === _expandedDeckId;
     const fertig = istFertig(p);
+    const pct = fertig ? 100 : Math.min(99, p.overallPct);
     const dt = new Date(deck.createdAt);
     const dateStr = dt.toLocaleDateString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric'});
     const card = document.createElement('div');
@@ -345,11 +347,11 @@ function _deckKarte(id, p) {
           <div class="p-sammlung-chips">${artChip}${talerChip}</div>
         </div>
         <div class="p-sammlung-rechts">
-          ${fertig ? FERTIG_SIEGEL : `<div class="p-sammlung-pct">${p.overallPct}%</div>`}
+          ${fertig ? FERTIG_SIEGEL : `<div class="p-sammlung-pct">${pct}%</div>`}
           <div class="p-chevron">${iconHTML('chevron', 14)}${iconHTML('chevronUpLight', 14)}</div>
         </div>
       </div>
-      <div class="p-balken"><i style="width:${p.overallPct}%"></i></div>
+      <div class="p-balken"><i style="width:${pct}%"></i></div>
       ${isExpanded ? `
       <div class="p-modi">
         ${_modusZeile('Vokabeln', p.perMode.vocab, 'vokabeln', `startGameWithDeck('${id}','vocab')`, talerGeholt(id + '|mc'), zuKlein)}

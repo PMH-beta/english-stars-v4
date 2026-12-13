@@ -15,7 +15,7 @@ import { iconHTML, paintIcons } from './pixel-icons.js';
 import { namenPrompt, nameErlaubt } from './pruefen.js';
 import { uvMap, uvLernstand, constellationWords, FORGE_DISC, SLOTS_PER_FORM, uvTrainProgress, uvTrainForms, uvPruneOrphanSlotStats, UV_TRAIN_MIN, migrateUvTrainStats } from './irregular-game.js';
 import { raumMalen } from './raum.js';
-import { statistikZahlen, sammlungArchivieren, klappAbschnitt, abschnittOffen, bilanzHTML, faehigkeitenHTML, probetestZahlenHTML, uvZahlenHTML, statistikBinden, ringHTML, statHTML, zahlHTML } from './profil-statistik.js';
+import { statistikZahlen, sammlungArchivieren, klappAbschnitt, abschnittOffen, bilanzHTML, kurzWerte, faehigkeitenHTML, probetestZahlenHTML, uvZahlenHTML, statistikBinden, ringHTML, statHTML, zahlHTML } from './profil-statistik.js';
 import { renderAvatarInto, renderCharacter, resetCharacterFeature, setCharacterCompanion, stageHTMLFor, charEditorOeffnen, charEditorGeaendert, charEditorUebernehmen, charAenderungenFragen } from './avatar.js';
 import { paintStages } from './hero.js';
 import { installHinweisEinmal, installMoeglich } from './pwa.js';
@@ -739,7 +739,8 @@ function _trainDeckCardHtml(deck) {
   const per = ['erkennen', 'schmieden', 'verzaubern'].map((d) => uvTrainProgress(deck, d));
   const total = per.reduce((s, p) => s + p.total, 0);
   const score = per.reduce((s, p) => s + p.score, 0);
-  const pct = total ? Math.round(score / total * 100) : 0;
+  const fertig = _trainFertig(per);
+  const pct = !total ? 0 : fertig ? 100 : Math.min(99, Math.round(score / total * 100));   // gerundet nie 100, solange etwas fehlt
   // Taler wie bei Vokabel-Decks: 1 pro Disziplin, sobald sie 100 % erreicht (bleibt
   // ganz-oder-gar-nicht — Taler gibt's erst bei voller Meisterung, wie in der Kampagne).
   const id = deck.id;
@@ -762,7 +763,6 @@ function _trainDeckCardHtml(deck) {
     ? `<span class="p-chip p-chip--gold p-chip--icon">${iconHTML('coin', 14)}3/3 Taler</span>`
     : `<span class="p-chip p-chip--unverdient p-chip--icon">${iconHTML('coinOff', 14)}${talerEarned}/3 Taler</span>`;
   const zeile = (disc, klasse, p) => _modusZeile(TP_DISZ[disc].name, p, klasse, `startUvTraining('${id}','${disc}')`, talerGeholt(id + '|' + tk[disc]));
-  const fertig = _trainFertig(per);
   return `<div class="p-sammlung tp-deck${open ? ' is-offen' : ''}${fertig ? ' is-fertig' : ''}" data-deck-id="${window.escHtml(id)}">
     <div class="p-sammlung-kopf tp-deck-kopf" onclick="uvTrainToggleDeck('${id}')">
       <div class="p-wachs">
@@ -2332,16 +2332,44 @@ async function _fortschrittHTML() {
   // 30.11.2026 (Wunsch des Nutzers): statt langer Listen je Sammlung zusammengefasste
   // Werte über den ganzen Verlauf (profil-statistik.js), alle Abschnitte einklappbar.
   // Die Wörter einzeln stehen in der Deck-Statistik (Vokabeln → Sammlung).
-  const z = statistikZahlen(window.SD);
+  // Schuljahr (14.12.2026): Bilanz, Übungsarten und Probetests lassen sich je Jahr
+  // ansehen, sobald es mehrere gibt. Beim Freund zählt immer alles zusammen.
+  const jahre = _statsFriendMode ? [] : _fsJahre();
+  const jahr = !jahre.length || _fsJahr === 'alle' ? null : (jahre.includes(_fsJahr) ? _fsJahr : jahre[0]);
+  const alle = statistikZahlen(window.SD);
+  const z = jahr == null ? alle : statistikZahlen(window.SD, jahr);
   const ichSD = _ichZumVergleich();
   const ich = ichSD ? statistikZahlen(ichSD) : null;
-  const k = (id, icon, titel, inner, offen) => klappAbschnitt(id, icon, titel, inner, abschnittOffen(id, offen));
-  return k('bilanz', 'chart', 'Deine Bilanz', bilanzHTML(z, ich), true)
-    + k('lernen', 'target', 'So lernst du', faehigkeitenHTML(z), false)
-    + k('woche', 'calendar', 'Wochenziel', _wocheBlock(), false)
-    + k('kampagne', 'map', 'Kampagne', _campaignBlock(), false)
-    + k('probetest', 'test', 'Probetest', probetestZahlenHTML(z), false)
-    + k('uv', 'hammer', 'Formen', uvZahlenHTML(z), false);
+  const kw = kurzWerte(z), wo = wochenStand(window.SD);
+  const bosse = Math.max(0, Math.round(Number(window.SD.campaign?.bossWins)) || 0);
+  const k = (id, icon, titel, inner, offen, kurz) => klappAbschnitt(id, icon, titel, inner, abschnittOffen(id, offen), kurz);
+  const knopf = (wert, text) => `<button type="button" class="p-chip fs-jahr${wert === (jahr ?? 'alle') ? ' is-an' : ''}" aria-pressed="${wert === (jahr ?? 'alle')}" onclick="fortschrittJahr('${wert}')">${text}</button>`;
+  return (jahre.length ? `<div class="fs-jahre" role="group" aria-label="Schuljahr">${jahre.map((j) => knopf(j, jahrName(j))).join('')}${knopf('alle', 'Alle')}</div>` : '')
+    + k('bilanz', 'chart', 'Deine Bilanz', bilanzHTML(z, ich), true, kw.bilanz)
+    + k('lernen', 'target', 'So lernst du', faehigkeitenHTML(z), false, kw.lernen)
+    + k('probetest', 'test', 'Probetest', probetestZahlenHTML(z), false, kw.probetest)
+    + k('woche', 'calendar', 'Wochenziel', _wocheBlock(), false, wo.ok ? 'geschafft' : `${_fsZahl(Number(wo.summe) || 0)} von ${_fsZahl(Number(wo.ziel) || 0)}`)
+    + k('kampagne', 'map', 'Kampagne', _campaignBlock(), false, `${_fsZahl(bosse)} ${bosse === 1 ? 'Boss' : 'Bosse'}`)
+    + k('uv', 'hammer', 'Formen', uvZahlenHTML(alle), false, kurzWerte(alle).uv);
+}
+
+// Die Schuljahre, zu denen es Sammlungen oder Probetests gibt (aktives zuerst) — leer,
+// wenn es nur eines ist: dann braucht es keine Auswahl.
+let _fsJahr = null;   // gewählt in dieser Sitzung: Jahr, 'alle' oder null = aktives
+function _fsJahre() {
+  const SD = window.SD, sj = schuljahrVon(SD);
+  if (!sj) return [];
+  const da = [...Object.values(SD.decks || {}), ...(SD.probetests || []).map((t) => ({ createdAt: t.date }))];
+  const g = jahrGruppen(sj, da).map((x) => x.jahr);
+  return g.length > 1 ? g : [];
+}
+export function fortschrittJahr(wert) {
+  _fsJahr = wert === 'alle' ? 'alle' : Number(wert);
+  const fh = document.getElementById('prof-fortschritt');
+  if (!fh || _statsFriendMode) return;
+  _fortschrittHTML().then((html) => {
+    if (_currentScreen === 'profile-screen' && !_statsFriendMode && fh.isConnected) { fh.innerHTML = html; statistikBinden(fh); }
+  }).catch(() => {});
 }
 
 // Zahlen wie im Entwurf mit Leerzeichen als Tausendertrenner („1 240").

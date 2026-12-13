@@ -13,6 +13,7 @@
 import { wortScore } from './stats.js';
 import { iconHTML } from './pixel-icons.js';
 import { uvLernstand, uvTrainProgress } from './irregular-game.js';
+import { schuljahrVon, jahrZu } from './schuljahr.js';
 
 const MODI = ['vocab', 'spelling', 'pronounce', 'mixed_vocab'];
 const SUF = { vocab: '_mc', spelling: '_sp', pronounce: '_pr' };
@@ -92,22 +93,29 @@ export function sammlungArchivieren(SD, deck) {
   return true;
 }
 
-/** Alle Kennzahlen eines Stands (eigener oder Freund) — nur Zahlen. */
-export function statistikZahlen(SD) {
-  const decks = Object.values((SD && SD.decks) || {}).filter((d) => d && typeof d === 'object');
+/**
+ * Alle Kennzahlen eines Stands (eigener oder Freund) — nur Zahlen. jahr (14.12.2026):
+ * nur Sammlungen und Probetests dieses Schuljahrs; Gelöschte (Archiv) haben kein Jahr
+ * und zählen nur in der Gesamtsicht.
+ */
+export function statistikZahlen(SD, jahr = null) {
+  const sj = jahr == null ? null : schuljahrVon(SD);
+  const imJahr = (ts) => !sj || jahrZu(sj, ts) === jahr;
+  const decks = Object.values((SD && SD.decks) || {}).filter((d) => d && typeof d === 'object' && imJahr(d.createdAt));
   const presetWs = SD?.globalPresetStats?.wordStats || {};
-  const a = archivLesen(SD && SD.campaign);
+  const a = archivLesen(sj ? null : SD && SD.campaign);
   const z = {
     woerter: a.woerter, sicher: a.sicher, serie: a.serie,
     jetzt: { woerter: 0, sicher: 0, angefangen: 0 },
     sicherJe: { ...a.sicherJe },
     cp: Object.fromEntries(MODI.map((m) => [m, { ...a.cp[m] }])),
-    sammlungen: a.decks, geloescht: a.decks,
+    sammlungen: a.decks, geloescht: a.decks, fertig: 0, offen: 0,
   };
   for (const d of decks) {
     if (_mode(d) !== 'free') continue;
     const dz = _deckZahlen(d, presetWs);
     z.sammlungen++;
+    if (dz.woerter && dz.sicher === dz.woerter) z.fertig++; else z.offen++;
     z.woerter += dz.woerter; z.sicher += dz.sicher; z.serie = Math.max(z.serie, dz.serie);
     z.jetzt.woerter += dz.woerter; z.jetzt.sicher += dz.sicher; z.jetzt.angefangen += dz.angefangen;
     for (const m of Object.keys(SUF)) z.sicherJe[m] += dz.sicherJe[m];
@@ -120,7 +128,7 @@ export function statistikZahlen(SD) {
   // Probetests: Anzahl, beste Note, Schnitt, Fragen, die letzten 12 Noten.
   const tests = (Array.isArray(SD?.probetests) ? SD.probetests : [])
     .map((t) => ({ note: Math.round(Number(t && t.grade)), fragen: _n(t && t.questions), date: Number(t && t.date) || 0 }))
-    .filter((t) => t.note >= 1 && t.note <= 6)
+    .filter((t) => t.note >= 1 && t.note <= 6 && imJahr(t.date))
     .sort((x, y) => x.date - y.date);
   z.tests = {
     n: tests.length,
@@ -204,11 +212,14 @@ export function balkenHTML(teile, klein = false) {
 /** Runder Knopf zum Auf- und Zuklappen: nur er sinkt beim Antippen ein (data-press). */
 export const knopfHTML = () => '<span class="fs-knopf" data-press aria-hidden="true"></span>';
 
-/** Einklappbarer Abschnitt: Symbol, Titel, rechts der Knopf. */
-export function klappAbschnitt(id, icon, titel, inner, offen) {
+/**
+ * Einklappbarer Abschnitt: Symbol, Titel, rechts der Knopf. kurz (14.12.2026): die
+ * wichtigste Zahl, solange er zu ist — so sagt schon die Übersicht etwas.
+ */
+export function klappAbschnitt(id, icon, titel, inner, offen, kurz = '') {
   return `<details class="fs-klapp" data-klapp="${id}"${offen ? ' open' : ''}><summary class="fs-abschnitt">`
     + `<span class="fs-abschnitt-ic">${iconHTML(icon, 28)}</span><span class="fs-abschnitt-titel">${titel}</span>`
-    + `${knopfHTML()}</summary><div class="fs-klapp-inhalt">${inner}</div></details>`;
+    + `${kurz ? `<span class="fs-abschnitt-kurz">${kurz}</span>` : ''}${knopfHTML()}</summary><div class="fs-klapp-inhalt">${inner}</div></details>`;
 }
 
 // Wörter: sicher gelernt · am Üben · noch neu als Balken mit Legende darunter.
@@ -242,6 +253,29 @@ function _antwortenBlock(fragen, richtig, serie, ich) {
     + `<span><b>${_zahl(falsch)}</b> falsch<b class="fs-punkt fs-punkt--falsch"></b></span></div>`;
 }
 
+// Sammlungen als Reihe: je fertige eine Krone (golden wie in der Liste), je offene ein
+// leerer Platz (14.12.2026). Sehr viele: der Rest als Zahl.
+const KRONEN_MAX = 32;
+function _sammlungenBlock(z) {
+  const alle = z.fertig + z.offen;
+  if (!alle) return '';
+  const platz = (n, cls, inhalt) => `<span class="fs-krone${cls}">${inhalt}</span>`.repeat(n);
+  const f = Math.min(z.fertig, KRONEN_MAX), o = Math.min(z.offen, KRONEN_MAX - f), rest = alle - f - o;
+  return `<div class="fs-trenn"></div><div class="fs-tafel-kopf"><span>Sammlungen</span><span>${_fmt(z.fertig)} von ${_fmt(alle)} geschafft</span></div>`
+    + `<div class="fs-kronen">${platz(f, ' fs-krone--da', iconHTML('crown', 14))}${platz(o, '', '')}${rest ? `<b>+${_fmt(rest)}</b>` : ''}</div>`;
+}
+
+/** Die Zahl hinter dem Titel zugeklappter Abschnitte. */
+export function kurzWerte(z) {
+  const best = _staerke(z);
+  return {
+    bilanz: z.fragen ? `${z.quote}% richtig` : '',
+    lernen: best ? `${best.name} ${_q(z.cp[best.m].c, z.cp[best.m].p)}%` : '',
+    probetest: z.tests.n ? `Schnitt ${z.tests.schnitt.toFixed(1).replace('.', ',')}` : '',
+    uv: z.uv.teileMax ? `${_fmt(z.uv.teile)} von ${_fmt(z.uv.teileMax)} Teilen` : '',
+  };
+}
+
 /** „Deine Bilanz": wie viel, wie gut, wie viele Wörter sicher. */
 export function bilanzHTML(z, ich) {
   const j = z.jetzt;
@@ -253,7 +287,7 @@ export function bilanzHTML(z, ich) {
   const archiv = z.geloescht
     ? `<div class="fs-fuss">${iconHTML('box', 14)}<span>Dazu ${_fmt(altW)} ${_plural(altW, 'Wort', 'Wörter')} aus ${_fmt(z.geloescht)} gelöschten ${_plural(z.geloescht, 'Sammlung', 'Sammlungen')}, ${_fmt(altS)} davon sicher</span></div>`
     : '';
-  return `<div class="fs-tafel">${_antwortenBlock(z.fragen, z.richtig, z.serie, ich)}${woerter}${archiv}</div>`;
+  return `<div class="fs-tafel">${_antwortenBlock(z.fragen, z.richtig, z.serie, ich)}${woerter}${_sammlungenBlock(z)}${archiv}</div>`;
 }
 
 /** Eine Übungsart als Zeile: Name, Prozent rechts, Balken, Unterzeile. */
@@ -264,19 +298,23 @@ export function artZeileHTML(icon, name, anteil, prozentHTML, sub, extra = '') {
     + `<div class="fs-art-sub">${sub}</div></div>`;
 }
 
+const ARTEN = [
+  { m: 'vocab', icon: 'book', name: 'Vokabeln' },
+  { m: 'spelling', icon: 'pencil', name: 'Rechtschreibung' },
+  { m: 'pronounce', icon: 'mic', name: 'Aussprache' },
+  { m: 'mixed_vocab', icon: 'test', name: 'Probetest' },
+];
+// Stärke: beste Quote unter den drei Übungsarten mit mindestens 10 Fragen.
+const _staerke = (z) => ARTEN.filter((a) => a.m !== 'mixed_vocab' && z.cp[a.m].p >= 10)
+  .sort((x, y) => _q(z.cp[y.m].c, z.cp[y.m].p) - _q(z.cp[x.m].c, z.cp[x.m].p))[0];
+
 /** „So lernst du": je Übungsart, wie viel davon richtig war, dazu die Stärke. */
 export function faehigkeitenHTML(z) {
-  const ARTEN = [
-    { m: 'vocab', icon: 'book', name: 'Vokabeln' },
-    { m: 'spelling', icon: 'pencil', name: 'Rechtschreibung' },
-    { m: 'pronounce', icon: 'mic', name: 'Aussprache' },
-    { m: 'mixed_vocab', icon: 'test', name: 'Probetest' },
-  ];
   const q = (m) => _q(z.cp[m].c, z.cp[m].p);
-  // Stärke: beste Quote unter den drei Übungsarten mit mindestens 10 Fragen.
-  const staerke = ARTEN.filter((a) => a.m !== 'mixed_vocab' && z.cp[a.m].p >= 10)
-    .sort((x, y) => q(y.m) - q(x.m))[0];
-  const zeilen = ARTEN.map((a) => {
+  const staerke = _staerke(z);
+  // Probetests haben ihren eigenen Abschnitt; hier stehen sie nur, wenn es noch Zahlen
+  // aus den früheren Prüfungen je Sammlung gibt (sonst stand immer „Noch nicht geübt“).
+  const zeilen = ARTEN.filter((a) => a.m !== 'mixed_vocab' || z.cp[a.m].p).map((a) => {
     const { p, c } = z.cp[a.m];
     const sicher = SUF[a.m] ? ` · ${_fmt(z.sicherJe[a.m])} ${_plural(z.sicherJe[a.m], 'Wort', 'Wörter')} sicher` : '';
     const sub = p ? `${_fmt(c)} von ${_fmt(p)} richtig${sicher}` : 'Noch nicht geübt';
