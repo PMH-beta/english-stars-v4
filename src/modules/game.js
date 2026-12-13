@@ -1,5 +1,5 @@
 // src/modules/game.js
-import { QPERROUND, EXAM_QUESTIONS, calcGrade, gradeText, UV_LVL, UV_MASTERY_MIN_ATTEMPTS, MASTERY_THRESHOLD } from './config.js';
+import { QPERROUND, EXAM_QUESTIONS, probetestFragen, calcGrade, gradeText, UV_LVL, UV_MASTERY_MIN_ATTEMPTS, MASTERY_THRESHOLD } from './config.js';
 import { effectivePct, isMastered, statKeyFor, getVocabStat, SP_TEILE, spWort, spKurz, spellingStand, wortScore, presetStatStore, merkeGeuebt, heuteTag, wiederAnker, wiederFaellig, wiederNachAntwort } from './stats.js';
 import { activeDeck, syncMirrorFromActiveDeck } from './decks.js';
 import { showScreen, showMenu, hideFeedback, showFeedback, TP_DISZ } from './ui.js';
@@ -33,7 +33,7 @@ window._progressSaved = false;
 window._pronounceAttempts = 0;
 window._lastModePct = 0;
 window.isExamMode = false;
-window.isProbetest = false;                // ephemerer Misch-Test (bis 2 Decks), kein Deck/kein Speichern
+window.isProbetest = false;                // ephemerer Misch-Test (beliebig viele Decks), kein Deck/kein Speichern
 window.isUV = false;                       // Gestaltwandler-Modus (Verben), kein Deck
 
 // ── Pool Utilities ──
@@ -490,7 +490,7 @@ function _rundeFertig(q){
 export function buildPool(m) {
   const vocab=window.VOCAB;
   let qs=[];
-  const examLimit=window.isExamMode ? Math.min(EXAM_QUESTIONS, vocab.length*3) : QPERROUND;
+  const examLimit=window.isProbetest ? probetestFragen(vocab.length) : window.isExamMode ? Math.min(EXAM_QUESTIONS, vocab.length*3) : QPERROUND;
   const limit=examLimit;
   const zieh=_ziehung(limit);
   if(window.isUV){
@@ -509,6 +509,11 @@ export function buildPool(m) {
   }
   if(m==='mixed_vocab'){
     const n1=Math.round(examLimit/3), n2=Math.round(examLimit/3), n3=examLimit-n1-n2;
+    if(window.isProbetest && examLimit===vocab.length){
+      // Langer Probetest: jedes Wort genau einmal, zufällig auf die drei Arten verteilt.
+      shuffle(vocab).forEach((v,i)=>qs.push(i<n1 ? bVocabMC(v) : i<n1+n2 ? bVocabType(v) : bVocabPronounce(v)));
+      return shuffle(qs);
+    }
     weightedPickUnique(vocab, v=>getVocabStat(v,'_mc'), n1).forEach(v=>qs.push(bVocabMC(v)));
     if(window.isExamMode) weightedPickUnique(vocab, v=>getVocabStat(v,'_sp'), n2).forEach(v=>qs.push(bVocabType(v)));
     else weightedPickUnique(vocab, _spGewicht, n2).forEach(v=>qs.push(bVocabSpelling(v)));

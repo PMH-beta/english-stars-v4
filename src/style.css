@@ -1432,7 +1432,6 @@ body.p-app #version-badge{
   text-align:left; font-family:var(--p-font); color:var(--p-ink); cursor:pointer;
 }
 .p-ptw-zeile.is-an{ background:var(--p-ok); }
-.p-ptw-zeile.is-gesperrt{ opacity:.42; }
 .p-ptw-haken{
   width:32px; height:32px; flex:none;
   border:var(--p-rahmen); border-radius:9px; background:var(--p-karte-hell);
@@ -1443,6 +1442,14 @@ body.p-app #version-badge{
 .p-ptw-zeile.is-an .p-ptw-haken > canvas{ visibility:visible; }
 .p-ptw-name{ display:block; font:900 14px var(--p-font); }
 .p-ptw-sub{ display:flex; align-items:center; gap:6px; margin-top:2px; font:700 11px var(--p-font); color:var(--p-text-2); }
+/* Überschrift je Schuljahr mit „Alle“, darunter die Länge des Tests (14.12.2026). */
+.p-ptw-gruppe{ flex:none; display:flex; align-items:center; justify-content:space-between; gap:9px; }
+.p-ptw-zeile + .p-ptw-gruppe{ margin-top:7px; }
+.p-ptw-gruppe .p-kicker{ border:0; padding:0; }
+.p-ptw-alle{ min-width:64px; min-height:34px; justify-content:center; border-radius:12px; font-family:var(--p-font); color:var(--p-ink); }
+.p-ptw-info{ flex:none; margin-top:12px; font:700 12px/1.4 var(--p-font); color:var(--p-text-akzent); text-align:center; }
+.p-ptw-info b{ font-weight:900; }
+.p-ptw-info + .p-ptw-knoepfe{ margin-top:12px; }
 .p-ptw-knoepfe{ display:flex; gap:10px; margin-top:16px; flex:none; }
 .p-ptw-knopf{
   flex:1; height:56px;

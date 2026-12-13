@@ -1,10 +1,13 @@
 // src/modules/config.js
 // Zentrale Konstanten und Konfiguration
 
-export const APP_VERSION = 'v4.0.632';
+export const APP_VERSION = 'v4.0.633';
 
 export const QPERROUND = 20;
 export const EXAM_QUESTIONS = 30;
+// Probetest (Nutzer 14.12.2026): so lang, wie die gewählten Sammlungen sind — ab 30
+// Wörtern kommt jedes genau einmal dran; darunter wie bisher bis zu 30 Fragen.
+export const probetestFragen = (woerter) => Math.max(woerter, Math.min(EXAM_QUESTIONS, woerter * 3));
 export const MAX_PRESET_CATEGORIES = 2;
 
 export function calcGrade(pct) {

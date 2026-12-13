@@ -7,7 +7,7 @@ import { releaseMicStream, stopVisualizer, voskStop, speakWord, aufnahmeBeenden,
 import { signIn, signUp, signOut, resendConfirmation, requestPasswordReset, updatePassword, signInWithGoogle } from './auth.js';
 import { cloudLoad, cloudReset, saveDeck, saveWordStats, saveExam, markDirty, flushPendingSync, setCloudConfirmed, getPendingCount, setKnownSig, cloudChangedRemotely, queuePresetStatDelete, deleteProbetest, isUUID, isCloudConfirmed } from './sync.js';
 import { commitDirty } from './dialog.js';
-import { isIOS, isStandalone } from './config.js';
+import { isIOS, isStandalone, probetestFragen } from './config.js';
 import { vorleseWort } from './aussprache-pruefen.js';
 import { setGrundton, clearGrundton } from './screen-shell.js';
 import { weichUmbauen } from './klapp-anim.js';
@@ -25,7 +25,7 @@ import { renderFriendsSection, refreshFriendBadge, friendProgress, subscribeFrie
 import { renderCampaign, renderCampaignDemo, updateTalerBadge, refreshClaimedTaler } from './campaign.js';
 import { tourStarten, tourLaeuft, tourZurueck, tourAbbrechen, TOUR_SCHRITTE } from './tour.js';
 import { itemTag, forgeTag, forgeGrauTag, PART_ANIM } from './world.js';
-import { jahrGruppen, schuljahrVon } from './schuljahr.js';
+import { jahrGruppen, schuljahrVon, jahrName } from './schuljahr.js';
 import { schuljahrFenster, schuljahrGewaehlt, schuljahrText, jahrZeileHTML } from './schuljahr-ansicht.js';
 import { wochenStand, wochenKnopfText, lernTageFrom, frischGeschafftAbholen, WOCHE_TALER, TAG_SCHWELLE } from './lernwoche.js';
 import { wochenKnopfHTML, feuerAnteil, feuerAnmalen } from './wochenfeuer.js';
@@ -1139,22 +1139,32 @@ export function uvTrainRename(id) {
   });
 }
 
-// ── Probetest: ephemerer Misch-Test über bis zu 2 Vokabelsammlungen ──
+// ── Probetest: ephemerer Misch-Test über beliebig viele Vokabelsammlungen ──
 // Baut window.VOCAB aus der Vereinigung der gewählten Decks, ohne aktives Deck
 // (→ kein lastExam/Sync), und startet eine Prüfungsrunde (mixed_vocab).
-export function startProbetest(deckIds) {
-  const SD = window.SD;
-  const ids = (deckIds || []).filter(id => SD.decks[id]).slice(0, 2);
-  if (!ids.length) return;
+// Wörter der gewählten Sammlungen, jedes nur einmal (auch für die Längen-Anzeige).
+function _testWoerter(ids) {
   const seen = new Set();
   const union = [];
   for (const id of ids) {
-    for (const v of (SD.decks[id].vocab || [])) {
+    for (const v of (window.SD.decks[id]?.vocab || [])) {
       const k = (v.de || '').trim().toLowerCase() + '|' + (v.en || '').trim().toLowerCase();
       if (seen.has(k)) continue;
       seen.add(k); union.push(v);
     }
   }
+  return union;
+}
+// Name im Verlauf: bis zu drei Sammlungen ausgeschrieben, sonst „A + B + 4 weitere“.
+function _testName(t) {
+  const namen = (t.decks || []).map(d => d.name || '').filter(Boolean);
+  return namen.length > 3 ? namen.slice(0, 2).join(' + ') + ' + ' + (namen.length - 2) + ' weitere' : namen.join(' + ');
+}
+export function startProbetest(deckIds) {
+  const SD = window.SD;
+  const ids = (deckIds || []).filter(id => SD.decks[id]);
+  if (!ids.length) return;
+  const union = _testWoerter(ids);
   if (!union.length) {
     window.esAlert({ icon: '📭', title: 'Keine Wörter', body: 'Die gewählten Sammlungen enthalten keine Vokabeln.' });
     return;
@@ -1183,7 +1193,7 @@ export function toggleProbetestHistory() {
 // Ein Verlaufseintrag als Karte (geteilt: Vokabeln-Tab + Fortschritt-Seite).
 // Mit idx (nur Vokabeln-Tab): 🗑️-Button zum Löschen des Eintrags.
 function _probetestEntryHtml(t, idx) {
-  const names = (t.decks || []).map(d => window.escHtml(d.name || '')).join(' + ') || '—';
+  const names = window.escHtml(_testName(t)) || '—';
   const dateStr = new Date(t.date || Date.now()).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
   // Note faerbt den Chip: 1-2 mint, 3-4 amber, ab 5 rosa.
   const notenTon = t.grade <= 2 ? 'var(--p-ok)' : (t.grade <= 4 ? 'var(--p-gold)' : 'var(--p-falsch)');
@@ -1208,7 +1218,7 @@ export async function deleteProbetestEntry(idx) {
   const hist = Array.isArray(window.SD?.probetests) ? window.SD.probetests : [];
   const t = hist[idx];
   if (!t) return;
-  const names = (t.decks || []).map(d => d.name || '').filter(Boolean).join(' + ') || 'Probetest';
+  const names = _testName(t) || 'Probetest';
   const ok = await window.esConfirm({
     icon: '🗑️', danger: true, ok: 'Löschen',
     title: 'Probetest löschen?',
@@ -1232,7 +1242,7 @@ export function renderProbetestSection() {
   const open = _probetestExpanded;
   const sub = hist.length
     ? hist.length + ' Test' + (hist.length === 1 ? '' : 's') + ' · zum Aufklappen tippen'
-    : 'Gemischte Prüfung aus bis zu 2 Sammlungen';
+    : 'Gemischte Prüfung aus deinen Sammlungen';
   // Zeilenkarte mit Symbolkachel links, wie im Entwurf. Das Auf- und Zuklappen
   // haengt NUR am Kopf — Klicks im offenen Bereich (Start, Verlauf) duerfen die
   // Karte nicht wieder schliessen.
@@ -1263,19 +1273,23 @@ export function renderProbetestSection() {
   el.innerHTML = html;
 }
 
-// Auswahl-Popup: bis zu 2 Sammlungen ankreuzen, dann „Start".
+// Auswahl-Popup: beliebig viele Sammlungen ankreuzen, dann „Start". Der Test wächst mit
+// den Wörtern (Nutzer 14.12.2026, vorher höchstens zwei); die Zeile über den Knöpfen
+// sagt, wie lang er wird. Bei mehreren Schuljahren steht je Jahr eine Überschrift.
+const SEK_JE_FRAGE = 10;   // geschätzt: antippen ~5 s, schreiben und sprechen ~12 s
 export function openProbetestPicker() {
   const SD = window.SD;
   const decks = Object.keys(SD.decks || {})
     .filter(id => deckMode(SD.decks[id]) === 'free' && (SD.decks[id].vocab || []).length > 0)
-    .map(id => ({ id, name: SD.decks[id].name, n: SD.decks[id].vocab.length }));
+    .map(id => ({ id, name: SD.decks[id].name, n: SD.decks[id].vocab.length, createdAt: SD.decks[id].createdAt, platz: SD.decks[id].sortOrder ?? SD.decks[id].createdAt ?? 0 }))
+    .sort((a, b) => a.platz - b.platz);   // wie in der Liste
   if (!decks.length) {
     window.esAlert({ icon: '📚', title: 'Noch keine Sammlungen',
       body: 'Für einen Probetest brauchst du mindestens eine Vokabelsammlung mit Wörtern.\n\nLeg unten unter „Vokabelsammlungen" eine Sammlung an und füge Wörter hinzu — dann kannst du sie hier für einen Test auswählen.' });
     return;
   }
   // Aussehen nach Fragment 2.7: helle Karte, Emblem 64 + Rahmen, Zeilen mit
-  // Kästchen (gewählt: Mint + heller Haken auf Tinte, gesperrt: blass).
+  // Kästchen (gewählt: Mint + heller Haken auf Tinte).
   const overlay = document.createElement('div');
   overlay.className = 'p-dlg-grund p-ptw-grund';
   const card = document.createElement('div');
@@ -1283,43 +1297,72 @@ export function openProbetestPicker() {
   card.innerHTML =
     '<div class="p-ptw-emblem">' + iconHTML('test', 42) + '</div>'
     + '<div class="p-ptw-titel">Probetest</div>'
-    + '<div class="p-ptw-lead">Bis zu 2 Sammlungen wählen — gemischte Prüfung, ohne Speichern.</div>';
+    + '<div class="p-ptw-lead">Wähl so viele Sammlungen, wie du willst. Je mehr Wörter, desto länger der Test.</div>';
   const list = document.createElement('div');
   list.className = 'p-ptw-liste';
   const selected = new Set();
 
+  const info = document.createElement('div');
+  info.className = 'p-ptw-info';
+  info.setAttribute('aria-live', 'polite');
   const startBtn = document.createElement('button');
   startBtn.className = 'p-ptw-knopf p-ptw-knopf--start';
   startBtn.textContent = 'Start';
 
   function refresh() {
-    list.querySelectorAll('button').forEach(r => {
-      const on = selected.has(r._deckId);
-      r.classList.toggle('is-an', on);
-      r.classList.toggle('is-gesperrt', !on && selected.size >= 2);
+    list.querySelectorAll('.p-ptw-zeile').forEach(r => {
+      const an = selected.has(r._deckId);
+      r.classList.toggle('is-an', an);
+      r.setAttribute('aria-pressed', an);
+    });
+    list.querySelectorAll('.p-ptw-alle').forEach(b => {
+      b.textContent = b._ids.every(id => selected.has(id)) ? 'Keine' : 'Alle';
     });
     const none = selected.size === 0;
     startBtn.disabled = none;
     startBtn.classList.toggle('is-aus', none);
+    if (none) { info.textContent = 'Noch nichts gewählt'; return; }
+    const fragen = probetestFragen(_testWoerter([...selected]).length);
+    const min = Math.max(1, Math.round(fragen * SEK_JE_FRAGE / 60));
+    info.innerHTML = '<b>' + fragen + ' ' + (fragen === 1 ? 'Frage' : 'Fragen') + '</b> · etwa ' + min + ' ' + (min === 1 ? 'Minute' : 'Minuten');
   }
 
-  decks.forEach(d => {
-    const row = document.createElement('button');
-    row.type = 'button';
-    row._deckId = d.id;
-    row.className = 'p-ptw-zeile';
-    row.innerHTML =
-      '<span class="p-ptw-haken">' + iconHTML('checkLight', 14) + '</span>'
-      + '<span class="p-wachs"><span class="p-ptw-name">' + window.escHtml(d.name) + '</span>'
-      + '<span class="p-ptw-sub">' + iconHTML('pencil', 14) + d.n + ' Wörter</span></span>';
-    row.addEventListener('click', () => {
-      if (selected.has(d.id)) selected.delete(d.id);
-      else { if (selected.size >= 2) return; selected.add(d.id); }
-      refresh();
+  const gruppen = jahrGruppen(schuljahrVon(SD), decks).filter(g => g.decks.length);
+  for (const g of gruppen) {
+    if (decks.length > 1) {
+      const kopf = document.createElement('div');
+      kopf.className = 'p-ptw-gruppe';
+      kopf.innerHTML = '<div class="p-kicker">' + (gruppen.length > 1 ? 'Schuljahr ' + jahrName(g.jahr) : 'Deine Sammlungen') + '</div>';
+      const alle = document.createElement('button');
+      alle.type = 'button';
+      alle.className = 'p-chip p-ptw-alle';
+      alle._ids = g.decks.map(d => d.id);
+      alle.addEventListener('click', () => {
+        const an = alle._ids.every(id => selected.has(id));
+        alle._ids.forEach(id => (an ? selected.delete(id) : selected.add(id)));
+        refresh();
+      });
+      kopf.appendChild(alle);
+      list.appendChild(kopf);
+    }
+    g.decks.forEach(d => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row._deckId = d.id;
+      row.className = 'p-ptw-zeile';
+      row.innerHTML =
+        '<span class="p-ptw-haken">' + iconHTML('checkLight', 14) + '</span>'
+        + '<span class="p-wachs"><span class="p-ptw-name">' + window.escHtml(d.name) + '</span>'
+        + '<span class="p-ptw-sub">' + iconHTML('pencil', 14) + d.n + (d.n === 1 ? ' Wort' : ' Wörter') + '</span></span>';
+      row.addEventListener('click', () => {
+        if (selected.has(d.id)) selected.delete(d.id); else selected.add(d.id);
+        refresh();
+      });
+      list.appendChild(row);
     });
-    list.appendChild(row);
-  });
+  }
   card.appendChild(list);
+  card.appendChild(info);
 
   const btnRow = document.createElement('div');
   btnRow.className = 'p-ptw-knoepfe';
@@ -1330,7 +1373,7 @@ export function openProbetestPicker() {
   startBtn.addEventListener('click', () => {
     if (!selected.size) return;
     overlay.remove();
-    startProbetest([...selected]);
+    startProbetest(decks.map(d => d.id).filter(id => selected.has(id)));
   });
   btnRow.appendChild(cancel);
   btnRow.appendChild(startBtn);
