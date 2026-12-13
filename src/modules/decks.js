@@ -3,6 +3,8 @@ import { effectivePct, statKeyFor, wortScore } from './stats.js';
 import { markDirty, deleteCloudDeck, deleteCloudWordStats, deleteCloudPresetStats, saveDeck } from './sync.js';
 import { commitDirty } from './dialog.js';
 import { iconHTML } from './pixel-icons.js';
+import { schuljahrVon, jahrGruppen } from './schuljahr.js';
+import { schuljahrKnopfHTML, jahrZeileHTML } from './schuljahr-ansicht.js';
 import { TALER_MIN_WOERTER } from './campaign-balance.js';
 import { weichUmbauen } from './klapp-anim.js';
 import { sammlungArchivieren } from './profil-statistik.js';
@@ -12,9 +14,9 @@ import { namenPrompt, pruefeEintrag, eintragFehlerText, fehlerSatz, liveUeberset
 //  UI STATE
 // ────────────────────────────────────────────────
 let _expandedDeckId = null;
-// SA-1 (10.12.2026): Fach „Geschafft“ (100-%-Sammlungen) zu- oder aufgeklappt — nur
-// für diese Sitzung, kein gespeichertes Feld; berechnet wird es aus dem Lernstand.
-let _geschafftOffen = false;
+// Schuljahre auf- oder zugeklappt ({ 2026: true }) — nur für diese Sitzung, kein
+// gespeichertes Feld. Ohne Eintrag: das aktive Jahr offen, die anderen zu.
+const _jahrOffen = {};
 let _dragState = null;
 
 // ────────────────────────────────────────────────
@@ -251,10 +253,12 @@ export function renderDecks(mode) {
   c.innerHTML = '';
 
   const ids = _getSortedDeckIds(mode);
-  // Kopfzeile (Überschrift) nur zeigen, wenn Sammlungen da sind.
+  // Kopfzeile (Überschrift + Schuljahr) nur zeigen, wenn Sammlungen da sind.
   if (mode === 'free') {
     const hdr = document.getElementById('free-decks-header');
     if (hdr) hdr.style.display = (ids.length === 0) ? 'none' : 'flex';
+    const sjp = document.getElementById('schuljahr-platz');
+    if (sjp) sjp.innerHTML = schuljahrKnopfHTML();
   }
   // Neu/leer (Vokabeln): nur die Auswahl Vorlage / eigene Sammlung zeigen.
   if (mode === 'free' && ids.length === 0) { _renderEmptyChooser(c); return; }
@@ -266,53 +270,47 @@ export function renderDecks(mode) {
   newBtn.addEventListener('click', () => window.newDeckFlow(mode));
   c.appendChild(newBtn);
 
-  // SA-1 (10.12.2026): oben „Gerade dran“ (unter 100 %), darunter das Fach „Geschafft“
-  // mit allen fertigen Sammlungen, zugeklappt. Nichts wird gelöscht; Kampf und
-  // Probetest nutzen weiter alle Wörter. Ohne fertige Sammlung bleibt die Liste wie bisher.
+  // Fertige Sammlungen (100 %) bleiben an ihrem Platz und werden golden mit Krone
+  // (Nutzer 14.12.2026, ersetzt das Fach „Geschafft“ SA-1). Gibt es mehr als ein
+  // Schuljahr, steht je Jahr eine Zeile zum Auf- und Zuklappen darüber: das aktive
+  // offen, die anderen zu. Kampf und Probetest nutzen weiter alle Wörter.
   const prog = {};
   for (const id of ids) prog[id] = deckProgress(SD.decks[id]);
-  const fertig = ids.filter(id => prog[id].total > 0 && prog[id].overallPct >= 100);
-  const dran = ids.filter(id => !fertig.includes(id));
-  if (fertig.length && dran.length) {
-    const k = document.createElement('div');
-    k.className = 'p-kicker p-dran-kicker';
-    k.textContent = 'Gerade dran';
-    c.appendChild(k);
-  }
-  dran.forEach(id => c.appendChild(_deckKarte(id, prog[id])));
-  if (fertig.length) {
-    const offen = _geschafftOffen || fertig.includes(_expandedDeckId);
-    const woerter = new Set();
-    for (const id of fertig) for (const v of SD.decks[id].vocab) woerter.add((v.de + '|' + v.en).toLowerCase());
+  const gruppen = jahrGruppen(mode === 'free' ? schuljahrVon(SD) : null, ids.map(id => ({ id, createdAt: SD.decks[id].createdAt })));
+  const karten = (g, ziel) => g.decks.forEach(({ id }) => {
+    const k = _deckKarte(id, prog[id]);
+    if (g.jahr) k.dataset.jahr = g.jahr;
+    ziel.appendChild(k);
+  });
+  if (gruppen.length === 1) { karten(gruppen[0], c); return; }
+  for (const g of gruppen) {
+    const offen = g.decks.some(d => d.id === _expandedDeckId) || (_jahrOffen[g.jahr] ?? g.aktiv);
     const huelle = document.createElement('div');
-    huelle.className = 'p-geschafft-huelle' + (offen ? ' is-offen' : '');
-    huelle.innerHTML = `
-      <button type="button" class="p-geschafft" onclick="toggleGeschafft()" aria-expanded="${offen}">
-        <span class="p-geschafft-icon">${iconHTML('crown', 28)}
-          <canvas data-ui="sparkle" data-d="0" width="7" height="7" class="p-geschafft-funke p-geschafft-funke--1"></canvas>
-          <canvas data-ui="sparkle" data-d="6" width="7" height="7" class="p-geschafft-funke p-geschafft-funke--2"></canvas>
-        </span>
-        <span class="p-wachs">
-          <span class="p-geschafft-kicker">Geschafft · ${fertig.length} ${fertig.length === 1 ? 'Sammlung' : 'Sammlungen'}</span>
-          <span class="p-geschafft-zahl">${woerter.size}<span class="p-geschafft-einheit">${woerter.size === 1 ? 'Wort' : 'Wörter'} gelernt</span></span>
-        </span>
-        <span class="p-chevron">${iconHTML('chevron', 14)}${iconHTML('chevronUpLight', 14)}</span>
-      </button>`;
-    if (offen) fertig.forEach(id => huelle.appendChild(_deckKarte(id, prog[id])));
+    huelle.className = 'sj-gruppe';
+    huelle.dataset.jahr = g.jahr;
+    huelle.innerHTML = jahrZeileHTML(g.jahr, offen, g.decks.length, g.decks.filter(d => istFertig(prog[d.id])).length,
+      ['Sammlung', 'Sammlungen'], `toggleSchuljahr(${g.jahr})`);
+    if (offen) karten(g, huelle);
     c.appendChild(huelle);
   }
 }
 
-// SA-1: Fach „Geschafft“ auf- und zuklappen (weich wie die Karten).
-export function toggleGeschafft() {
-  const sel = '#' + _activeDecksContainerId() + ' .p-geschafft-huelle';
-  weichUmbauen(sel, () => {
-    const zu = document.querySelector(sel)?.classList.contains('is-offen');
-    _geschafftOffen = !zu;
+// Eine Sammlung ist fertig, wenn alle drei Übungsarten auf 100 % stehen.
+const istFertig = (p) => p.total > 0 && p.overallPct >= 100;
+
+// Schuljahr auf- und zuklappen (weich wie die Karten).
+export function toggleSchuljahr(jahr) {
+  const alle = '#' + _activeDecksContainerId() + ' .sj-gruppe', sel = alle + '[data-jahr="' + Number(jahr) + '"]';
+  weichUmbauen(alle, () => {
+    const zu = document.querySelector(sel + ' > .sj-zeile')?.getAttribute('aria-expanded') === 'true';
+    _jahrOffen[jahr] = !zu;
     if (zu && _expandedDeckId && document.querySelector(sel + ' [data-deck-id="' + CSS.escape(_expandedDeckId) + '"]')) _expandedDeckId = null;
     renderDecks();
   }, sel);
 }
+
+// Siegel statt „100%“ auf fertigen Karten (Vokabeln und Trainingsplatz).
+export const FERTIG_SIEGEL = `<div class="p-siegel" role="img" aria-label="100 %, geschafft">${iconHTML('crown', 28)}</div>`;
 
 // Eine Sammlungskarte (vorher direkt in renderDecks).
 function _deckKarte(id, p) {
@@ -325,10 +323,11 @@ function _deckKarte(id, p) {
       .filter(([m, k]) => talerGeholt(id + '|' + k) || (!zuKlein && m.total > 0 && m.mastered === m.total)).length;
     const isActive = id === SD.activeDeckId;
     const isExpanded = id === _expandedDeckId;
+    const fertig = istFertig(p);
     const dt = new Date(deck.createdAt);
     const dateStr = dt.toLocaleDateString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric'});
     const card = document.createElement('div');
-    card.className = 'p-sammlung' + (isExpanded ? ' is-offen' : '') + (isActive ? ' is-aktiv' : '');
+    card.className = 'p-sammlung' + (isExpanded ? ' is-offen' : '') + (isActive ? ' is-aktiv' : '') + (fertig ? ' is-fertig' : '');
     card.dataset.deckId = id;
     const artChip = deck.deckPath === 'preset'
       ? '<span class="p-chip p-chip--vorlage">Vorlage</span>'
@@ -346,7 +345,7 @@ function _deckKarte(id, p) {
           <div class="p-sammlung-chips">${artChip}${talerChip}</div>
         </div>
         <div class="p-sammlung-rechts">
-          <div class="p-sammlung-pct">${p.overallPct}%</div>
+          ${fertig ? FERTIG_SIEGEL : `<div class="p-sammlung-pct">${p.overallPct}%</div>`}
           <div class="p-chevron">${iconHTML('chevron', 14)}${iconHTML('chevronUpLight', 14)}</div>
         </div>
       </div>
@@ -511,13 +510,14 @@ function _moveDrag(clientY) {
   const { el, ph, offsetY } = _dragState;
   el.style.top = (clientY - offsetY) + 'px';
   const container = document.getElementById(_activeDecksContainerId());
-  const cards = [...container.querySelectorAll('.p-sammlung')].filter(c => c !== el);
+  // Nur im eigenen Schuljahr verschieben: das Jahr folgt aus dem Anlegedatum.
+  const cards = [...container.querySelectorAll('.p-sammlung')].filter(c => c !== el && c.dataset.jahr === el.dataset.jahr);
   let insertBefore = null;
   for (const c of cards) {
     const r = c.getBoundingClientRect();
     if (clientY < r.top + r.height / 2) { insertBefore = c; break; }
   }
-  if (insertBefore) insertBefore.before(ph);   // SA-1: Karte kann im Fach „Geschafft“ liegen
+  if (insertBefore) insertBefore.before(ph);   // die Karte kann in einem Schuljahr liegen
   else if (cards.length) cards[cards.length - 1].after(ph);
   else container.appendChild(ph);
 }

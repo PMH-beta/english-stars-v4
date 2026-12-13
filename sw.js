@@ -77,6 +77,7 @@ const PRECACHE = [
   // ohne sie startete ein frisch geladener Stand offline nicht.
   './src/modules/lernwoche.js', './src/modules/klappen.js',
   './src/modules/profil-statistik.js',
+  './src/modules/schuljahr.js', './src/modules/schuljahr-ansicht.js',
 ];
 
 // Kampfplätze als fertige Bilder (Update 1, zusammen 1,7 MB) — vorher kamen sie

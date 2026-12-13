@@ -4,6 +4,7 @@ import { supabase } from './supabase.js';
 import { persist } from './storage.js';
 import { lernTageFrom, ZIEL_STANDARD } from './lernwoche.js';
 import { wiederFrom } from './stats.js';   // LU-15   // LU-14 (Kreis-Import: nur zur Laufzeit gelesen)
+import { schuljahrBereinigt } from './schuljahr.js';
 
 // ────────────────────────────────────────────────
 //  UTILS
@@ -339,6 +340,8 @@ function _campaignFrom(profile) {
       // Gesamt-Zähler gelöschter Sammlungen (Profil-Statistik, 30.11.2026); nur Zahlen,
       // profil-statistik.js archivLesen bereinigt beim Lesen.
       archiv:     (c.archiv && typeof c.archiv === 'object' && !Array.isArray(c.archiv)) ? c.archiv : undefined,
+      // Schule oder einfach so, dazu die Schuljahre (14.12.2026, schuljahr.js).
+      schuljahr:  schuljahrBereinigt(c.schuljahr),
     };
   }
   return { claimed: [], talerSpent: 0, run: null, equipment: {}, bossWins: 0, round: 0, stats: {}, freeStart: false, carryPotions: null, runLen: 0 };
@@ -383,7 +386,8 @@ export async function saveProfile(sd, userId) {
   const campTrivial = !c || typeof c !== 'object'
     || (!(Array.isArray(c.claimed) && c.claimed.length) && !c.talerSpent && !c.run
         && !c.bossWins && !statsAny && !Object.keys(c.equipment || {}).length
-        && !(c.archiv && typeof c.archiv === 'object' && Object.keys(c.archiv).length));
+        && !(c.archiv && typeof c.archiv === 'object' && Object.keys(c.archiv).length)
+        && !c.schuljahr);
   if (!campTrivial) payload.campaign = c;
   const { data, error } = await fetchWithRetry(() => supabase
     .from('profiles')
@@ -431,8 +435,11 @@ export async function saveDeck(deck, userId) {
   }
 
   // Neues Deck: INSERT → Cloud gibt UUID zurück → lokal ersetzen
+  // Anlegedatum = wann die Sammlung entstand, nicht wann sie hochging: daraus folgt ihr
+  // Schuljahr (offline angelegt und erst später synchronisiert).
+  const angelegt = Number(deck.createdAt) > 0 ? new Date(Number(deck.createdAt)).toISOString() : now;
   const { data, error } = await fetchWithRetry(() => supabase
-    .from('decks').insert({ ...row, created_at: now }).select('id, updated_at').single());
+    .from('decks').insert({ ...row, created_at: angelegt }).select('id, updated_at').single());
   if (error) throw new Error('[sync] saveDeck insert: ' + error.message);
   _merkeTs('decks', [data]);   // S-3
 

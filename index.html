@@ -243,6 +243,7 @@
       <div id="probetest-section"></div>
       <div id="free-decks-header" class="p-sektionkopf">
         <div class="p-kicker">Vokabelsammlungen</div>
+        <div id="schuljahr-platz"></div>
       </div>
       <!-- Liste der Decks (dynamisch) — «+ Neue Sammlung» wird von renderDecks() als erstes Element eingefügt -->
       <div id="decks-container"></div>
@@ -318,6 +319,13 @@
     <div class="pf-tour-kachel"><canvas data-icon="map" width="14" height="14" style="width:28px;height:28px;image-rendering:pixelated;flex:none"></canvas></div>
     <div class="p-wachs"><div class="pf-tour-titel">App-Tour ansehen</div><div class="pf-tour-sub" id="pf-tour-sub"></div></div>
     <button class="pf-tour-knopf" onclick="tourAnsehen()">Starten</button>
+  </div>
+
+  <!-- SCHULJAHR (14.12.2026): für die Schule mit Schuljahr oder einfach so -->
+  <div class="pf-tour">
+    <div class="pf-tour-kachel"><canvas data-icon="calendar" width="14" height="14" style="width:28px;height:28px;image-rendering:pixelated;flex:none"></canvas></div>
+    <div class="p-wachs"><div class="pf-tour-titel">Schuljahr</div><div class="pf-tour-sub" id="pf-schuljahr-sub"></div></div>
+    <button class="pf-tour-knopf" onclick="schuljahrEinstellen()">Ändern</button>
   </div>
 
   <!-- APP INSTALLIEREN (8.1, F-61): nur im Browser — Dialog des Browsers oder Anleitung 9.2 -->

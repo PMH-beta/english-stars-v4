@@ -1,7 +1,7 @@
 // src/modules/ui.js
 import { persist, freshData, clearStorage, standFuerKonto } from './storage.js';
 import { effectivePct, statKeyFor } from './stats.js';
-import { syncMirrorFromActiveDeck, renderDecks, renderModeSubBy, migrateStatKeys, migrateDeckModes, deckMode, activeDeckIdForMode, createDeck, deleteDeck, tourAufgeklappt, _modusZeile, renameDeck, talerGeholt } from './decks.js';
+import { syncMirrorFromActiveDeck, renderDecks, renderModeSubBy, migrateStatKeys, migrateDeckModes, deckMode, activeDeckIdForMode, createDeck, deleteDeck, tourAufgeklappt, _modusZeile, renameDeck, talerGeholt, FERTIG_SIEGEL } from './decks.js';
 import { getPresetCategories } from './vocab.js';
 import { releaseMicStream, stopVisualizer, voskStop, speakWord, aufnahmeBeenden, _shouldUseVosk } from './speech.js';
 import { signIn, signUp, signOut, resendConfirmation, requestPasswordReset, updatePassword, signInWithGoogle } from './auth.js';
@@ -25,6 +25,8 @@ import { renderFriendsSection, refreshFriendBadge, friendProgress, subscribeFrie
 import { renderCampaign, renderCampaignDemo, updateTalerBadge, refreshClaimedTaler } from './campaign.js';
 import { tourStarten, tourLaeuft, tourZurueck, tourAbbrechen, TOUR_SCHRITTE } from './tour.js';
 import { itemTag, forgeTag, forgeGrauTag, PART_ANIM } from './world.js';
+import { jahrGruppen, schuljahrVon } from './schuljahr.js';
+import { schuljahrFenster, schuljahrGewaehlt, schuljahrText, jahrZeileHTML } from './schuljahr-ansicht.js';
 import { wochenStand, wochenKnopfText, lernTageFrom, frischGeschafftAbholen, WOCHE_TALER, TAG_SCHWELLE } from './lernwoche.js';
 import { wochenKnopfHTML, feuerAnteil, feuerAnmalen } from './wochenfeuer.js';
 
@@ -673,9 +675,10 @@ function _uvTrack(deck) {
 // getrennt: ein Verb im „Nur Simple Past"-Deck bleibt für „Nur Participle" UND
 // für „Beide Formen" frei wählbar; gesperrt ist es nur für ein weiteres Deck
 // mit derselben Auswahl. 'open' (nach Reset) sperrt konservativ alle drei Töpfe.
+// Seit 14.12.2026 sperren nur Decks des aktiven Schuljahrs: im neuen Jahr ist alles frei.
 function _uvClaimedByTrack() {
   const m = { past: new Set(), pp: new Set(), both: new Set() };
-  for (const d of _trainingDecks()) {
+  for (const d of jahrGruppen(schuljahrVon(window.SD), _trainingDecks())[0].decks) {
     const t = d.uvForms === 'past' ? 'past' : d.uvForms === 'pp' ? 'pp' : d.uvForms === 'open' ? null : 'both';
     for (const v of (d.vocab || [])) {
       if (t) m[t].add(v.en);
@@ -705,6 +708,33 @@ export function uvTrainToggleDeck(id) {
   }, '#uv-training-section .tp-deck[data-deck-id="' + CSS.escape(id) + '"]');
 }
 
+// Fertig (golden mit Krone) wie bei den Vokabeln: alle drei Disziplinen auf 100 %.
+const TP_ARTEN = ['erkennen', 'schmieden', 'verzaubern'];
+const _trainFertig = (per) => per.some((p) => p.total > 0) && per.every((p) => p.mastered >= p.total);
+
+// Trainings-Decks; gibt es mehr als ein Schuljahr, je Jahr eine Zeile zum Auf- und
+// Zuklappen wie bei den Vokabelsammlungen (nur für diese Sitzung gemerkt).
+const _tpJahrOffen = {};
+function _trainListeHtml(decks) {
+  const gruppen = jahrGruppen(schuljahrVon(window.SD), decks);
+  if (gruppen.length === 1) return decks.map(_trainDeckCardHtml).join('');
+  return gruppen.map((g) => {
+    const offen = g.decks.some((d) => d.id === _uvTrainExpandedId) || (_tpJahrOffen[g.jahr] ?? g.aktiv);
+    const fertig = g.decks.filter((d) => _trainFertig(TP_ARTEN.map((a) => uvTrainProgress(d, a)))).length;
+    return `<div class="sj-gruppe" data-jahr="${g.jahr}">${jahrZeileHTML(g.jahr, offen, g.decks.length, fertig, ['Deck', 'Decks'], `uvTrainToggleJahr(${g.jahr})`)}`
+      + `${offen ? g.decks.map(_trainDeckCardHtml).join('') : ''}</div>`;
+  }).join('');
+}
+export function uvTrainToggleJahr(jahr) {
+  const alle = '#uv-training-section .sj-gruppe', sel = alle + '[data-jahr="' + Number(jahr) + '"]';
+  weichUmbauen(alle, () => {
+    const zu = document.querySelector(sel + ' > .sj-zeile')?.getAttribute('aria-expanded') === 'true';
+    _tpJahrOffen[jahr] = !zu;
+    if (zu && _uvTrainExpandedId && document.querySelector(sel + ' [data-deck-id="' + CSS.escape(_uvTrainExpandedId) + '"]')) _uvTrainExpandedId = null;
+    renderUvTrainingSection();
+  }, sel);
+}
+
 function _trainDeckCardHtml(deck) {
   const per = ['erkennen', 'schmieden', 'verzaubern'].map((d) => uvTrainProgress(deck, d));
   const total = per.reduce((s, p) => s + p.total, 0);
@@ -732,7 +762,8 @@ function _trainDeckCardHtml(deck) {
     ? `<span class="p-chip p-chip--gold p-chip--icon">${iconHTML('coin', 14)}3/3 Taler</span>`
     : `<span class="p-chip p-chip--unverdient p-chip--icon">${iconHTML('coinOff', 14)}${talerEarned}/3 Taler</span>`;
   const zeile = (disc, klasse, p) => _modusZeile(TP_DISZ[disc].name, p, klasse, `startUvTraining('${id}','${disc}')`, talerGeholt(id + '|' + tk[disc]));
-  return `<div class="p-sammlung tp-deck${open ? ' is-offen' : ''}" data-deck-id="${window.escHtml(id)}">
+  const fertig = _trainFertig(per);
+  return `<div class="p-sammlung tp-deck${open ? ' is-offen' : ''}${fertig ? ' is-fertig' : ''}" data-deck-id="${window.escHtml(id)}">
     <div class="p-sammlung-kopf tp-deck-kopf" onclick="uvTrainToggleDeck('${id}')">
       <div class="p-wachs">
         <div class="p-sammlung-name">${window.escHtml(deck.name)}</div>
@@ -740,7 +771,7 @@ function _trainDeckCardHtml(deck) {
         <div class="p-sammlung-chips">${talerChip}</div>
       </div>
       <div class="p-sammlung-rechts">
-        <div class="p-sammlung-pct">${pct}%</div>
+        ${fertig ? FERTIG_SIEGEL : `<div class="p-sammlung-pct">${pct}%</div>`}
         <div class="p-chevron">${iconHTML('chevron', 14)}${iconHTML('chevronUpLight', 14)}</div>
       </div>
     </div>
@@ -780,7 +811,7 @@ export function renderUvTrainingSection() {
   if (open) {
     html += '<button onclick="uvTrainOpenCreate()" class="tp-neu">Neues Trainings-Deck</button>'
       + (decks.length
-        ? decks.map(_trainDeckCardHtml).join('')
+        ? _trainListeHtml(decks)
         : '<div class="p-zeilensub tp-leer">Noch kein Trainings-Deck angelegt.</div>');
   }
   html += '</div>';
@@ -1619,6 +1650,7 @@ function _forgeStation(m) {
         <div class="forge-title" data-obj="${window.escHtml(ob.name)}" data-past="${window.escHtml(objektName(ob.type, 'past'))}" data-pp="${window.escHtml(objektName(ob.type, 'pp'))}">${window.escHtml(objektName(ob.type, 'past'))}</div>
         <div class="forge-form">${iconHTML('hourglass', 14)}<span>Simple Past</span></div>
       </div>
+      ${m.complete ? FERTIG_SIEGEL : ''}
       <button class="forge-waffe-info" onclick="uvWaffenInfo(${m.c.idx})" aria-label="Info zur Waffe">i</button>
     </div>
     ${body}
@@ -1968,6 +2000,9 @@ export function showMenu() {
   // App-Tour (F-14): steht sie noch aus (neuer Spielstand), startet sie hier —
   // der Installier-Hinweis wartet dann bis zum nächsten Menü.
   if (window.SD.campaign?.tourSeen === false) { if (!tourLaeuft()) tourStarten('start'); }
+  // Schule oder einfach so: fragt bestehende Konten einmal — erst wenn der Stand aus der
+  // Cloud da ist (sonst überschriebe die Antwort die eines anderen Geräts).
+  else if (isCloudConfirmed() && !schuljahrGewaehlt()) schuljahrFenster({ mitRolle: true, pflicht: true }).then(() => showMenu());
   else installHinweisEinmal();  // 9.2: einmal beim dritten Start im Browser (iPhone/iPad)
 }
 
@@ -2024,6 +2059,8 @@ export function showEinstellungen() {
   // „App installieren" (F-61) nur im Browser — die installierte App braucht sie nicht.
   const inst = document.getElementById('pf-install');
   if (inst) inst.style.display = installMoeglich() ? '' : 'none';
+  const sjSub = document.getElementById('pf-schuljahr-sub');
+  if (sjSub) sjSub.textContent = schuljahrText();
   const tourSub = document.getElementById('pf-tour-sub');
   if (tourSub) tourSub.textContent = `Die wichtigsten Bereiche in ${TOUR_SCHRITTE} Schritten`;
   // Cloud-Konto als blaue Karte (8.1). Nicht angemeldet: gleiche Karte mit
@@ -2066,7 +2103,9 @@ export function showCharacterOnboarding() {
   renderCharacter();
   raumMalen(document.querySelector('#character-screen .ce-buehne'), { fuss: 28, s: 3 });
 }
-export function finishCharacterOnboarding() {
+export async function finishCharacterOnboarding() {
+  // Schule oder einfach so, samt Schuljahr (Nutzer 14.12.2026: gehört zum Anlegen).
+  if (!schuljahrGewaehlt()) await schuljahrFenster({ mitRolle: true, pflicht: true });
   // Neuer Spielstand: die App-Tour kommt genau einmal (F-14) — bis sie beendet
   // oder übersprungen ist. Gespeichert wird mit dem Avatar in charEditorUebernehmen.
   const sd = window.SD;
@@ -2075,6 +2114,9 @@ export function finishCharacterOnboarding() {
   charEditorUebernehmen();
   showMenu();
 }
+// Schuljahr-Knopf über den Sammlungen und „Ändern“ in den Einstellungen.
+export function schuljahrWechseln() { schuljahrFenster().then((ja) => { if (ja) showMenu(); }); }
+export function schuljahrEinstellen() { schuljahrFenster({ mitRolle: true }).then((ja) => { if (ja) showEinstellungen(); }); }
 // „Speichern" im Kopf (8.4–8.10): übernehmen und zurück ins Profil.
 export function charSpeichern() {
   charEditorUebernehmen();
