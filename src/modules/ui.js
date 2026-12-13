@@ -7,6 +7,8 @@ import { releaseMicStream, stopVisualizer, voskStop, speakWord, aufnahmeBeenden,
 import { signIn, signUp, signOut, resendConfirmation, requestPasswordReset, updatePassword, signInWithGoogle } from './auth.js';
 import { cloudLoad, cloudReset, saveDeck, saveWordStats, saveExam, markDirty, flushPendingSync, setCloudConfirmed, getPendingCount, setKnownSig, cloudChangedRemotely, queuePresetStatDelete, deleteProbetest, isUUID, isCloudConfirmed } from './sync.js';
 import { commitDirty } from './dialog.js';
+import { isIOS, isStandalone } from './config.js';
+import { vorleseWort } from './aussprache-pruefen.js';
 import { setGrundton, clearGrundton } from './screen-shell.js';
 import { weichUmbauen } from './klapp-anim.js';
 import { iconHTML } from './pixel-icons.js';
@@ -93,6 +95,10 @@ export function showScreen(id) {
   // ihre Kinder per flex-Column; ein Inline-'block' hebelte das aus (Emoji-Kreis,
   // Buttons und Trenner hingen linksbündig).
   el.style.display = 'flex';
+  // Tastatur zu, wenn das Textfeld mit seinem Screen verschwindet (iPhone: sie blieb
+  // sonst stehen und der Bereich darüber wurde nicht neu gezeichnet, 13.12.2026).
+  const feld = document.activeElement;
+  if (feld && /^(INPUT|TEXTAREA)$/.test(feld.tagName) && !el.contains(feld)) feld.blur();
   window.scrollTo(0, 0);
   el.scrollTop = 0;
   if (id === 'game-screen') document.body.classList.add('in-game');
@@ -121,7 +127,7 @@ export function showScreen(id) {
   // (Branch 3) statt sofort den Menü-Exit (Branch 4) auszulösen. NICHT aus dem
   // popstate-Handler heraus (= Zurück-Navigation) und nicht doppelt stapeln.
   const _isInAppScreen = id !== 'menu-screen' && !NAV_IGNORE.includes(id);
-  if (!_inPopstate && _isInAppScreen && !(history.state && history.state.esScreen)) {
+  if (!OHNE_VERLAUF && !_inPopstate && _isInAppScreen && !(history.state && history.state.esScreen)) {
     try { history.pushState({ esScreen: true }, ''); } catch (e) {}
   }
 }
@@ -145,6 +151,14 @@ export function showScreen(id) {
 // (Speichern-Nachfrage); (3) nicht im Menü → Menü; (4) im Menü → Toast-Hinweis,
 // nächster Zurück verlässt die PWA durch reine Propagation. Den finalen Exit
 // erzwingen wir nicht (Plattformgrenze, s. TWA-To-do).
+//
+// iPhone/iPad (13.12.2026, Meldung mit drei Bildern): In der installierten App gibt es
+// keinen Zurück-Knopf, nur das Wischen vom Rand — und das bietet iOS genau dann an, wenn
+// Verlaufseinträge da sind. Es soll dort nichts tun, also legen wir keine an. Im
+// Safari-Tab (und falls doch Verlauf da ist, z. B. nach der Google-Anmeldung) wird das
+// Wischen am Rand abgefangen (_randSperreIos); der Wächter bleibt dort als zweites Netz.
+const IST_IOS = isIOS();
+const OHNE_VERLAUF = IST_IOS && isStandalone();
 let _currentScreen = 'loading-screen';
 let _navActive = false;
 // Freund-Fortschritt: window.SD wird temporär durch den Stand des Freundes ersetzt.
@@ -162,12 +176,37 @@ function initBackNav() {
   if (_navActive) return;
   _navActive = true;
   window.addEventListener('popstate', _onBackNavPop);
+  if (IST_IOS) _randSperreIos();
+  if (OHNE_VERLAUF) return;
   // Gestengedeckter Re-Arm: stellt den Wächter nach App-Wechsel beim nächsten Tap
   // wieder her (capture, konsumiert nichts; touchstart passive → Scroll ungestört).
   document.addEventListener('pointerdown', _refreshGuardOnGesture, true);
   document.addEventListener('click', _refreshGuardOnGesture, true);
   document.addEventListener('touchstart', _refreshGuardOnGesture, { capture: true, passive: true });
   _armGuard();
+}
+
+// Wer am äußersten Rand ansetzt, will auf dem iPhone „zurück“ wischen: die Berührung
+// wird dort verbraucht. Ein Tipp ohne Wischen löst seinen Klick trotzdem aus.
+const RAND_PX = 22;
+function _randSperreIos() {
+  let start = null;
+  document.addEventListener('touchstart', (e) => {
+    start = null;
+    if (history.length < 2 || e.touches.length !== 1 || !e.cancelable) return;
+    const t = e.touches[0];
+    if (t.clientX > RAND_PX && t.clientX < window.innerWidth - RAND_PX) return;
+    e.preventDefault();
+    start = { x: t.clientX, y: t.clientY, ziel: e.target };
+  }, { capture: true, passive: false });
+  document.addEventListener('touchend', (e) => {
+    const s = start, t = e.changedTouches[0];
+    start = null;
+    if (!s || !t || Math.hypot(t.clientX - s.x, t.clientY - s.y) > 10) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(s.ziel.tagName)) s.ziel.focus();
+    s.ziel.click?.();
+  }, true);
+  document.addEventListener('touchcancel', () => { start = null; }, true);
 }
 
 // Einen Wächter-Eintrag legen — gleiche URL (kein Hash-Wechsel!), damit die
@@ -2310,7 +2349,7 @@ export function showFeedback(ok, text, sub) {
       const left = document.querySelector('.feedback-left');
       if (left) left.appendChild(speakEl);
     }
-    speakEl.onclick = () => speakWord(window.currentQ.answer);
+    speakEl.onclick = () => speakWord(vorleseWort(window.currentQ));
     speakEl.style.display = 'inline-flex';
   } else if (speakEl) {
     speakEl.style.display = 'none';

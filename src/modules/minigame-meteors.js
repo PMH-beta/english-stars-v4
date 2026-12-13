@@ -66,6 +66,7 @@ export function startMeteors({ host, de, answer, choices, prompt, fallMs, onMiss
   function _setzen() {
     const t = Math.max(0, Date.now() - startAt);
     btns.forEach(b => {
+      if (b._used) return;   // angetippt und falsch: bleibt stehen und verglüht
       const top = Math.min(AUF, b._top0 + b._v * t);
       b.style.top = top + 'px';
       // Falsche fallen an der Linie durch (wie bisher unten aus dem Feld).
@@ -108,6 +109,7 @@ export function startMeteors({ host, de, answer, choices, prompt, fallMs, onMiss
         verrauchen(btn);
         _markiere(btn, 'falsch');
         btn.style.pointerEvents = 'none';
+        setTimeout(() => btn.classList.add('ist-verglueht'), 700);
         if (onMiss) onMiss();
       }
     };

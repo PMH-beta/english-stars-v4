@@ -48,6 +48,7 @@ import { getPresetCategories } from './vocab.js';
 import { markDirty } from './sync.js';
 import { zaehleRichtig } from './lernwoche.js';
 import { feuerBonus } from './campaign-feuer.js';
+import { vorleseForm } from './aussprache-pruefen.js';
 
 // Titel in der Kopfleiste: Kachel in der Farbe der Knotenart + Wort (F.1, F.8, F.11).
 const _TITLE = {
@@ -1037,7 +1038,7 @@ function _startWave() {
       // Gehört wird die FORM — die Frage ist also nicht „welches Wort", sondern
       // welche Form dieses Verbs; die Auswahl sind lauter Verbformen.
       const choices = _shuffle([_displayEn(raw), ..._verbDistractors(v, which, ECHO_CHOICES - 1)]);
-      _ctx.mg = startEcho({ host, answer: _displayEn(raw), speakText: _displayEn(raw), choices,
+      _ctx.mg = startEcho({ host, answer: _displayEn(raw), speakText: vorleseForm(_displayEn(raw)), choices,
         prompt: head, timeLimitMs: zeit(ECHO_TIME_MS), onMiss: _onMiss, onResult: _onWave });
     } else {
       _ctx.mg = startLetterstorm({

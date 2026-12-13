@@ -15,6 +15,7 @@ import { zaehleRichtig, wochenStand, wochenChipHTML, frischGeschafftAbholen } fr
 import { tonWert, SCHLAEGE } from './audio.js';
 import { buehneFrage, buehneAntwort, buehneAus, buehneAktiv } from './wahl-buehne.js';
 import { schwungStart, schwungAus, schwungFrage, schwungStein, schwungAntwort, schwungAktiv, schwungWeiter } from './uebung-schwung.js';
+import { urteil, zielFormen, vorleseWort, sprechForm } from './aussprache-pruefen.js';
 
 // Game state – all on window.* so Commit B functions (still in index.html) can read them as globals
 window.isSchnellModus = false;            // gespiegelter Zustand des AKTIVEN Modus
@@ -1137,7 +1138,7 @@ export function showSelfRateButtons(grund) {
   if(!card) return;
   const old=document.getElementById('self-rate-wrap');
   if(old) old.remove();
-  const ans=window.currentQ.answer;
+  const ans=vorleseWort(window.currentQ);
   // Aussehen nach 4.11: „Lösung anhören" hellblau, Hinweis, zwei große Knöpfe —
   // in der Fragekarte; darunter erklärt Vondu, warum das Kind selbst entscheidet.
   const wrap=document.createElement('div');
@@ -1198,87 +1199,21 @@ function selfRate(ok) {
   else handleWrong();
 }
 
-// Gleich klingende Wörter, die die Spracherkennung statt der Verbform schreibt (F-G):
-// „eight" für ate, „blue" für blew … Nur Wörter, die kein anderes Verb der Liste sind.
-const GLEICH_KLANG={
-  ate:['eight'],won:['one'],blew:['blue'],rode:['road','rowed'],threw:['through'],wore:['war'],
-  thrown:['throne'],seen:['scene'],rose:['rows'],made:['maid'],sent:['cent','scent'],caught:['court'],
-  saw:['sore'],read:['red','reed'],flew:['flu'],knew:['new'],heard:['herd'],grown:['groan'],
-  sewn:['sown'],taught:['taut'],sought:['sort'],been:['bean'],
-  see:['sea'],know:['no'],write:['right'],buy:['by','bye'],hear:['here'],meet:['meat'],
-  steal:['steel'],wear:['where'],bear:['bare'],break:['brake'],sew:['so'],
-};
-
-export async function evaluateWithClaude(recognizedText, targetWord) {
-  const alts=recognizedText.split('|').map(a=>a.trim()).filter(a=>a);
-  // F-H: „go/walk" — jede Variante ist ein eigenes Ziel.
-  const targets=targetWord.toLowerCase().split('/').map(t=>t.replace(/^to /,'').trim()).filter(Boolean);
-  const gleich=window.currentQ?.gleich||{};
-  function lev(a,b){
-    const m=a.length,n=b.length;
-    if(!m) return n; if(!n) return m;
-    const dp=Array.from({length:m+1},(_,i)=>Array.from({length:n+1},(_,j)=>j===0?i:0));
-    for(let j=1;j<=n;j++) dp[0][j]=j;
-    for(let i=1;i<=m;i++) for(let j=1;j<=n;j++)
-      dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]:1+Math.min(dp[i-1][j],dp[i][j-1],dp[i-1][j-1]);
-    return dp[m][n];
-  }
-  function phon(w){
-    if(!w) return '';
-    let s=w.toLowerCase().replace(/[^a-zäöüß]/g,'');
-    s=s.replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'s')
-       .replace(/ph/g,'f').replace(/ck/g,'k').replace(/qu/g,'kw').replace(/x/g,'ks')
-       .replace(/sch/g,'sh').replace(/tsch/g,'ch')
-       .replace(/^kn/,'n').replace(/^wr/,'r').replace(/^ps/,'s').replace(/th/g,'t')
-       .replace(/[aeiouy]+/g,'a')
-       .replace(/[bp]/g,'b').replace(/[dt]/g,'d').replace(/[gk]/g,'g')
-       .replace(/[fv]/g,'f').replace(/[sz]/g,'s').replace(/[mn]/g,'n')
-       .replace(/(.)\1+/g,'$1');
-    return s;
-  }
-  const falsch=window.currentQ?.falsch||[];
-  const pruefe=(a,target)=>{
-    const tW=target.split(/\s+/);
-    // Gleich klingendes Wort / Doppelform auf das Zielwort zurückführen (F-G).
-    const cW=a.replace(/^to /,'').trim().split(/\s+/).map(w=>{
-      const t=tW.find(t=>(GLEICH_KLANG[t]||[]).includes(w)||(gleich[t]||[]).includes(w));
-      return t||w;
-    });
-    const c=cW.join(' ');
-    if(c===target) return true;
-    // F-F: andere Form desselben Verbs gehört (z. B. „sing“ für sang) → falsch.
-    if(falsch.length && !cW.includes(target) && cW.some(w=>falsch.includes(w))) return false;
-    if(tW.length>1){
-      const content=tW.filter(w=>w.length>2);
-      if(content.length>0 && content.every(w=>c.includes(w))) return true;
-      const cP=phon(c.replace(/\s+/g,'')), tP=phon(target.replace(/\s+/g,''));
-      if(cP===tP) return true;
-      if(tP.length>=4 && lev(cP,tP)/tP.length<=0.18) return true;
-      return false;
-    }
-    if(cW.includes(target)) return true;
-    if(target.length>=4){ for(const w of cW) if(w.length>=target.length && w.includes(target)) return true; }
-    for(const x of [c,...cW]){
-      if(!x) continue;
-      const d=lev(x,target);
-      if(target.length>=8 && d<=2) return true;
-      if(target.length>=5 && d<=1) return true;
-      if(target.length>=3 && d===0) return true;
-    }
-    const tP=phon(target);
-    if(!tP || tP.length<3) return false;
-    for(const x of [...cW, c.replace(/\s+/g,'')]){
-      const cP=phon(x);
-      if(!cP || cP.length<2) continue;
-      const ratio=Math.min(cP.length,tP.length)/Math.max(cP.length,tP.length);
-      if(ratio<0.6) continue;
-      if(cP===tP) return true;
-      if(1-(lev(cP,tP)/Math.max(tP.length,cP.length))>=0.85) return true;
-    }
-    return false;
-  };
-  const ok=targets.some(t=>alts.some(a=>pruefe(a,t)));
+// Was gehört wurde, wertet aussprache-pruefen.js. recognizedText: frei erkannte Texte,
+// mit „|“ getrennt, der letzte zuletzt gehört; gezielt: Wörter der gezielten Erkennung.
+export async function evaluateWithClaude(recognizedText, targetWord, gezielt=[]) {
+  const q=window.currentQ;
+  const {ok,wort}=urteil({
+    frei:recognizedText.split('|').map(a=>a.trim()).filter(Boolean), gezielt,
+    ziele:zielFormen(targetWord, q?.gleich), falsch:q?.falsch||[], deck:(window.VOCAB||[]).map(v=>sprechForm(v.en)),
+  });
   if(window.answered || window.currentQ?.type!=='pronounce') return;
+  // „Gehört“: bei richtig die Antwort, wie sie geschrieben wird (nie „for“ statt „four“),
+  // sonst das wirklich Gehörte. Ein Nachzügler überschreibt den ersten Fehlversuch nicht.
+  const kasten=document.getElementById('pronounce-result');
+  // Gesprochen, aber nichts Brauchbares verstanden: kein „falsch“, das Kind entscheidet (4.11).
+  if(!ok && !wort){ gehoert(kasten, 'Nichts erkannt', 'status'); showSelfRateButtons(); return; }
+  if(!document.getElementById('nochmal-versuchen')) gehoert(kasten, wort, 'wort');
   // Erster Fehlversuch (F-48, Fragment 4.10): noch nicht werten — das Kind
   // bekommt „Nochmal versuchen", gewertet wird erst der zweite Versuch.
   if(!ok && !window._pronounceAttempts){
@@ -1384,6 +1319,13 @@ function _merkeAntwortFuerCloud(q) {
 }
 
 // ── Correct / Wrong ──
+// Die Antwort vorlesen — bei der Buchstaben-Lücke das ganze Wort, auch nach einem Fehler
+// (vorher hörte man dann nur den Buchstaben). Wer schneller weitertippt, hört sie nicht
+// mehr in die nächste Frage hinein.
+function _antwortVorlesen(ms) {
+  const q=window.currentQ, w=vorleseWort(q);
+  if(w) setTimeout(()=>{ if(window.currentQ===q) try{ speakWordOnce(w); }catch(e){} }, ms);
+}
 function handleCorrect() {
   try{
     window.streak++;window.totalCorrect++;
@@ -1419,11 +1361,7 @@ function handleCorrect() {
     if(window.currentQ&&window.currentQ.type==='pronounce') setMicFinalStatus(true);
     if(!buehneAktiv()&&!schwungAktiv()) try{ playSfx(window.streak>=3?'streak':'correct'); }catch(e){}   // Bühne/Schwung: steigende Töne
     schwungAntwort(true);   // Funken, Stern zu den Punkten (10.12.2026)
-    if(window.currentQ&&(window.currentQ.speak||window.currentQ.answer)){
-      // speak überschreibt answer (z. B. Buchstaben-Lücke: ganzes Wort statt 1 Buchstabe).
-      const w=window.currentQ.speak||window.currentQ.answer;
-      setTimeout(()=>{ try{ speakWordOnce(w); }catch(e){} }, 150);
-    }
+    _antwortVorlesen(150);
     if(window.streak===5||window.streak===10) window.spawnConfetti();
   }catch(e){
     console.error('handleCorrect:',e);
@@ -1465,16 +1403,12 @@ function handleWrong() {
     };
     function pickW(arr){return arr[Math.floor(Math.random()*arr.length)];}
     headline=pickW(close?wrongTexts.close:wrongTexts.normal);
-    const isPronounce=window.currentQ&&window.currentQ.type==='pronounce';
     // Eine Zeile wie 4.3: „Üben hilft! Richtige Antwort: **brown**".
-    const subText=isPronounce?'Hör dir die richtige Aussprache an':('Richtige Antwort: <strong>'+window.escHtml(window.currentQ&&window.currentQ.answer||'?')+'</strong>');
+    const subText='Richtige Antwort: <strong>'+window.escHtml(window.currentQ&&(window.currentQ.speak||window.currentQ.answer)||'?')+'</strong>';
     showFeedback(false,headline,subText);
     if(!buehneAktiv()&&!schwungAktiv()) try{ playSfx('wrong'); }catch(e){}   // Bühne/Schwung: „pff“
     schwungAntwort(false);
-    if(window.currentQ&&window.currentQ.answer){
-      const w=window.currentQ.answer;
-      setTimeout(()=>{ try{ speakWordOnce(w); }catch(e){} }, 200);
-    }
+    _antwortVorlesen(200);
   }catch(e){
     console.error('handleWrong:',e);
     try{ showFeedback(false,'Nicht ganz!',''); }catch(e2){}

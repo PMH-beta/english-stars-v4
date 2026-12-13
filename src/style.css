@@ -2853,6 +2853,8 @@ button.p-chip{ cursor:pointer; }
   display:inline-flex;
 }
 .mg-meteor.ist-oben{ z-index:4; }
+/* Falsch angetippt: bleibt stehen und verschwindet (fiel bis 13.12.2026 rot weiter). */
+.mg-meteor.ist-verglueht{ opacity:0; transition:opacity .25s linear; }
 .mg-flamme{ position:absolute; left:50%; bottom:calc(100% - 10px); width:48px; height:30px; margin-left:-24px; z-index:0; pointer-events:none; }
 .mg-flamme > span{ position:absolute; display:block; }
 .is-richtig .mg-flamme, .is-falsch .mg-flamme, .is-verpasst .mg-flamme{ display:none; }

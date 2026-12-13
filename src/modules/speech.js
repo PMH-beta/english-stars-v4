@@ -4,6 +4,7 @@
 // liegt auf window damit Legacy-Code in index.html direkt darauf zugreifen kann.
 import { ensureVosk } from './lazyload.js';
 import { iconHTML } from './pixel-icons.js';
+import { zielFormen, pruefliste, urteil, nurGeraeusch, sofortRichtig, vorleseText } from './aussprache-pruefen.js';
 
 // ── Anzeige der Aussprache (Fragmente 4.7–4.10) ──
 // Der runde Knopf zeigt nur das Mikrofon; sein Zustand steht als Text darunter
@@ -226,6 +227,7 @@ function _speakImmediate(word, onDone) {
 }
 
 export function speakWord(word, onDone) {
+  word = vorleseText(word);   // „burnt/burned“, „sb“, Klammern — nie „Schrägstrich“ vorlesen
   if (!window.speechSynthesis || !word) return;
   if (!_ttsWarmupDone) {
     // Entzerren (Hypothese 2): reales speak() ~180 ms NACH Warmup-Ende, nicht direkt
@@ -506,7 +508,10 @@ export async function warmIosMic() {
 // ════════════════════════════════════════════════
 //  VOSK — Offline-Spracherkennung
 // ════════════════════════════════════════════════
-export async function voskStart(onResult, onError, istVeraltet) {
+// Zwei Erkennungen hören dieselbe Aufnahme: frei (beliebige Wörter) und — mit
+// wortliste — gezielt (aussprache-pruefen.js). onGezielt bekommt je Abschnitt die Wörter
+// mit Sicherheit. Am Ende eines Abschnitts kommt beides auch leer an.
+export async function voskStart(onResult, onError, istVeraltet, wortliste, onGezielt) {
   try {
     if (!window._voskModel) {
       if (window._voskStatus !== 'loading' && window._voskStatus !== 'ready') {
@@ -537,8 +542,16 @@ export async function voskStart(onResult, onError, istVeraltet) {
     rec.setWords(true);
     rec.on('result', m => {
       console.log('[Vosk] result:', m);
-      if (m && m.result && m.result.text) onResult(m.result.text, true);
+      onResult((m && m.result && m.result.text) || '', true);
     });
+    let gez = null;
+    if (wortliste && onGezielt) {
+      try {
+        gez = new window._voskModel.KaldiRecognizer(ctx.sampleRate, JSON.stringify(wortliste));
+        gez.setWords(true);
+        gez.on('result', m => onGezielt((m && m.result && m.result.result) || []));
+      } catch(e) { console.warn('[Vosk] gezielte Erkennung:', e); gez = null; }
+    }
     rec.on('partialresult', m => {
       if (m && m.result && m.result.partial) {
         console.log('[Vosk] partial:', m.result.partial);
@@ -546,7 +559,7 @@ export async function voskStart(onResult, onError, istVeraltet) {
       }
     });
     const src = ctx.createMediaStreamSource(stream);
-    _voskRec = {rec, ctx, src, stream, vizAF: null};
+    _voskRec = {rec, gez, ctx, src, stream, vizAF: null};
     try {
       {
         const vizAnalyser = ctx.createAnalyser();
@@ -571,7 +584,7 @@ export async function voskStart(onResult, onError, istVeraltet) {
     } catch(e) { console.warn('[Vosk] Visualizer-Fehler:', e); }
     const proc = ctx.createScriptProcessor(4096, 1, 1);
     proc.onaudioprocess = e => {
-      try { rec.acceptWaveform(e.inputBuffer); } catch(err) { console.error('[Vosk] acceptWaveform:', err); }
+      try { rec.acceptWaveform(e.inputBuffer); if (gez) gez.acceptWaveform(e.inputBuffer); } catch(err) { console.error('[Vosk] acceptWaveform:', err); }
     };
     src.connect(proc);
     const sink = ctx.createGain();
@@ -589,6 +602,14 @@ export async function voskStart(onResult, onError, istVeraltet) {
   }
 }
 
+// Zeit um oder getippt: nichts mehr aufnehmen, beide Erkennungen geben ihr Ergebnis ab.
+function _voskAbschluss() {
+  if (!_voskRec) return;
+  try { _voskRec.proc.disconnect(); _voskRec.src.disconnect(_voskRec.proc); } catch(e) {}
+  try { _voskRec.rec.retrieveFinalResult(); } catch(e) {}
+  try { if (_voskRec.gez) _voskRec.gez.retrieveFinalResult(); } catch(e) {}
+}
+
 export function voskStop() {
   if (!_voskRec) return;
   if (_voskRec.vizAF) try { cancelAnimationFrame(_voskRec.vizAF); } catch(e) {}
@@ -598,6 +619,7 @@ export function voskStop() {
   try { if (_voskRec.vizGain) _voskRec.vizGain.disconnect(); } catch(e) {}
   try { if (_voskRec.vizAnalyser) _voskRec.vizAnalyser.disconnect(); } catch(e) {}
   try { _voskRec.rec.remove(); } catch(e) {}
+  try { if (_voskRec.gez) _voskRec.gez.remove(); } catch(e) {}
   try { if (_voskRec.stream) _voskRec.stream.getTracks().forEach(t => t.stop()); } catch(e) {}
   // Context bleibt persistent (geteilt) — nur schlafen legen, NICHT schließen.
   if (_audioCtx && _audioCtx.state === 'running') { try { _audioCtx.suspend(); } catch(e) {} }
@@ -671,16 +693,19 @@ export function startRecording() {
     if (_micHint) { clearTimeout(_micHint); _micHint = null; }
   }
   let _micHint = null;
+  let _lastAlts = [];   // Vorschläge des Browsers, bester zuerst
+  // evaluateWithClaude zeigt bei falsch das zuletzt Genannte — der beste Vorschlag ans Ende.
+  const werten = (alts, ziel) => window.evaluateWithClaude([...alts].reverse().join('|'), ziel);
   function setTG() {
     clearTG();
     _micTimeout = setTimeout(() => {
       if (veraltet()) return;
       if (!window.answered) {
         clearTG(); stopVisualizer();
-        if (typeof _bestAlts !== 'undefined' && _bestAlts.length > 0) {
-          gehoert(result, _bestAlts[0], 'wort');
+        if (_lastAlts.length > 0) {
+          aufnahmeBeenden();   // sonst wertet das Ende der Aufnahme noch einmal
           resetBtn();
-          window.evaluateWithClaude(_bestAlts.join('|'), window.currentQ.answer);
+          werten(_lastAlts, window.currentQ.answer);
         } else {
           try { releaseMicStream(); } catch(e) {}
           gehoert(result, 'Nichts erkannt', 'status');
@@ -736,7 +761,6 @@ export function startRecording() {
 
       btn.onclick = () => { clearTG(); stopVisualizer(); try { sr.stop(); } catch(e) {} };
 
-      let _lastAlts = [];
       let _finished = false;
       sr.onresult = (e) => {
         if (_finished || veraltet()) return;
@@ -748,9 +772,6 @@ export function startRecording() {
           }
         }
         _lastAlts = alts;
-        if (alts.length > 0) {
-          gehoert(result, alts[0], 'wort');
-        }
         const tLow = targetWord.toLowerCase().replace(/^to /, '').trim();
         const match = alts.some(a => a === tLow || a.split(' ').includes(tLow));
         if (match && e.results[e.results.length - 1].isFinal) {
@@ -758,12 +779,12 @@ export function startRecording() {
           window._webSpeechFailed = false;
           clearTG(); stopVisualizer(); resetBtn();
           document.getElementById('self-rate-wrap')?.remove();
-          window.evaluateWithClaude(alts.join('|'), targetWord);
+          werten(alts, targetWord);
         } else if (e.results[e.results.length - 1].isFinal) {
           _finished = true;
           clearTG(); stopVisualizer(); resetBtn();
           document.getElementById('self-rate-wrap')?.remove();
-          window.evaluateWithClaude(alts.join('|'), targetWord);
+          werten(alts, targetWord);
         }
       };
 
@@ -799,7 +820,7 @@ export function startRecording() {
           if (_lastAlts.length > 0) {
             resetBtn();
             document.getElementById('self-rate-wrap')?.remove();
-            window.evaluateWithClaude(_lastAlts.join('|'), targetWord);
+            werten(_lastAlts, targetWord);
           } else {
             resetBtn();
             gehoert(result, 'Nichts erkannt', 'status');
@@ -869,57 +890,93 @@ export function startVoskRecognition(targetWord, resultEl, btn) {
   _beginVosk(targetWord, resultEl, btn);
 }
 
+// Höchstens so lange zuhören, ab dem Moment, in dem das Mikrofon wirklich offen ist.
+const ZUHOEREN_MS = 6000;
+
 function _beginVosk(targetWord, resultEl, btn) {
   const nr = _versuch;
   const veraltet = () => nr !== _versuch;
-  let _voskAlts = [];
-  let _voskTimeout = null;
+  const q = window.currentQ || {};
+  const ziele = zielFormen(targetWord, q.gleich);
+  const falsch = q.falsch || [];
+  const liste = pruefliste(ziele, falsch, (window.VOCAB || []).map((v) => v.en));
+  let frei = [], gezielt = [];                       // gehört seit Beginn bzw. seit dem letzten Geräusch
+  let freiEnde = false, gezieltEnde = false;         // Abschnitt zu Ende (kurze Stille)
+  let schluss = false, fertig = false, warte = null;
   window._activeVoskTimeout = null;
-  function finishVosk() {
-    if (veraltet() || window.answered) return;
-    if (_voskTimeout) { clearTimeout(_voskTimeout); _voskTimeout = null; }
-    window._activeVoskTimeout = null;
+  const zeit = (ms, fn) => { clearTimeout(window._activeVoskTimeout); window._activeVoskTimeout = setTimeout(fn, ms); };
+
+  function beenden() {
+    fertig = true;
+    clearTimeout(warte);
+    clearTimeout(window._activeVoskTimeout); window._activeVoskTimeout = null;
     voskStop();
-    if (btn && !btn.disabled) {
-      micZustand(btn, 'nochmal'); btn.onclick = window.startRecording;
+    if (btn) { btn.disabled = false; micZustand(btn, 'nochmal'); btn.onclick = window.startRecording; }
+  }
+  function werten() {
+    if (fertig || veraltet() || window.answered) return;
+    const geraeusch = !urteil({ frei, gezielt, ziele, falsch }).ok && nurGeraeusch(frei, gezielt);
+    if (geraeusch && !schluss) {
+      // Nur Atmen oder Rascheln: kein Versuch, weiter zuhören.
+      frei = []; gezielt = []; freiEnde = gezieltEnde = false;
+      clearTimeout(warte); warte = null;
+      return;
     }
-    if (_voskAlts.length > 0) {
-      document.getElementById('self-rate-wrap')?.remove();
-      window.evaluateWithClaude(_voskAlts.join('|'), targetWord);
-    } else {
+    beenden();
+    if (geraeusch) {
       gehoert(resultEl, 'Nichts erkannt', 'status');
       window.showSelfRateButtons();
+    } else {
+      document.getElementById('self-rate-wrap')?.remove();
+      window.evaluateWithClaude(frei.join('|'), targetWord, gezielt);
     }
   }
+  // Beide Erkennungen enden fast gleichzeitig; auf die zweite wird kurz gewartet.
+  function ende() {
+    if (freiEnde && gezieltEnde) werten();
+    else if (!warte) warte = setTimeout(werten, 700);
+  }
+  function abschliessen() {
+    if (fertig || schluss || veraltet()) return;
+    schluss = true; freiEnde = gezieltEnde = false;
+    clearTimeout(warte); warte = setTimeout(werten, 2000);   // langsame Handys rechnen noch nach
+    _voskAbschluss();
+  }
+
   try { releaseMicStream(); } catch(e) {}
   try { stopVisualizer(); } catch(e) {}
+  try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch(e) {}   // das Mikrofon soll das Kind hören, nicht die App
   gehoert(resultEl, '…', 'wort');
+  // Erst „Ich höre zu“, wenn das Mikrofon offen ist: auf dem iPhone dauert das bis zu
+  // einer Sekunde, vorher fehlte der Anfang des Worts.
   if (btn) {
-    micZustand(btn, 'hoert');
-    btn.disabled = false;
+    micZustand(btn, 'laedt');
+    btn.disabled = true;
     btn.style.opacity = '';
     btn.style.cursor = '';
-    btn.onclick = () => finishVosk();
   }
+  zeit(20000, () => { if (!fertig && !veraltet()) { schluss = true; werten(); } });   // Mikrofon ging nie auf
   voskStart((text, isFinal) => {
-    if (!text || veraltet() || window.answered) return;
+    if (fertig || veraltet() || window.answered) return;
     const clean = text.toLowerCase().trim().replace(/[.,!?;:"]/g, '');
-    if (!clean) return;
-    if (_voskAlts.indexOf(clean) < 0) _voskAlts.push(clean);
-    gehoert(resultEl, clean, 'wort');
-    const tLow = targetWord.toLowerCase().replace(/^to /, '').trim();
-    if (clean === tLow || clean.split(' ').includes(tLow)) {
-      finishVosk();
-    } else if (isFinal) {
-      finishVosk();
-    }
+    if (clean) { frei = frei.filter((t) => t !== clean); frei.push(clean); }
+    // Sofort fertig, sobald die Antwort da ist. Nicht bei Verbformen: dort muss die
+    // gezielte Erkennung sing und sang auseinanderhalten.
+    if (clean && !falsch.length && sofortRichtig(clean, ziele)) { werten(); return; }
+    if (isFinal) { freiEnde = true; if (clean || gezieltEnde || schluss) ende(); }
   }, (err) => {
     if (veraltet()) return;
-    voskStop();
-    if (btn && !btn.disabled) { micZustand(btn, 'nochmal'); btn.onclick = window.startRecording; }
+    beenden();
     gehoert(resultEl, 'Offline-Erkennung fehlgeschlagen', 'status');
     window.showSelfRateButtons();
-  }, veraltet);
-  _voskTimeout = setTimeout(() => finishVosk(), 6000);
-  window._activeVoskTimeout = _voskTimeout;
+  }, veraltet, liste, (woerter) => {
+    if (fertig || veraltet() || window.answered) return;
+    if (woerter.length) gezielt.push(woerter);
+    gezieltEnde = true;
+    if (woerter.length || freiEnde || schluss) ende();
+  }).then((laeuft) => {
+    if (!laeuft || fertig || veraltet()) return;
+    if (btn) { micZustand(btn, 'hoert'); btn.disabled = false; btn.onclick = abschliessen; }
+    zeit(ZUHOEREN_MS, abschliessen);
+  });
 }
