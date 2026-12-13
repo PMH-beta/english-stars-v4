@@ -97,7 +97,7 @@ function _nachfuehren() {
   const bild = () => {
     if (document.body.classList.contains('p-app')) {
       const f = _obenFarbe();
-      if (f !== _farbe) { _farbe = f; setThemeColor(f); }
+      if (f !== _farbe) { _farbe = f; _leisteFaerben(f); }
     }
     _lauf = performance.now() < _bis ? requestAnimationFrame(bild) : 0;
   };
@@ -110,8 +110,21 @@ function _nachfuehren() {
 const _amBody = (n) => n === document.body || n.parentNode === document.body;
 function _beobachten() {
   if (_beob) return;
-  _beob = new MutationObserver((liste) => { if (liste.some((m) => _amBody(m.target))) _nachfuehren(); });
+  _beob = new MutationObserver(_beiAenderung);
   _beob.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+}
+
+const _beiAenderung = (liste) => { if (liste.some((m) => _amBody(m.target))) _nachfuehren(); };
+// Liegt gerade etwas über dem Screen (Dialog, Kampf, Tour)? Nur dann muss die Farbe oben
+// gemessen werden — ohne solche Ebene ist sie einfach der Grundton (13.12.2026: die
+// Messung kostete bei jedem Reiterwechsel 0,4 s lang in jedem Bild Rechenzeit).
+function _ebeneOffen() {
+  for (const e of document.body.children) {
+    if (e.classList.contains('p-screen')) continue;
+    const s = getComputedStyle(e);
+    if (s.position === 'fixed' && s.display !== 'none' && s.visibility !== 'hidden' && s.pointerEvents !== 'none' && e.id !== 'version-badge') return true;
+  }
+  return false;
 }
 
 function setThemeColor(hex) {
@@ -119,6 +132,25 @@ function setThemeColor(hex) {
   let m = document.querySelector('meta[name="theme-color"]');
   if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
   m.setAttribute('content', hex);
+}
+
+// Leiste und Seite im selben Moment färben (14.12.2026). Android reicht theme-color sofort
+// an das System weiter, das Bild der Seite kommt aber erst, wenn der neue Inhalt
+// fertig gezeichnet ist — bei einem vollen Screen war die Leiste deshalb früher dran
+// als der Kopf darunter. Darum dort erst melden, wenn das neue Bild abgegeben ist. Das
+// iPhone nimmt die Farbe mit dem nächsten Bild der Seite mit, dort geht es direkt.
+const _android = /Android/i.test(navigator.userAgent);
+let _leisteNeu = '', _leisteWartet = false;
+function _leisteFaerben(hex) {
+  if (!_android || document.hidden) { setThemeColor(hex); return; }
+  _leisteNeu = hex;
+  if (_leisteWartet) return;
+  _leisteWartet = true;
+  requestAnimationFrame(() => {
+    const k = new MessageChannel();
+    k.port1.onmessage = () => { _leisteWartet = false; setThemeColor(_leisteNeu); };
+    k.port2.postMessage(0);
+  });
 }
 
 // ton: einer aus GRUNDTOENE. el: das .p-screen-Element des Screens (optional).
@@ -133,11 +165,18 @@ export function setGrundton(ton, el) {
   }
   document.body.classList.add('p-app');
   _beobachten();
-  // Statusleiste sofort mitfärben (30.11.2026), nicht erst im nächsten Bild: Android
-  // zieht theme-color ohnehin etwas verzögert nach, jedes gesparte Bild hilft gegen
-  // die Kante oben beim Reiterwechsel. Danach wie bisher ein paar Bilder nachführen.
+  // Was vorher schon anstand (z. B. ein eben geschlossener Dialog), zählt weiter; die
+  // Klassenwechsel von hier nicht.
+  const eigene = (m) => m.type === 'attributes' && (m.target === document.body || m.target === el);
+  const offen = _beob.takeRecords().filter((m) => !eigene(m));
+  if (!offen.some((m) => _amBody(m.target)) && !_lauf && !_ebeneOffen()) {
+    const [r, g, b] = _rgba(getComputedStyle(document.body).backgroundColor);
+    const f = '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+    if (f !== _farbe) { _farbe = f; _leisteFaerben(f); }
+    return;
+  }
   const f = _obenFarbe();
-  if (f !== _farbe) { _farbe = f; setThemeColor(f); }
+  if (f !== _farbe) { _farbe = f; _leisteFaerben(f); }
   _nachfuehren();
 }
 

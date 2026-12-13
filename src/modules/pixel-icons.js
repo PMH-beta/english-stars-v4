@@ -350,8 +350,17 @@ export function paintIconCanvas(c) {
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, c.width, c.height);
   if (c.dataset.icon === 'meteor') { drawMeteor(ctx); c.dataset.iconPainted = '1'; return; }
-  if (drawIcon(ctx, c.dataset.icon, c.width, c.height)) c.dataset.iconPainted = '1';
+  // Jedes Symbol nur einmal rechnen, danach die fertigen Bildpunkte einsetzen. Als
+  // ImageData statt als Canvas: Canvas-Inhalte verwerfen Handys im Hintergrund.
+  const k = c.dataset.icon + '|' + c.width + '|' + c.height;
+  const fertig = _gemalt.get(k);
+  if (fertig) { ctx.putImageData(fertig, 0, 0); c.dataset.iconPainted = '1'; return; }
+  if (drawIcon(ctx, c.dataset.icon, c.width, c.height)) {
+    c.dataset.iconPainted = '1';
+    _gemalt.set(k, ctx.getImageData(0, 0, c.width, c.height));
+  }
 }
+const _gemalt = new Map();
 
 // ── Meteor (Kampf: Wort-Meteoriten) ─────────────────────────────────────────
 // Kein Masken-Icon, sondern eine eigene Zeichnung in 14 × 12 — unverändert aus

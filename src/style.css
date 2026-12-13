@@ -901,6 +901,9 @@ body.in-game .mode-progress{display:block;}
 /* body.p-app hebt das alte Body-Layout auf (zentrierte Spalte mit Polstern und
    Farbverläufen). Wird pro Screen gesetzt, nicht global — sonst kippen alle
    noch nicht umgestellten Screens mit. */
+/* Reiter, den das Menü gerade im Voraus zeichnet (ui.js _vorabZeichnen): unsichtbar,
+   ohne Platz, aber in voller Breite messbar. */
+.p-vorab{ position:absolute; visibility:hidden; pointer-events:none; height:0; overflow:hidden; }
 body.p-app{
   padding:0; background-image:none; background-color:var(--p-ton,var(--p-lila));
   align-items:stretch; font-family:var(--p-font);
@@ -950,7 +953,24 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
   border:var(--p-rahmen); border-bottom:0;
   border-radius:var(--p-r-blatt) var(--p-r-blatt) 0 0;
   margin-left:-2px; margin-right:-2px;
-  padding:16px 4% calc(18px + env(safe-area-inset-bottom,0px));
+  padding:var(--p-blatt-oben) 4% calc(18px + env(safe-area-inset-bottom,0px));
+  --p-blatt-oben:16px;
+}
+/* Beim Scrollen bleibt der runde Rand des Blatts oben stehen (14.12.2026): Der farbige
+   Kopf rutschte bisher ganz weg, und die Handyleiste stieß als farbiger Streifen hart auf
+   das Beige. Jetzt geht ihre Farbe immer in ein Stück Kopf mit Tintenlinie über, der
+   Inhalt läuft darunter durch. In Ruhe liegt die Linie genau auf der des Blatts — dort
+   ändert sich nichts. Der Grundton außerhalb der Rundung ist der Schatten. */
+@media (max-width:799.98px){
+  .p-blatt::before{
+    content:''; display:block; flex:none; box-sizing:border-box; pointer-events:none;
+    position:sticky; z-index:8; top:calc(6px + env(safe-area-inset-top,0px));
+    width:calc(100vw + 4px); max-width:none; height:var(--p-r-blatt);
+    margin:calc(-2px - var(--p-blatt-oben)) 0 calc(2px + var(--p-blatt-oben) - var(--p-r-blatt)) calc(50% - 50vw - 2px);
+    border:var(--p-rahmen); border-bottom:0; border-radius:var(--p-r-blatt) var(--p-r-blatt) 0 0;
+    box-shadow:0 -20px 0 20px var(--p-ton,var(--p-lila));
+    clip-path:inset(calc(-6px - env(safe-area-inset-top,0px)) 0 0 0);
+  }
 }
 
 /* ── Zurück-Knopf ────────────────────────────────────────────────────────── */
@@ -4645,7 +4665,7 @@ body.schnell-active .p-sammlung:not(.is-offen) > .p-balken{ height:9px; margin-t
 }
 .ce-kein-pet-platz{ display:block; width:96px; height:26px; border:2px dashed rgba(31,31,36,.45); border-radius:50%; }
 
-#character-screen .p-blatt{ padding-top:14px; display:flex; flex-direction:column; }
+#character-screen .p-blatt{ --p-blatt-oben:14px; display:flex; flex-direction:column; }
 /* Reiter bündig (Update 1, B.2): die Reiter laufen von Kante zu Kante, die Tafel
    darunter ist oben eckig — so schneidet keine Rundung in den ersten und letzten
    Reiter. Gilt für den ganzen Editor (8.4–8.10 und den ersten Start 1.9/1.10). */

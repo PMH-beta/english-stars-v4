@@ -11,7 +11,7 @@ import { isIOS, isStandalone } from './config.js';
 import { vorleseWort } from './aussprache-pruefen.js';
 import { setGrundton, clearGrundton } from './screen-shell.js';
 import { weichUmbauen } from './klapp-anim.js';
-import { iconHTML } from './pixel-icons.js';
+import { iconHTML, paintIcons } from './pixel-icons.js';
 import { namenPrompt, nameErlaubt } from './pruefen.js';
 import { uvMap, uvLernstand, constellationWords, FORGE_DISC, SLOTS_PER_FORM, uvTrainProgress, uvTrainForms, uvPruneOrphanSlotStats, UV_TRAIN_MIN, migrateUvTrainStats } from './irregular-game.js';
 import { raumMalen } from './raum.js';
@@ -447,19 +447,88 @@ function _renderModeToggle(mode) {
   setGrundton(MENU_TON[mode] || 'mint', document.getElementById('menu-screen'));
 }
 
-export function renderModeContent(mode) {
-  const freeEl    = document.getElementById('mode-free');
-  const studentEl = document.getElementById('mode-student');
-  const campEl    = document.getElementById('mode-campaign');
-  if (freeEl)    freeEl.style.display    = (mode === 'free')     ? '' : 'none';
-  if (studentEl) studentEl.style.display = (mode === 'student')  ? '' : 'none';
-  if (campEl)    campEl.style.display    = (mode === 'campaign') ? '' : 'none';
-  _renderModeToggle(mode);
+// Reiter bleiben stehen (13.12.2026, Nutzer: „lädt richtig nach“ beim Durchschalten):
+// Jeder Reiter merkt sich, für welchen Stand er gezeichnet wurde. Beim Umschalten wird
+// er nur neu gezeichnet, wenn sich daran etwas geändert hat — sonst bloß gezeigt. Alle
+// anderen Wege (Menü öffnen, nach Cloud-Laden, Dialoge) zeichnen wie bisher neu.
+const REITER_EL = { free: 'mode-free', student: 'mode-student', campaign: 'mode-campaign' };
+let _reiterStand = {};
+function _standJetzt() {
+  // Nicht dabei: was der Reiterwechsel selbst ändert, und der Spiegel des aktiven
+  // Decks (wordStats/categoryProgress stehen ohnehin im Deck).
+  const { activeMode, activeDeckId, activeDeckByMode, wordStats, categoryProgress, ...rest } = window.SD;
+  return { decks: { ...activeDeckByMode }, alles: JSON.stringify([window.innerWidth, new Date().toDateString(),
+    !!window.currentUser, window.schnellByMode, rest]) };
+}
+function _reiterSteht(mode, jetzt) {
+  const s = _reiterStand[mode];
+  return !!s && s.decks[mode] === jetzt.decks[mode] && s.alles === jetzt.alles;
+}
+function _reiterZeichnen(mode) {
   if (mode === 'free') { renderProbetestSection(); renderDecks('free'); }
   else if (mode === 'student') renderStudentMode();
   else if (mode === 'campaign') renderCampaign();
+  _reiterStand[mode] = _standJetzt();
+}
+
+export function renderModeContent(mode, steht = false) {
+  for (const m in REITER_EL) {
+    const el = document.getElementById(REITER_EL[m]);
+    if (el) el.style.display = (m === mode) ? '' : 'none';
+  }
+  _renderModeToggle(mode);
+  if (!steht) _reiterZeichnen(mode);
+  else if (mode === 'campaign') renderCampaign(false);   // Nachzählen und Runden-Popup wie bisher
   // Schnell-Zustand DIESES Modus spiegeln (isSchnellModus + Dark-Mode + Buttons).
   if (window.syncSchnellForMode) window.syncSchnellForMode(mode);
+}
+
+// Die zwei anderen Reiter zeichnet das Menü in Ruhe im Voraus, einen nach dem anderen:
+// unsichtbar, aber in voller Breite, damit Schieber und Wege der Karte richtig messen.
+// Solange getippt oder gescrollt wird, wartet es.
+let _vorabTimer = null, _zuletztBeruehrt = 0;
+for (const e of ['pointerdown', 'touchmove', 'scroll', 'wheel']) window.addEventListener(e, () => { _zuletztBeruehrt = performance.now(); }, { passive: true });
+function _vorabPlanen(ms = 900) {
+  clearTimeout(_vorabTimer);
+  _vorabTimer = setTimeout(_vorabZeichnen, ms);
+}
+const _werkDa = new Set();
+function _werkVorab() {   // rechnet höchstens ein Bild; false = alle da
+  const nimm = (k, bauen) => { if (_werkDa.has(k)) return false; _werkDa.add(k); bauen(); return true; };
+  for (const m of uvMap()) for (const which of ['past', 'pp']) {
+    const type = forgeObject(m.c.idx, which)?.type, n = m.stars.filter((s) => s.which === which && s.lit).length;
+    if (type && nimm(`${type}:${which}:${n}`, () => forgeTag(type, which, n, _forgeBild))) return true;
+  }
+  return FORGE_OBJECTS.some((o) => nimm(o.type, () => forgeGrauTag(o.type, 2)));
+}
+function _vorabZeichnen() {
+  if (_currentScreen !== 'menu-screen' || document.hidden || tourLaeuft() || document.documentElement.classList.contains('popup-offen')) return;
+  if (performance.now() - _zuletztBeruehrt < 700) { _vorabPlanen(); return; }
+  const aktiv = window.SD?.activeMode || 'free';
+  const jetzt = _standJetzt();
+  const mode = ['free', 'student', 'campaign'].find((m) => m !== aktiv && !_reiterSteht(m, jetzt)
+    && !(m === 'student' && !Array.isArray(window.SD.uvFills))   // erster Besuch stellt um (_uvEnsureInit)
+    && !(m === 'campaign' && window.SD.campaign?.run?.hp <= 0));
+  if (!mode) return;
+  const el = document.getElementById(REITER_EL[mode]), da = document.getElementById(REITER_EL[aktiv]);
+  if (!el || !da) return;
+  // Schmiede: erst die Bilder der Werkstücke einzeln rechnen (danach aus dem Zwischenspeicher).
+  if (mode === 'student' && _werkVorab()) { _vorabPlanen(30); return; }
+  el.style.width = da.getBoundingClientRect().width + 'px';
+  el.classList.add('p-vorab');
+  el.style.display = '';
+  try {
+    if (mode === 'campaign') renderCampaignDemo();   // nur zeichnen: kein Popup, kein Nachzählen
+    else if (mode === 'student') renderStudentMode();
+    else { renderProbetestSection(); renderDecks('free'); }
+    paintIcons(el);
+    _reiterStand[mode] = _standJetzt();
+  } finally {
+    el.style.display = 'none';
+    el.classList.remove('p-vorab');
+    el.style.width = '';
+  }
+  _vorabPlanen(350);
 }
 
 // App-Tour (1.11–1.15, F-14): das Menü mit einem Demo-Stand zeichnen. window.SD
@@ -501,6 +570,7 @@ export function renderMenuDemo(sd, mode, aufgeklappt = null) {
     window.schnellByMode = schnell;
     window.SD = echt;
     window._tourDemoAktiv = false;
+    _reiterStand = {};   // steht jetzt der Demo-Stand drin
   }
 }
 
@@ -525,7 +595,17 @@ let _modusSpeichern = null;
 // Start des Schiebers — der stand so lange und sprang dann los. Jetzt gleitet der
 // Schieber sofort los; Grundton und Inhalt wechseln gemeinsam im nächsten Schritt
 // (ein Bild später), oben und unten also im selben Bild.
+// 13.12.2026: Steht der Reiter schon fertig da, wechselt alles im selben Bild.
 let _modusWechsel = 0;
+let _modusMerken = null;
+function _modusJetztMerken() {
+  if (!_modusMerken) return;
+  clearTimeout(_modusMerken);
+  _modusMerken = null;
+  persist(window.SD);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) _modusJetztMerken(); });
+window.addEventListener('pagehide', _modusJetztMerken);
 export async function setActiveMode(mode) {
   const valid = ['free', 'student', 'campaign'];
   if (!valid.includes(mode)) mode = 'free';
@@ -533,10 +613,16 @@ export async function setActiveMode(mode) {
   _applyModeActiveDeck(mode);   // aktives Deck des Modus in den Spiegel
   _reiterSetzen(mode);
   const nr = ++_modusWechsel;
-  requestAnimationFrame(() => setTimeout(() => {
-    if (nr !== _modusWechsel) return;   // schneller weitergetippt: nur der letzte zählt
-    renderModeContent(mode);
-    persist(window.SD);
+  const zeigen = (steht) => {
+    renderModeContent(mode, steht);
+    // Den ganzen Stand schreiben kostet am Handy mehrere Bilder: erst wenn der Schieber steht.
+    clearTimeout(_modusMerken);
+    _modusMerken = setTimeout(_modusJetztMerken, 600);
+    _vorabPlanen();
+  };
+  if (_reiterSteht(mode, _standJetzt())) zeigen(true);
+  else requestAnimationFrame(() => setTimeout(() => {
+    if (nr === _modusWechsel) zeigen(false);   // schneller weitergetippt: nur der letzte zählt
   }, 0));
   if (window.currentUser) {
     markDirty('profile');
@@ -1421,8 +1507,14 @@ function _forgeWeaponSvg(type, steps, nextI, which) {
 let _forgeBild = 0, _forgeTimer = null;
 const _forgeTpl = document.createElement('template');
 function _forgeTick() {
-  const werke = document.querySelectorAll('.fw-werk[data-werk]');
+  let werke = document.querySelectorAll('.fw-werk[data-werk]');
   if (!werke.length) { clearInterval(_forgeTimer); _forgeTimer = null; return; }
+  // Nur bewegen, was gerade zu sehen ist: Beim ersten Öffnen rechnete der Takt sonst alle
+  // Stationen samt der Rückseiten auf einmal (am Handy über eine Sekunde Stillstand).
+  werke = [...werke].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width && r.bottom > -60 && r.top < window.innerHeight + 60 && r.right > -20 && r.left < window.innerWidth + 20;
+  });
   // 16 Bilder: das Glühen nutzt davon je 4 (bild % 4), der Glanz fertiger Werkstücke 4 von 16 (world.js).
   _forgeBild = (_forgeBild + 1) % (PART_ANIM.frames * 4);
   werke.forEach((el) => {
@@ -1785,9 +1877,15 @@ export function uvInfo() {
 // getrennt: ein echter Wisch (track._moved) startet keine Runde, ein Tap auf die
 // Waffe ([data-forge]) schon. Gewischt wird immer von der Mitte (3-Seiten-Track).
 function initUvSliders() {
-  document.querySelectorAll('.cst-track').forEach((track) => {
+  const tracks = [...document.querySelectorAll('.cst-track')];
+  // Alle auf einmal mittig setzen: erst messen, dann schreiben (einzeln kostete jede
+  // Station ein eigenes Layout).
+  const lage = tracks.map((track) => _trackX(track, 1));
+  tracks.forEach((track, i) => { track.style.transition = 'none'; track.style.transform = `translateX(${lage[i]}px)`; });
+  if (tracks[0]) void tracks[0].offsetWidth;
+  tracks.forEach((track) => {
+    track.style.transition = '';
     if (!track.dataset.form) track.dataset.form = '0';
-    _centerTrack(track, false);
     _updateSliderChrome(track);
     let startX = null, dx = 0;
     track.addEventListener('pointerdown', (e) => {
@@ -1864,6 +1962,7 @@ export function showMenu() {
   const mode = window.SD.activeMode || 'free';
   _applyModeActiveDeck(mode);   // aktives Deck des Modus sicherstellen (nach Cloud-Load 1:1)
   renderModeContent(mode);      // rendert die Decks des aktiven Modus
+  _vorabPlanen();               // die anderen zwei Reiter in Ruhe vorbereiten
   if (_ausSkelett) {            // nach den Platzhaltern: Inhalt kurz einblenden statt hart tauschen
     _ausSkelett = false;
     const sk = document.getElementById('schnell-toggle'); if (sk) sk.style.visibility = '';

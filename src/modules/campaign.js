@@ -828,13 +828,13 @@ function _rundeFunken(z) {
   }
 }
 
-export function renderCampaign() {
+export function renderCampaign(zeichnen = true) {   // false: steht schon, nur Nachzählen und Popup
   const host = document.getElementById('mode-campaign');
   if (!host) return;
   // Vorlagen-Nachschub im Hintergrund holen (einmal pro Session), damit der Kampf
   // nachfüllen kann, sobald das erste Wort gelernt ist.
   loadPresetSupply().catch(() => {});
-  _renderCampaignNow(host);
+  if (zeichnen) _renderCampaignNow(host);
   _rundePopup(host);
   // Bestehende 100%-Teilabschnitte (auch aus früherem Fortschritt) nachzählen; wenn dadurch
   // neue Taler dazukommen und keine Runde läuft, die Startansicht neu rendern.
