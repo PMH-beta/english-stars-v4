@@ -1356,8 +1356,7 @@ function handleCorrect() {
     else if(window.streak>=5) baseMsg=pick(correctTexts.streak5);
     else if(window.streak>=3) baseMsg=pick(correctTexts.streak3);
     else baseMsg=pick(correctTexts.first);
-    const msg=window.isRetryPhase?baseMsg+' +'+bonus+' Punkte (Wiederholung)':baseMsg+' +'+bonus+' Punkte';
-    showFeedback(true,msg,'');
+    showFeedback(true,baseMsg,'+'+bonus+' Punkte'+(window.isRetryPhase?' (Wiederholung)':''));
     if(window.currentQ&&window.currentQ.type==='pronounce') setMicFinalStatus(true);
     if(!buehneAktiv()&&!schwungAktiv()) try{ playSfx(window.streak>=3?'streak':'correct'); }catch(e){}   // Bühne/Schwung: steigende Töne
     schwungAntwort(true);   // Funken, Stern zu den Punkten (10.12.2026)

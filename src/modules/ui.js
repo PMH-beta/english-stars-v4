@@ -177,7 +177,9 @@ function initBackNav() {
   _navActive = true;
   window.addEventListener('popstate', _onBackNavPop);
   if (IST_IOS) _randSperreIos();
-  if (OHNE_VERLAUF) return;
+  // Verlauf hat die App nur nach der Google-Anmeldung: dann ein Wächter, sonst führte das
+  // Wischen zurück auf die Google-Seite.
+  if (OHNE_VERLAUF) { if (history.length > 1) _armGuard(); return; }
   // Gestengedeckter Re-Arm: stellt den Wächter nach App-Wechsel beim nächsten Tap
   // wieder her (capture, konsumiert nichts; touchstart passive → Scroll ungestört).
   document.addEventListener('pointerdown', _refreshGuardOnGesture, true);
@@ -286,6 +288,12 @@ function _onBackNavPop() {
   // sicher, dass das Flag auch bei frühem return / Fehler zurückgesetzt wird.
   _inPopstate = true;
   try {
+    // 0) iPhone/iPad: Wischen vom Rand soll nichts tun (13.12.2026) — in der installierten
+    //    App nirgends, im Safari-Tab nicht mitten im Spiel oder Kampf.
+    if (IST_IOS && (OHNE_VERLAUF || _currentScreen === 'game-screen' || _topOverlay()?.dataset?.zurueck)) {
+      _armGuard();
+      return;
+    }
     // 1) Modal zuerst: oberstes Overlay schließen.
     const ov = _topOverlay();
     // T2 (24.11.2026): Fenster mit eigener Zurück-Regel (data-zurueck). „bleibt" =

@@ -3389,8 +3389,13 @@ button.p-chip{ cursor:pointer; }
 .feedback-text, .feedback.success .feedback-text, .feedback.error .feedback-text{ color:var(--p-ink); }
 .feedback.success .feedback-text{ font:900 15px var(--p-font); }
 .feedback.error .feedback-text{ font:800 12px/1.45 var(--p-font); }
-.feedback .feedback-sub{ display:inline; font:inherit; color:inherit; margin:0; }
-.feedback .feedback-sub strong{ font-weight:900; }
+/* Passt die Zeile nicht, rutscht der zweite Teil als Ganzes nach unten („Richtige
+   Antwort: …“, „+10 Punkte“), nie ein einzelnes letztes Wort (Meldung 13.12.2026). */
+#fb-text{ display:inline-block; max-width:100%; }
+/* Überall: kein einzelnes kurzes Wort allein in der letzten Zeile. */
+body{ text-wrap-style:pretty; }
+.feedback .feedback-sub{ display:inline-block; max-width:100%; font:inherit; color:inherit; margin:0; }
+.feedback .feedback-sub strong{ display:inline-block; max-width:100%; font-weight:900; }
 /* Weiter: im Treffer rechts in der Fläche, beim Fehler darunter über die Breite. */
 .next-btn, .feedback.success .next-btn, .feedback.error .next-btn{
   height:auto; flex:none; padding:10px 14px;
