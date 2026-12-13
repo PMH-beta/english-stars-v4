@@ -219,8 +219,6 @@
         </div>
       </div>
       <div class="p-banner-rechts">
-        <!-- Schnellmodus an (2.11) -->
-        <span class="p-chip p-chip--icon p-chip--gold p-schnell-chip"><canvas data-icon="flame" data-ui="swap" data-seq="flame,flameR,flame,flameL" data-d="0" width="14" height="14" style="width:14px;height:14px;image-rendering:pixelated;flex:none"></canvas>Schnellmodus</span>
         <!-- Wochenziel (29.11.2026): Kalender mit Feuer, gefüllt von renderWochenBanner() -->
         <span id="menu-woche-knopf" class="p-woche-platz"></span>
         <button class="p-einst-knopf" aria-label="Einstellungen" title="Einstellungen" onclick="event.stopPropagation();showEinstellungen()"><canvas data-icon="gear" width="14" height="14" style="width:28px;height:28px;image-rendering:pixelated;flex:none"></canvas></button>
@@ -245,7 +243,6 @@
       <div id="probetest-section"></div>
       <div id="free-decks-header" class="p-sektionkopf">
         <div class="p-kicker">Vokabelsammlungen</div>
-        <button id="schnell-toggle" class="p-chip" style="border-radius:12px;padding:5px 10px" onclick="toggleSchnell()">Schnell: Aus</button>
       </div>
       <!-- Liste der Decks (dynamisch) — «+ Neue Sammlung» wird von renderDecks() als erstes Element eingefügt -->
       <div id="decks-container"></div>
@@ -539,10 +536,9 @@
     <!-- Kopf nach 4.3/4.12: Zurück, Modusname, Serie und Punkte. -->
     <div class="sp-kopf">
       <button class="p-back" aria-label="Zurück" onclick="confirmHome()"><canvas data-icon="back" width="14" height="14" style="width:28px;height:28px;image-rendering:pixelated;flex:none"></canvas></button>
-      <!-- Titel; im Schnellmodus (4.5) mit Chip darunter -->
+      <!-- Titel -->
       <div class="sp-titel-spalte">
         <div class="sp-titel" id="game-title">Vokabeln</div>
-        <span class="p-chip p-chip--icon p-chip--gold sp-schnell-chip"><canvas data-icon="flame" data-ui="swap" data-seq="flame,flameR,flame,flameL" data-d="0" width="14" height="14" style="width:14px;height:14px;image-rendering:pixelated;flex:none"></canvas>Schnellmodus</span>
       </div>
       <!-- Serie und Punkte. game.js schreibt Symbol + Zahl hinein. -->
       <div class="p-hud">
@@ -568,8 +564,6 @@
       <button class="next-btn" onclick="nextQuestion()">Weiter</button>
     </div>
     <button class="next-btn next-btn--unten" onclick="nextQuestion()">Weiter</button>
-    <!-- Schnellmodus (4.5): statt Warte-Kasten und Fortschritt nur dieser Hinweis -->
-    <div class="sp-schnell-hinweis"><canvas data-icon="flame" data-ui="swap" data-seq="flame,flameR,flame,flameL" data-d="4" width="14" height="14" style="width:14px;height:14px;image-rendering:pixelated;flex:none"></canvas>Schnellmodus — zählt nicht in die Statistik</div>
     <!-- Modus-Gesamtfortschritt – ganz unten -->
     <div class="mode-progress" id="mode-progress">
       <div class="mode-progress-label">
@@ -750,7 +744,8 @@ window.migrateData = migrateData;
 // ════════════════════════════════════════════════
 loadData();
 
-// ⚡ Schnellmodus-Recovery: Liegt noch ein dauerhaftes Backup (Key
+// Schnellmodus-Rettung (der Modus selbst ist seit 14.12.2026 weg; das hier bleibt für
+// Geräte, auf denen er beim Update noch an war): Liegt noch ein dauerhaftes Backup (Key
 // es_schnell_backup), wurde der Wiederholungsmodus nie sauber beendet
 // (Reload/Absturz). Echten Stand zurückholen → KEIN Datenverlust.
 try{
@@ -760,7 +755,7 @@ try{
     // Pro-Modus-Backups {free:{decks,preset}, student:{decks}}; alt: {decks,preset}
     const _mods=(_b&&_b.decks)?[_b]:Object.values(_b||{});
     // K2 (v:2): Sicherung enthält nur Vokabel-Stände (_mc/_sp…/_pr) → nur die tauschen,
-    // Kampf/Schmiede/Training bleiben. Gleiche Regel wie src/modules/schnell-stand.js.
+    // Kampf/Schmiede/Training bleiben.
     const _VK=/_(?:mc|sp|sp_lu|sp_so|pr)$/;
     _mods.forEach(_m=>{
       if(!_m) return;

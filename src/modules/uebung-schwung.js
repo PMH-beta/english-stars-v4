@@ -1,6 +1,6 @@
 // src/modules/uebung-schwung.js
 // Übungen mit Schwung (Entscheidung 10.12.2026 „Übungen mit Schwung“): Rechtschreibung,
-// Aussprache, Formen (Schmiede + Trainingsplatz), Probetest und Schnellmodus laufen ab
+// Aussprache, Formen (Schmiede + Trainingsplatz) und Probetest laufen ab
 // wie die Feuerprobe — ohne Lagerfeuer-Fenster; Aufbau und Aussehen der Screens bleiben
 // (Nutzer: „Mir geht's eher so um die Animation, Interaktion, wie das halt so alles
 // abläuft, Soundeffekte, dass es einfach motivierender ist“). Nur Bewegung und Töne:

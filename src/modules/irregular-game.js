@@ -163,7 +163,6 @@ export function uvMap() {
 // ── Runde starten ───────────────────────────────────────────────────────────
 function _enterUV(c) {
   window.isUV = true;
-  window.isSchnellModus = false;   // UV hat keinen Schnell-Toggle → immer echte Wertung
   window._uvConstellation = c;
   window._uvTrain = null;          // Stations-Runde ≠ Trainingsplatz (uvProgress-Routing)
   if (typeof window.VOCAB === 'undefined') window.VOCAB = [];
@@ -247,7 +246,6 @@ export function startUvTraining(deckId, disc) {
     return;
   }
   window.isUV = true;
-  window.isSchnellModus = false;
   window._uvConstellation = null;
   window._uvStar = null;
   window._uvTrain = { deckId, disc, forms: uvTrainForms(deck) };

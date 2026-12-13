@@ -817,7 +817,6 @@ body.in-game .mode-progress{display:block;}
   border:1px solid var(--line);border-radius:var(--r-lg);
   padding:16px 12px 22px;box-shadow:var(--shadow);
 }
-/* Schnell-Toggle (Vokabeln-Kopfzeile) */
 
 /* ── Popups/Overlays: sanfter Blur hinter allen Modal-Karten ── */
 .uv-fill-overlay{background:rgba(15,10,30,.55);backdrop-filter:blur(3px);}
@@ -1618,7 +1617,7 @@ body.p-app #version-badge{
 
 /* Karte direkt nach der Ablageflaeche behaelt ihren Abstand (beim Sortieren). */
 .p-ablage + .p-sammlung{ margin-top:11px; }
-/* Chips, die als Knopf dienen (Fortschritt, Schnell). */
+/* Chips, die als Knopf dienen (Fortschritt, Schuljahr). */
 button.p-chip{ cursor:pointer; }
 /* Der schwebende Musikknopf darf die letzte Karte nicht verdecken. */
 #menu-screen .p-blatt{ padding-bottom:calc(80px + env(safe-area-inset-bottom,0px)); }
@@ -4400,20 +4399,7 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
   font:800 11px var(--p-font); color:var(--p-ink);
 }
 
-/* ══ SCHNELLMODUS IM SPIEL 4.5 (F-45) ══════════════════════════════════════
-   Chip unter dem Titel; statt Warte-Kasten und Fortschrittskarte ein
-   gestrichelter Hinweis. Treffer/Fehler erscheinen wie sonst. */
 .sp-titel-spalte{ display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0; }
-.sp-schnell-chip{ display:none; border-radius:11px; }
-.sp-schnell-hinweis{
-  display:none; margin-top:12px; padding:11px 14px; align-items:center; gap:9px;
-  border:2px dashed rgba(31,31,36,.55); border-radius:18px; background:var(--p-chip-leer);
-  font:800 11px var(--p-font); color:#4A4A52;
-}
-#game-screen.ist-schnell .sp-schnell-chip{ display:inline-flex; }
-#game-screen.ist-schnell .sp-schnell-hinweis{ display:flex; }
-#game-screen.ist-schnell .mode-progress{ display:none; }
-#game-screen.ist-schnell .feedback:not(.show):not(.is-selbst){ display:none; }
 
 /* Probetest (4.12): „DE“ und Antworten in 15 px, Wort 14 px unter der Plakette —
    wie im Fragment (4.1: 14/16 px, 12 px). */
@@ -4424,40 +4410,7 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
 /* Aussprache falsch, erster Versuch (4.10, F-48): „Nochmal versuchen" in der Karte. */
 .sp-nochmal-versuchen{ margin-top:14px; gap:8px; }
 
-/* ══ SCHNELLMODUS IM MENÜ 2.10 / 2.11 (F-29, F-31) ═════════════════════════
-   Rückfrage vor dem Einschalten; eingeschaltet: Chip im Banner, schlanke
-   Karten (ohne Datum, Chips und Pfeil — Antippen klappt weiter auf). */
-.p-dlg-grund.p-sm-grund{ padding:18px; background:rgba(31,31,36,.45); }
-.p-dlg-karte.p-sm-karte{ max-width:366px; background:var(--p-karte-hell); padding:22px 18px 18px; }
-.p-sm-emblem{
-  width:68px; height:68px; margin:0 auto;
-  border:var(--p-rahmen); border-radius:16px; background:var(--p-gold);
-  display:flex; align-items:center; justify-content:center;
-}
-.p-sm-titel{ font:900 22px var(--p-font); text-align:center; margin-top:14px; }
-.p-sm-text{ font:700 12.5px/1.6 var(--p-font); color:var(--p-text-akzent); text-align:center; margin-top:10px; }
-.p-sm-knoepfe{ display:flex; gap:10px; margin-top:14px; }
-.p-sm-btn{
-  flex:1; height:58px; cursor:pointer;
-  border:var(--p-rahmen); border-radius:18px; color:var(--p-ink);
-  display:flex; align-items:center; justify-content:center; gap:8px; font:900 14px var(--p-font);
-}
-.p-sm-btn--ab{ background:var(--p-inaktiv); }
-.p-sm-btn--an{ background:var(--p-gold); }
 .p-banner-rechts{ display:flex; align-items:center; gap:7px; flex:none; }
-.p-schnell-chip{ display:none; border-radius:11px; }
-body.schnell-active .p-schnell-chip{ display:inline-flex; }
-body.schnell-active .p-sammlung-datum,
-body.schnell-active .p-sammlung-chips,
-body.schnell-active .p-sammlung .p-chevron{ display:none; }
-/* Schlanke Karte im Schnellmodus (2.11): Radius 22, innen 13/14, Name 16 px,
-   Prozent 22 px mittig, Balken 9 px mit 9 px Abstand. Aufgeklappt wie sonst. */
-body.schnell-active .p-sammlung:not(.is-offen){ border-radius:22px; padding:13px 14px; }
-body.schnell-active .p-sammlung:not(.is-offen) .p-sammlung-kopf{ align-items:center; }
-body.schnell-active .p-sammlung:not(.is-offen) .p-sammlung-name{ font-size:16px; }
-body.schnell-active .p-sammlung:not(.is-offen) .p-sammlung-meta{ margin-top:0; }
-body.schnell-active .p-sammlung:not(.is-offen) .p-sammlung-pct{ font-size:22px; }
-body.schnell-active .p-sammlung:not(.is-offen) > .p-balken{ height:9px; margin-top:9px; }
 
 /* ══ VOKABELN PRÜFEN 3.6 (F-40 – F-42) ═════════════════════════════════════
    Kopfzeile der Liste mit „N erkannt", darunter die Zeilen,
@@ -5280,7 +5233,7 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
 }
 
 /* ── Übungen mit Schwung (Entscheidung 10.12.2026, uebung-schwung.js) ───────────
-   Rechtschreibung, Aussprache, Formen, Probetest, Schnellmodus: dieselben Screens,
+   Rechtschreibung, Aussprache, Formen, Probetest: dieselben Screens,
    dazu Aufploppen, Federn beim Tippen, Funken und Stern zu den Punkten. Nur Bewegung. */
 /* Der Glanz ab 5 in Folge und das Aufploppen der Karte dürfen über den Kartenrand (wie in der Bühne). */
 #game-screen.is-schwung .game-card{ overflow:visible; }

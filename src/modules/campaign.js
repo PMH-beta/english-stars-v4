@@ -231,9 +231,6 @@ export async function refreshClaimedTaler() {
     if (!deck?.vocab?.length) continue;
     const mode = deck.mode || 'free';
     if (mode === 'free') {
-      // Schnellmodus bringt keine Taler (F-30): solange er läuft, stehen in den
-      // Decks nur die vorläufigen Schnell-Stände — nichts davon wird eingelöst.
-      if (window.schnellByMode && window.schnellByMode.free) continue;
       if (deck.vocab.length < TALER_MIN_WOERTER) continue;   // W-3: zu klein für Taler (schon Geholtes bleibt)
       const pm = deckProgress(deck).perMode;
       for (const m of TALER_MODES) {

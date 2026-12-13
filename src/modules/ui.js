@@ -103,9 +103,6 @@ export function showScreen(id) {
   el.scrollTop = 0;
   if (id === 'game-screen') document.body.classList.add('in-game');
   else document.body.classList.remove('in-game');
-  // Schnell-Dark-Mode nur auf Menü/Deck-nahen Screens — Profil, Fortschritt und Einstellungen bleiben hell.
-  const _noDark = id === 'profile-screen' || id === 'stats-screen' || id === 'settings-screen';
-  document.body.classList.toggle('schnell-active', !!window.isSchnellModus && !_noDark);
   const ft = document.getElementById('menu-footer');
   if (ft) ft.style.display = (id === 'menu-screen') ? 'flex' : 'none';
   // Screens mit eigener Versionszeile (.p-version) zeigen das globale Etikett
@@ -458,7 +455,7 @@ function _standJetzt() {
   // Decks (wordStats/categoryProgress stehen ohnehin im Deck).
   const { activeMode, activeDeckId, activeDeckByMode, wordStats, categoryProgress, ...rest } = window.SD;
   return { decks: { ...activeDeckByMode }, alles: JSON.stringify([window.innerWidth, new Date().toDateString(),
-    !!window.currentUser, window.schnellByMode, rest]) };
+    !!window.currentUser, rest]) };
 }
 function _reiterSteht(mode, jetzt) {
   const s = _reiterStand[mode];
@@ -479,8 +476,6 @@ export function renderModeContent(mode, steht = false) {
   _renderModeToggle(mode);
   if (!steht) _reiterZeichnen(mode);
   else if (mode === 'campaign') renderCampaign(false);   // Nachzählen und Runden-Popup wie bisher
-  // Schnell-Zustand DIESES Modus spiegeln (isSchnellModus + Dark-Mode + Buttons).
-  if (window.syncSchnellForMode) window.syncSchnellForMode(mode);
 }
 
 // Die zwei anderen Reiter zeichnet das Menü in Ruhe im Voraus, einen nach dem anderen:
@@ -539,11 +534,10 @@ function _vorabZeichnen() {
 // kein Freundes-Zähler, kein Installier-Hinweis. Klappzustände (Probetest,
 // Trainingsplatz, Sammlung) gelten nur für die Demo und kommen danach zurück.
 export function renderMenuDemo(sd, mode, aufgeklappt = null) {
-  const echt = window.SD, schnell = window.schnellByMode;
+  const echt = window.SD;
   const klapp = [_probetestExpanded, _uvTrainExpanded];
   window._tourDemoAktiv = true;
   window.SD = sd;
-  window.schnellByMode = {};
   _probetestExpanded = false;
   _uvTrainExpanded = false;
   const deckVorher = tourAufgeklappt(aufgeklappt);
@@ -563,11 +557,9 @@ export function renderMenuDemo(sd, mode, aufgeklappt = null) {
     if (mode === 'free') { renderProbetestSection(); renderDecks('free'); }
     else if (mode === 'student') renderStudentMode();
     else renderCampaignDemo();
-    if (window.syncSchnellForMode) window.syncSchnellForMode(mode);
   } finally {
     tourAufgeklappt(deckVorher);
     [_probetestExpanded, _uvTrainExpanded] = klapp;
-    window.schnellByMode = schnell;
     window.SD = echt;
     window._tourDemoAktiv = false;
     _reiterStand = {};   // steht jetzt der Demo-Stand drin
@@ -1965,7 +1957,6 @@ export function showMenu() {
   _vorabPlanen();               // die anderen zwei Reiter in Ruhe vorbereiten
   if (_ausSkelett) {            // nach den Platzhaltern: Inhalt kurz einblenden statt hart tauschen
     _ausSkelett = false;
-    const sk = document.getElementById('schnell-toggle'); if (sk) sk.style.visibility = '';
     for (const id of ['probetest-section', 'decks-container']) {
       const e = document.getElementById(id);
       if (e) { e.classList.remove('p-einblenden'); void e.offsetWidth; e.classList.add('p-einblenden'); }
@@ -2828,15 +2819,8 @@ let _vorab = null;   // { uid, ergebnis: Promise<'ok'|'new'|'failed'> }
 function _standPruefen(uid) {
   if (!standFuerKonto(uid)) return;
   console.warn('[Login] lokaler Stand gehörte einem anderen Konto — verworfen');
-  _schnellZuruecksetzen();
   window.SD = freshData();
   syncMirrorFromActiveDeck();
-}
-function _schnellZuruecksetzen() {
-  window.schnellByMode = { free: false, student: false, campaign: false };
-  window._schnellBackup = {};
-  window.isSchnellModus = false;
-  try { document.body.classList.remove('schnell-active'); } catch (e) {}
 }
 export function spielstandVorladen(user) {
   window.currentUser = user;
@@ -3090,7 +3074,6 @@ function showMenuSkeleton(mode = window.SD?.activeMode || 'free') {
     _renderModeToggle('free');
     pt.innerHTML = '<div class="p-lade-platz p-lade-karte"><div class="p-lade-kreis"><div></div></div></div>';
     hd.style.display = 'flex';
-    const sk = document.getElementById('schnell-toggle'); if (sk) sk.style.visibility = 'hidden';   // Stand kommt erst
     c.innerHTML = '<div class="p-lade-platz p-lade-neu"></div>' + '<div class="p-lade-platz p-lade-deck"></div>'.repeat(sammlungen);
     _ausSkelett = true;
     return;
@@ -3161,8 +3144,6 @@ function restoreLastScreen() {
 export function handleLogout() {
   unsubscribeFriendRealtime();   // WebSocket schließen
   window.currentUser = null;
-  // Schnell-Zustand zurücksetzen (SPA bleibt geladen) → kein Dark-Mode/AN nach Relogin.
-  _schnellZuruecksetzen();
   setCloudConfirmed(false);   // nächster Login muss den Cloud-Stand neu bestätigen
   clearStorage();             // entfernt auch es_sync_meta
   window.SD = freshData();

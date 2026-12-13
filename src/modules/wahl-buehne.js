@@ -14,7 +14,7 @@
 //   nacheinander auf, mit leisen, steigenden Tönen. Der Warte-Kasten entfällt, die
 //   Rückmeldung kommt als Band.
 // Regeln, Punkte und Ablauf bleiben unverändert (game.js). Nur im Spiel „Vokabeln“
-// aus einer Sammlung — nicht im Probetest, Schnellmodus, Formen-Training.
+// aus einer Sammlung — nicht im Probetest, Formen-Training.
 
 import { arenaTag, campfireTag, CAMPFIRE_FRAMES, CAMPFIRE_FPS } from './world.js';
 import { renderAvatarInto } from './avatar.js';
@@ -43,7 +43,7 @@ function _nochmal(el, cls) {
 export function buehneAktiv() { return _an; }
 
 function _passt() {
-  return window.mode === 'vocab' && !window.isUV && !window.isExamMode && !window.isProbetest && !window.isSchnellModus;
+  return window.mode === 'vocab' && !window.isUV && !window.isExamMode && !window.isProbetest;
 }
 
 /** Beim Start einer Runde (game.js _launchGame). */

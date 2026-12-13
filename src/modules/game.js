@@ -10,7 +10,6 @@ import { commitDirty } from './dialog.js';
 import { IRREGULAR_PRESET_ID, IRREGULAR_VERBS, formDistractors, UV_TRAIN_SUF } from './irregular-verbs.js';
 import { iconHTML } from './pixel-icons.js';
 import { setGrundton } from './screen-shell.js';
-import { schnellSichern, schnellZurueck } from './schnell-stand.js';
 import { zaehleRichtig, wochenStand, wochenChipHTML, frischGeschafftAbholen } from './lernwoche.js';
 import { tonWert, SCHLAEGE } from './audio.js';
 import { buehneFrage, buehneAntwort, buehneAus, buehneAktiv } from './wahl-buehne.js';
@@ -18,10 +17,6 @@ import { schwungStart, schwungAus, schwungFrage, schwungStein, schwungAntwort, s
 import { urteil, zielFormen, vorleseWort, sprechForm } from './aussprache-pruefen.js';
 
 // Game state – all on window.* so Commit B functions (still in index.html) can read them as globals
-window.isSchnellModus = false;            // gespiegelter Zustand des AKTIVEN Modus
-window.schnellByMode = { free: false, student: false, campaign: false }; // pro Modus
-window.schnellDone = new Set();
-window._schnellBackup = {};               // pro Modus: { [mode]: {decks, preset} }
 window.currentQ = null;
 window.mode = 'vocab';
 window.questionPool = [];
@@ -496,7 +491,7 @@ export function buildPool(m) {
   const vocab=window.VOCAB;
   let qs=[];
   const examLimit=window.isExamMode ? Math.min(EXAM_QUESTIONS, vocab.length*3) : QPERROUND;
-  const limit=window.isSchnellModus&&!window.isExamMode ? vocab.length : examLimit;
+  const limit=examLimit;
   const zieh=_ziehung(limit);
   if(window.isUV){
     qs=buildUVPool(m, limit);
@@ -513,15 +508,11 @@ export function buildPool(m) {
     weightedPickUnique(vocab, v=>getVocabStat(v,'_pr'), zieh).forEach(v=>qs.push(bVocabPronounce(v)));
   }
   if(m==='mixed_vocab'){
-    if(window.isSchnellModus&&!window.isExamMode){
-      vocab.forEach(v=>{qs.push(bVocabMC(v));qs.push(bVocabSpelling(v));qs.push(bVocabPronounce(v));});
-    } else {
-      const n1=Math.round(examLimit/3), n2=Math.round(examLimit/3), n3=examLimit-n1-n2;
-      weightedPickUnique(vocab, v=>getVocabStat(v,'_mc'), n1).forEach(v=>qs.push(bVocabMC(v)));
-      if(window.isExamMode) weightedPickUnique(vocab, v=>getVocabStat(v,'_sp'), n2).forEach(v=>qs.push(bVocabType(v)));
-      else weightedPickUnique(vocab, _spGewicht, n2).forEach(v=>qs.push(bVocabSpelling(v)));
-      weightedPickUnique(vocab, v=>getVocabStat(v,'_pr'), n3).forEach(v=>qs.push(bVocabPronounce(v)));
-    }
+    const n1=Math.round(examLimit/3), n2=Math.round(examLimit/3), n3=examLimit-n1-n2;
+    weightedPickUnique(vocab, v=>getVocabStat(v,'_mc'), n1).forEach(v=>qs.push(bVocabMC(v)));
+    if(window.isExamMode) weightedPickUnique(vocab, v=>getVocabStat(v,'_sp'), n2).forEach(v=>qs.push(bVocabType(v)));
+    else weightedPickUnique(vocab, _spGewicht, n2).forEach(v=>qs.push(bVocabSpelling(v)));
+    weightedPickUnique(vocab, v=>getVocabStat(v,'_pr'), n3).forEach(v=>qs.push(bVocabPronounce(v)));
   }
   }
   if(window._skipMasteryFilter||window.isExamMode) return shuffle(qs).slice(0, limit);
@@ -546,118 +537,6 @@ function _wiederDran(q, heute){
   return true;
 }
 
-// ── Schnell-Modus (pro Modus, bleibt erhalten) ──
-// Jeder Modus (Freier Modus / Schülermodus) hat einen EIGENEN Schnell-Zustand
-// (window.schnellByMode) mit eigenem Backup (window._schnellBackup[mode]).
-// Aktivieren nullt nur die Decks DIESES Modus (Freier Modus zusätzlich die
-// Vorlagen-Stats) → andere Modi behalten ihren echten Stand. Moduswechsel ändert
-// den Zustand NICHT; ein versehentlicher Wechsel darf Schnell nicht beenden.
-// window.isSchnellModus + Dark-Mode spiegeln den AKTIVEN Modus (syncSchnellForMode).
-// Zwei Buttons (#schnell-toggle = Frei, #student-schnell-toggle = Schüler) zeigen
-// je ihren eigenen Modus-Zustand.
-
-function _decksOfMode(sd, mode){
-  return Object.entries(sd.decks||{}).filter(([id,d]) => ((d.mode||'free')===mode));
-}
-
-// Backup-Objekt (alle Modi) dauerhaft sichern → Boot-Recovery (index.html) holt
-// den echten Stand zurück, falls Schnell nie sauber beendet wird (Reload/Absturz).
-function _persistSchnellBackup(){
-  try{
-    const any = Object.values(window._schnellBackup||{}).some(Boolean);
-    if(any) localStorage.setItem('es_schnell_backup', JSON.stringify(window._schnellBackup));
-    else localStorage.removeItem('es_schnell_backup');
-  }catch(e){}
-}
-
-function _setSchnellBtn(id, on){
-  const btn=document.getElementById(id);
-  if(!btn) return;
-  // Chip im Pastell-Design: eingeschaltet golden, ausgeschaltet cremefarben.
-  btn.textContent = on ? 'Schnell: An' : 'Schnell: Aus';
-  btn.classList.toggle('p-chip--gold', on);
-  btn.classList.toggle('on', on);
-}
-
-// Beim Anzeigen eines Modus: isSchnellModus + Dark-Mode spiegeln DIESEN Modus,
-// beide Buttons zeigen je ihren eigenen Zustand. Aus renderModeContent (ui.js).
-export function syncSchnellForMode(mode){
-  const on = !!(window.schnellByMode && window.schnellByMode[mode]);
-  window.isSchnellModus = on;
-  document.body.classList.toggle('schnell-active', on);
-  _setSchnellBtn('schnell-toggle', !!(window.schnellByMode && window.schnellByMode.free));
-  _setSchnellBtn('student-schnell-toggle', !!(window.schnellByMode && window.schnellByMode.student));
-}
-
-// Rückfrage vor dem Einschalten (Fragment 2.10, F-29). Zurück-Taste bzw.
-// Schließen = Abbrechen (das Promise bleibt dann einfach offen).
-function _schnellFragen() {
-  return new Promise((resolve) => {
-    const flamme = (d, px) => iconHTML('flame', px)
-      .replace('<canvas ', `<canvas data-ui="swap" data-seq="flame,flameR,flame,flameL" data-d="${d}" `);
-    const ov = document.createElement('div');
-    ov.className = 'p-dlg-grund p-sm-grund';
-    ov.innerHTML = `<div class="p-dlg-karte p-sm-karte">
-      <div class="p-sm-emblem">${flamme(0, 42)}</div>
-      <div class="p-sm-titel">Schnellmodus</div>
-      <div class="p-sm-text">Nur zum schnellen Üben — zählt <strong>nicht</strong> in die Statistik und bringt keine Taler.</div>
-      <div class="p-sm-knoepfe"><button class="p-sm-btn p-sm-btn--ab">Abbrechen</button><button class="p-sm-btn p-sm-btn--an">${flamme(2, 14)}Einschalten</button></div>
-    </div>`;
-    ov.querySelector('.p-sm-btn--ab').onclick = () => { ov.remove(); resolve(false); };
-    ov.querySelector('.p-sm-btn--an').onclick = () => { ov.remove(); resolve(true); };
-    document.body.appendChild(ov);
-  });
-}
-
-export function toggleSchnell() {
-  const sd=window.SD; if(!sd) return;
-  const mode = sd.activeMode||'free';
-  if(!window.schnellByMode) window.schnellByMode={};
-  if(!window._schnellBackup || typeof window._schnellBackup!=='object') window._schnellBackup={};
-  const btnId = mode==='student' ? 'student-schnell-toggle' : 'schnell-toggle';
-
-  if(!window.schnellByMode[mode]){
-    // → AN (nur dieser Modus), erst nach der Rückfrage 2.10: echte Vokabel-Stände
-    // der Modus-Wörter sichern + auf 0. Kampf, Schmiede, Training bleiben (K2).
-    _schnellFragen().then((ja)=>{
-      if(!ja) return;
-      window._schnellBackup[mode]=schnellSichern(sd, mode);
-      window.schnellByMode[mode]=true;
-      window.isSchnellModus=true;
-      _persistSchnellBackup();
-      syncMirrorFromActiveDeck();
-      _setSchnellBtn(btnId, true);
-      document.body.classList.add('schnell-active');
-      showMenu();
-    });
-  } else {
-    // → AUS (nur dieser Modus): abbrechbare Warnung; bei „Beenden" echten Stand zurück.
-    window.esConfirm({ icon:'⚠️', title:'Wiederholungsmodus beenden?',
-      body:'Der Schnell-Fortschritt geht verloren und dein echter Stand kommt zurück.',
-      ok:'Beenden', cancel:'Abbrechen', danger:true })
-      .then(ok=>{
-        if(!ok) return;
-        const b=window._schnellBackup[mode];
-        if(b){
-          schnellZurueck(sd, mode, b);
-          window._schnellBackup[mode]=null;
-          // K2: Cloud auf den echten Stand bringen (falls eine ältere App-Version
-          // Schnell-Stände hochgeladen hat).
-          for(const [id] of _decksOfMode(sd, mode)) markDirty('word_stats', id);
-          if(Object.keys(b.preset||{}).length) markDirty('global_preset');
-        }
-        window.schnellByMode[mode]=false;
-        window.isSchnellModus=false;
-        _persistSchnellBackup();
-        syncMirrorFromActiveDeck();
-        window.persist();
-        _setSchnellBtn(btnId, false);
-        document.body.classList.remove('schnell-active');
-        showMenu();
-      });
-  }
-}
-
 // ── Game Flow ──
 export function startGame(m) {
   window.mode=m;
@@ -667,7 +546,6 @@ export function startGame(m) {
   window.questionIndex=0;window.answered=false;
   window.wrongQueue=[];window.isRetryPhase=false;window.isFreePlay=false;window._progressSaved=false;
   window._ersterDurchgang=null;   // B-04: Stand vor der Wiederholung
-  window.schnellDone=new Set();
   if(window.questionPool.length===0){
     // Modus gemeistert → optionale Runde ohne Wertung. Bestätigung asynchron,
     // der eigentliche Start läuft erst im Callback (_launchGame).
@@ -745,13 +623,6 @@ function showQuestion() {
   hideFeedback();
   window._spokenForQuestion=false;
   window._pronounceAttempts=0;
-  if(window.isSchnellModus){
-    while(window.questionIndex<window.questionPool.length){
-      const q=window.questionPool[window.questionIndex];
-      if(q.statKey&&window.schnellDone.has(q.statKey)) window.questionIndex++;
-      else break;
-    }
-  }
   if(window.questionIndex>=window.questionPool.length){
     // V-1 (24.11.2026): auch die Schmiede (uvslot) wiederholt falsche Verben einmal am
     // Rundenende — der Trainingsplatz nicht.
@@ -909,8 +780,6 @@ function renderQuestion(q) {
   // Aussprache zeigt keinen Warte-Kasten (4.7–4.10), nur Vondus Hinweis bei 4.11.
   document.getElementById('game-screen')?.classList.toggle('ist-aussprache', q.type==='pronounce');
   document.getElementById('game-screen')?.classList.toggle('ist-formen', !!window.isUV);
-  // Schnellmodus (4.5, F-45): Chip unter dem Titel, Hinweis statt Warten/Fortschritt.
-  document.getElementById('game-screen')?.classList.toggle('ist-schnell', !!(window.isSchnellModus && !window.isExamMode));
   document.getElementById('game-screen')?.classList.toggle('ist-pruefung', !!window.isExamMode);
   if(q.type==='pronounce') gehoert(document.getElementById('pronounce-result'), '—', 'wort');
   if(q.type==='type') setTimeout(()=>document.getElementById('type-input')?.focus(),120);
@@ -1267,20 +1136,6 @@ export function setMicFinalStatus(ok) {
 function handlePronounceCorrect() { handleCorrect(); }
 
 // ── Stat Recording ──
-function recordStatSchnell(q) {
-  if(!q||!q.statKey) return;
-  const store = q._presetId ? presetStatStore(q._presetId) : window.SD.wordStats;
-  if(!store[q.statKey]) store[q.statKey]={asked:0,correct:0,wrong:0};
-  const s=store[q.statKey];
-  if(Math.floor(s.asked)<3){s.asked=3;s.correct=3;}
-  else{s.asked+=1;s.correct+=1;}
-  merkeGeuebt(q.statKey);   // LU-04: Kampf bevorzugt frisch Geübtes
-  // window.persist() (Default = window.SD) statt bare persist() → speichert NICHT
-  // versehentlich `undefined`. Der echte Stand liegt im dauerhaften Backup (Key
-  // es_schnell_backup), siehe toggleSchnell + Boot-Recovery in index.html.
-  try{window.persist();}catch(e){}
-}
-
 function recordStat(q, ok) {
   if(!q||!q.statKey) return;
   const inc=window.isRetryPhase?0.5:1;
@@ -1334,11 +1189,7 @@ function handleCorrect() {
     const baseBonus=window.streak>=5?30:window.streak>=3?20:10;
     const bonus=window.isFreePlay?0:(window.isRetryPhase?Math.floor(baseBonus/2):baseBonus);
     window.points+=bonus;
-    if(!window.isFreePlay&&!window.isExamMode){
-      if(window.isSchnellModus){ recordStatSchnell(window.currentQ); }
-      else { recordStat(window.currentQ,true); }
-    }
-    if(window.isSchnellModus&&window.currentQ.statKey) window.schnellDone.add(window.currentQ.statKey);
+    if(!window.isFreePlay&&!window.isExamMode) recordStat(window.currentQ,true);
     updateScoreBar();
     updateModeProgress(true);
     // Texte ohne Emoji wie im Entwurf („Top! +10 Punkte", 4.2).
@@ -1372,9 +1223,7 @@ function handleWrong() {
   try{
     window.streak=0;
     if(!window.isRetryPhase&&!window.isFreePlay&&!window.isExamMode) window.wrongQueue.push({...window.currentQ});
-    // Schnellmodus: falsche Antworten zählen NICHT — sonst reicht später eine
-    // richtige Antwort nicht mehr für 100%.
-    if(!window.isFreePlay&&!window.isExamMode&&!window.isSchnellModus) recordStat(window.currentQ,false);
+    if(!window.isFreePlay&&!window.isExamMode) recordStat(window.currentQ,false);
     updateScoreBar();
     updateModeProgress(true);
     if(window.currentQ&&window.currentQ.type==='pronounce') setMicFinalStatus(false);
@@ -1618,7 +1467,7 @@ function _updateGlobalPresetCategoryProgress(deck) {
 // markieren. Der eigentliche bestätigte Cloud-Write läuft danach gebündelt über
 // commitProgress() (sichtbar via withSaving). Kein fire-and-forget hier.
 function saveProgress() {
-  if(window._progressSaved||window.isFreePlay||window.isSchnellModus)return;
+  if(window._progressSaved||window.isFreePlay)return;
   window._progressSaved=true;
   if(window.isUV){
     // Gestaltwandler hat kein Deck: NICHT in activeDeck()/categoryProgress schreiben.

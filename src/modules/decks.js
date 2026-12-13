@@ -251,7 +251,7 @@ export function renderDecks(mode) {
   c.innerHTML = '';
 
   const ids = _getSortedDeckIds(mode);
-  // Kopfzeile (Überschrift + Schnell-Toggle) nur zeigen, wenn Sammlungen da sind.
+  // Kopfzeile (Überschrift) nur zeigen, wenn Sammlungen da sind.
   if (mode === 'free') {
     const hdr = document.getElementById('free-decks-header');
     if (hdr) hdr.style.display = (ids.length === 0) ? 'none' : 'flex';

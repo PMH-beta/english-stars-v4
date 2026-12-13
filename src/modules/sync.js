@@ -2,7 +2,6 @@
 // Cloud-Sync: Read/Write zwischen Supabase und window.SD
 import { supabase } from './supabase.js';
 import { persist } from './storage.js';
-import { echteDeckStats, echtePresetStats } from './schnell-stand.js';
 import { lernTageFrom, ZIEL_STANDARD } from './lernwoche.js';
 import { wiederFrom } from './stats.js';   // LU-15   // LU-14 (Kreis-Import: nur zur Laufzeit gelesen)
 
@@ -739,10 +738,9 @@ async function _flushEinmal() {
         }
       } else if (item.type === 'word_stats' && item.deckId) {
         const deck = sd.decks[item.deckId];
-        // K2: im Schnellmodus geht der echte Stand hoch, nicht die Schnell-Stände.
-        if (deck) await saveWordStats(deck.id, echteDeckStats(deck), userId);
+        if (deck) await saveWordStats(deck.id, deck.wordStats, userId);
       } else if (item.type === 'global_preset') {
-        await saveGlobalPresetStats(echtePresetStats(sd.globalPresetStats), userId);
+        await saveGlobalPresetStats(sd.globalPresetStats, userId);
       } else if (item.type === 'preset_delete' && item.keys?.length) {
         await deleteCloudPresetStats(item.keys, [], userId);
       } else if (item.type === 'word_stats_delete' && item.deckId) {

@@ -136,8 +136,6 @@ function _ende() {
       if (window.currentUser) markDirty('profile');
     }
   }
-  // Der Demo-Stand hatte den Schnellmodus abgeschaltet — echten Zustand spiegeln.
-  try { window.syncSchnellForMode?.(sd?.activeMode || 'free'); } catch (e) {}
   if (herkunft === 'einstellungen') showEinstellungen(); else showMenu();
 }
 
