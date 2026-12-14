@@ -1337,6 +1337,7 @@ body.p-app #version-badge{
   flex:none; margin:20px 16px 0; border:var(--p-rahmen); border-radius:28px;
   background:var(--p-karte-hell); padding:24px 18px 22px;
 }
+#auth-screen.is-signup .p-blatt::before{ display:none; }   /* keine Kopflinie über der Karte */
 #auth-screen.is-signup .p-oder::before, #auth-screen.is-signup .p-oder::after{ background:var(--p-ink); }
 #auth-screen.is-signup #auth-emblem{ display:flex; }
 #auth-screen.is-signup #auth-intro{
@@ -1422,7 +1423,6 @@ body.p-app #version-badge{
   display:flex; align-items:center; justify-content:center;
 }
 .p-ptw-titel{ font:900 24px var(--p-font); margin-top:14px; }
-.p-ptw-lead{ font:700 12px/1.5 var(--p-font); color:var(--p-text-akzent); margin-top:6px; }
 .p-ptw-liste{ display:flex; flex-direction:column; gap:9px; margin-top:14px; overflow-y:auto; min-height:0; }
 .p-ptw-zeile{
   flex:none; width:100%; display:flex; align-items:center; gap:12px;
@@ -1664,7 +1664,6 @@ button.p-chip{ cursor:pointer; }
 #mode-campaign{ background:none; border:0; border-radius:0; padding:0; box-shadow:none; }
 
 /* ── Kampagne: Vorschau und Startkasten (Fragmente 6.2–6.5) ─────────────── */
-.p-vk-titel{ font:800 12px var(--p-font); color:var(--p-text-akzent); text-align:center; margin-bottom:10px; }
 /* Hellamber nur für diese Fläche — so steht es im Fragment. */
 .p-vk-karte{
   position:relative; border:var(--p-rahmen); border-radius:var(--p-r-dialog);
@@ -3067,10 +3066,8 @@ button.p-chip{ cursor:pointer; }
 .vm-karte{ border:var(--p-rahmen); border-radius:22px; background:var(--p-karte); padding:14px; }
 /* Hinzufügen (3.1): Felder 52 + Rahmen, Knopf 54 + Rahmen. */
 .vm-karte--neu{ border-radius:24px; padding:15px 14px 16px; }
-.vm-neu-text{ font:700 12px var(--p-font); color:var(--p-text-3); }
 .vm-neu-feld{ display:block; height:56px; margin-top:9px; padding:0 15px; border-radius:18px; font:700 13px var(--p-font); }
 .vm-neu-feld, .vm-neu-feld:not(:placeholder-shown), .vm-neu-feld:focus{ background:var(--p-inaktiv); }
-.vm-neu-text + .vm-neu-feld{ margin-top:11px; }
 .vm-neu-knopf{ height:58px; margin-top:12px; font:900 13px var(--p-font); }
 
 /* Text einfügen (3.3): Handy-Tipps mit Chips, Feld in Monospace. */
@@ -3131,7 +3128,6 @@ button.p-chip{ cursor:pointer; }
   border:var(--p-rahmen); border-radius:12px; background:var(--p-karte-hell);
   padding:5px 10px; font:800 10px var(--p-font); color:var(--p-ink); white-space:nowrap;
 }
-.scan-hinweis{ font:700 11px/1.5 var(--p-font); color:var(--p-text-2); margin-top:12px; }
 /* Scan mit 1–5 Bildern (09.11.2026).
    Start: zwei Wege als große Kacheln (Kamera im Grundton, Galerie hell).
    Zuschnitt: Kopf „Bild 2 von 3“ mit kleinen Knöpfen Drehen/Entfernen, darunter
@@ -3405,7 +3401,6 @@ button.p-chip{ cursor:pointer; }
 .sp-nochmal-titel{ font:900 24px/1.2 var(--p-font); margin-top:16px; color:var(--p-ink); }
 .sp-nochmal-chip{ display:flex; justify-content:center; margin-top:12px; }
 .sp-nochmal-chip .p-chip{ border-radius:11px; }
-.sp-nochmal-text{ font:700 12px/1.55 var(--p-font); color:var(--p-text-akzent); margin-top:14px; }
 .sp-los{ margin-top:20px; }
 #game-screen.is-nochmal .feedback, #game-screen.is-nochmal .next-btn--unten,
 #game-screen.is-nochmal .mode-progress{ display:none; }
@@ -3638,7 +3633,6 @@ body{ text-wrap-style:pretty; }
 .uv-fill-cancel, .uv-fill-ok{ height:58px; border-radius:18px; font:900 14px var(--p-font); }
 #uv-fill-back{ background:var(--p-karte); }
 .uv-fill-ok:disabled{ background:var(--p-inaktiv); color:var(--p-ink); opacity:.55; cursor:default; }
-.tp-neu-hinweis{ font:700 10px var(--p-font); color:var(--p-text-2); text-align:center; margin-top:8px; flex:none; }
 /* Kopf von 5.12: Werkstück in der Goldkachel (48 + Rahmen), Titel daneben. */
 .uv-befuellen-kopf{ display:flex; align-items:center; gap:11px; }
 .uv-befuellen-kachel{

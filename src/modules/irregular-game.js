@@ -237,7 +237,7 @@ export function startUvTraining(deckId, disc) {
   const deck = window.SD && window.SD.decks ? window.SD.decks[deckId] : null;
   if (!deck) return;
   if (deck.uvForms === 'open') {
-    window.esAlert?.({ icon: '⏱', title: 'Erst Formen wählen', body: 'Wähle auf der Deck-Karte, ob du nur Simple Past oder beide Formen üben willst.' });
+    window.esAlert?.({ icon: '⏱', title: 'Erst Formen wählen', body: 'Wähl auf der Karte erst die Formen.' });
     return;
   }
   const verbs = verbsByEns((deck.vocab || []).map((v) => v.en));

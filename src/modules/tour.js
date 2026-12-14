@@ -34,13 +34,13 @@ const BEISPIEL = { type: 'speer', mat: 'past', zustand: 'bbngg', fertig: 2 };
 const SCHRITTE = [
   {
     tab: 'free', box: 'unten', titel: 'Hi, ich bin Vondu!',
-    text: () => `In ${SCHRITTE.length} kurzen Schritten zeig ich dir alles. Zuerst brauchst du Wörter: Nimm eine fertige Vorlage und leg sofort los – oder bau dir eine eigene Sammlung. Tippen, einfügen oder einfach scannen.`,
+    text: () => `Zuerst brauchst du Wörter. Nimm eine fertige Vorlage oder scanne deine eigene Liste.`,
     // Beide Startwege gemeinsam markiert (eigene Fläche um die Gruppe).
     ziel: () => _gruppe([...document.querySelectorAll('#decks-container .p-leerwahl-karte')], 'tv-gruppe--start'),
   },
   {
     tab: 'free', box: 'oben', titel: 'Taler sammeln', sammlung: true,
-    text: () => 'Jede Sammlung hat drei Übungsarten. Bringst du eine davon auf 100 %, springt ein Taler raus – bis zu drei pro Sammlung. Die setzt du gleich in der Kampagne ein.',
+    text: () => 'Jede Sammlung hat drei Übungsarten. Für jede, die du auf 100 % bringst, bekommst du einen Taler.',
     // Kopf mit „0/3 Taler", Balken und die drei Übungsarten mit „+1 Taler".
     ziel: () => {
       const karte = document.querySelector(`#decks-container [data-deck-id="${DEMO_DECK}"]`);
@@ -51,18 +51,18 @@ const SCHRITTE = [
   },
   {
     tab: 'student', box: 'unten', eng: true, titel: 'Die Schmiede', beispiel: true,
-    text: () => `Hier werden aus Verben Waffen: Wähl ein Objekt, befüll es mit ${CONSTELLATION_SIZE} unregelmäßigen Verben und üb sie.`,
+    text: () => `Hier werden aus Verben Waffen. Such dir ein Teil aus und üb ${CONSTELLATION_SIZE} unregelmäßige Verben.`,
     // Schmiede-Kopf: Titel + Stationen · Schritte · Noch frei.
     ziel: () => _markiere(document.querySelector('#student-uv .forge-top'), 'tv-gruppe--schmiede'),
   },
   {
     tab: 'campaign', box: 'oben', titel: 'Kampagne & Kampf',
-    text: () => `Hier kämpfst du dich mit deinen Wörtern bis zum Boss. Sobald ${UNLOCK_NEED} Übungsarten auf 100 % sind, ist die Kampagne frei – dann setzt du Taler ein und los geht’s.`,
+    text: () => `Kämpf dich mit deinen Wörtern bis zum Boss. Los geht’s, sobald ${UNLOCK_NEED} Übungsarten auf 100 % sind.`,
     ziel: () => _markiere(document.querySelector('#mode-campaign .p-kstart'), ''),
   },
   {
     tab: 'free', box: 'unten', titel: 'Dein Profil',
-    text: () => 'Tipp oben auf dein Bild: Dort passt du deinen Charakter an, legst Ausrüstung an, findest Freunde und siehst deinen Fortschritt. Mich samt Tour findest du jederzeit beim Zahnrad oben rechts.',
+    text: () => 'Tipp auf dein Bild: Dort sind deine Figur, deine Ausrüstung, deine Freunde und dein Fortschritt.',
     ziel: () => _markiere(document.querySelector('#menu-screen .p-banner'), ''),
   },
 ];

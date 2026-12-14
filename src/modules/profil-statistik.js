@@ -232,7 +232,7 @@ function _woerterBlock(woerter, sicher, angefangen, duHTML = '') {
     + balkenHTML([[a(sicher), 'var(--p-ok)'], [a(angefangen), 'var(--p-lila)']])
     + `<div class="fs-legende3">${eintrag(' fs-punkt--ok', sicher, 'sicher')}${eintrag(' fs-punkt--lila', angefangen, 'am Üben')}${eintrag('', neu, 'noch neu')}</div>`
     + duHTML
-    + `<div class="fs-fuss">${iconHTML('star', 14)}<span>Sicher heißt: in Vokabeln, Rechtschreibung und Aussprache gelernt.</span></div>`;
+    + `<div class="fs-fuss">${iconHTML('star', 14)}<span>Sicher heißt: in allen drei Übungsarten gelernt.</span></div>`;
 }
 
 // Kopf der Bilanz (Profil und Deck-Statistik): drei Kennzahlen nebeneinander,
@@ -282,7 +282,7 @@ export function bilanzHTML(z, ich) {
   const duW = ich ? `<div class="fs-du">du ${_fmt(ich.jetzt.sicher)} von ${_fmt(ich.jetzt.woerter)} sicher</div>` : '';
   const woerter = j.woerter
     ? `<div class="fs-trenn"></div>${_woerterBlock(j.woerter, j.sicher, j.angefangen, duW)}`
-    : `<div class="fs-trenn"></div><div class="fs-leer">Noch keine Wörter — leg im Reiter „Vokabeln“ eine Sammlung an.</div>`;
+    : `<div class="fs-trenn"></div><div class="fs-leer">Noch keine Wörter</div>`;
   const altW = Math.max(0, z.woerter - j.woerter), altS = Math.max(0, z.sicher - j.sicher);
   const archiv = z.geloescht
     ? `<div class="fs-fuss">${iconHTML('box', 14)}<span>Dazu ${_fmt(altW)} ${_plural(altW, 'Wort', 'Wörter')} aus ${_fmt(z.geloescht)} gelöschten ${_plural(z.geloescht, 'Sammlung', 'Sammlungen')}, ${_fmt(altS)} davon sicher</span></div>`
@@ -356,7 +356,7 @@ export function probetestZahlenHTML(z) {
 export function uvZahlenHTML(z) {
   const u = z.uv;
   if (!u.teile && !u.trSicher && !u.trGesamt) {
-    return '<div class="fs-tafel"><div class="fs-leer">Noch nicht geübt — leg im Reiter „Formen“ einen Schmiede-Auftrag an.</div></div>';
+    return '<div class="fs-tafel"><div class="fs-leer">Noch nicht geübt</div></div>';
   }
   return `<div class="fs-tafel"><div class="fs-held">`
     + ringHTML([[u.teileMax ? u.teile / u.teileMax : 0, 'var(--p-lila)']], `<b>${_zahl(u.teile)}</b><small>von ${_fmt(u.teileMax)}</small>`, 'm')

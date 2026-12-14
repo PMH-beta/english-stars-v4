@@ -19,7 +19,7 @@ function _vmDeck() { return window._draftDeck || activeDeck(); }
 
 // Sammlungsname + kompakter „Umbenennen"-Button direkt darunter (Custom-Decks, 3.3)
 function _deckNameWithRename(name) {
-  return '<div>Sammlung: ' + window.escHtml(name) + '</div>' +
+  return '<div>' + window.escHtml(name) + '</div>' +
     '<button class="vm-rename-btn" onclick="vmRenameActiveDeck()">' + iconHTML('pencil', 14) + 'Umbenennen</button>';
 }
 
@@ -56,9 +56,9 @@ export function openVocabManager(deckId) {
   _vmTitel('Vokabeln verwalten', true);
   const dn = document.getElementById('vm-deck-name');
   if (dn) {
-    if (window._draftDeck) dn.textContent = 'Sammlung: Neue Sammlung';
+    if (window._draftDeck) dn.textContent = 'Neue Sammlung';
     else if (deck.deckPath === 'custom') dn.innerHTML = _deckNameWithRename(deck.name);
-    else dn.textContent = 'Sammlung: ' + deck.name;
+    else dn.textContent = deck.name;
   }
   const backArea = document.getElementById('vm-back-area');
   if (backArea) {
@@ -180,7 +180,7 @@ export function confirmAbortDraft() {
   if (!window._draftDeck) return;
   window.esConfirm({
     icon: '🤔', title: 'Wirklich abbrechen?',
-    body: 'Die neue Sammlung wird verworfen und nicht gespeichert.',
+    body: 'Die neue Sammlung wird nicht gespeichert.',
     ok: 'Ja, abbrechen', cancel: 'Weiter bearbeiten', danger: true,
   }).then(ok => { if (ok) _abortDraft(); });
 }
@@ -194,19 +194,19 @@ function _pfadDialog(praefix) {
     <div class="p-dlg-karte p-pfad-karte">
       <div class="p-pfad-symbol">${iconHTML('book', 42)}</div>
       <div class="p-pfad-titel">Wie soll diese Sammlung aufgebaut werden?</div>
-      <div class="p-pfad-sub">Einmalige Wahl — kann später nicht mehr geändert werden</div>
+      <div class="p-pfad-sub">Das lässt sich später nicht ändern.</div>
       <button id="${praefix}-preset" class="p-leerwahl-karte">
         <span class="p-leerwahl-kachel p-ton-pfirsich">${iconHTML('box', 28)}</span>
         <span class="p-wachs">
           <span class="p-leerwahl-name">Vorlage nutzen</span>
-          <span class="p-leerwahl-sub">Fertige Wortgruppen auswählen und sofort starten</span>
+          <span class="p-leerwahl-sub">Fertige Wortlisten</span>
         </span>
       </button>
       <button id="${praefix}-custom" class="p-leerwahl-karte">
         <span class="p-leerwahl-kachel p-ton-blau">${iconHTML('pencil', 28)}</span>
         <span class="p-wachs">
           <span class="p-leerwahl-name">Selbst zusammenstellen</span>
-          <span class="p-leerwahl-sub">Wörter manuell eingeben oder per Text einfügen</span>
+          <span class="p-leerwahl-sub">Scannen, tippen oder einfügen</span>
         </span>
       </button>
       <button id="${praefix}-cancel" class="p-pfad-abbrechen">Abbrechen</button>
@@ -243,6 +243,10 @@ export function vmTab(tabName) {
   });
   if (tabName === 'list') renderVocabList();
   if (tabName === 'scan') { _paddleVorbereiten().catch(() => {}); _scanAnsicht(); }
+  if (tabName === 'paste') {   // Kopier-Anleitung nur fürs eigene Gerät, am Rechner beide
+    const hier = window.isIOS() ? 'ios' : /Android/i.test(navigator.userAgent) ? 'android' : null;
+    document.querySelectorAll('.vm-handy-zeile').forEach(z => { z.style.display = !hier || z.dataset.geraet === hier ? '' : 'none'; });
+  }
   if (tabName === 'add' || tabName === 'paste' || tabName === 'scan') vorwaermen();
   if (tabName === 'presets') renderPresetsTab();
   if (tabName === 'deck-stats') _renderDeckStatsPane();
@@ -322,7 +326,7 @@ export async function openPresetDeckStats(deckId) {
   if (!deck) return;
   _vmTitel('Statistik', false);
   const dn = document.getElementById('vm-deck-name');
-  if (dn) dn.textContent = 'Statistik: ' + deck.name;
+  if (dn) dn.textContent = deck.name;
   const ba = document.getElementById('vm-back-area');
   if (ba) ba.innerHTML = '<button class="p-back" aria-label="Zurück" onclick="vmBack()"><canvas data-icon="back" width="14" height="14" style="width:28px;height:28px;image-rendering:pixelated;flex:none"></canvas></button>';
   const tabsEl = document.querySelector('.vm-tabs');
@@ -405,7 +409,7 @@ export function renderVocabList() {
   const items = vocabToShow;   // Suchfeld entfällt seit 10.11.2026
   _updateVmCount();
   if (items.length === 0) {
-    const emptyMsg = isPresetPath ? 'Noch keine Vorlage aktiv. Wähle eine im Vorlagen-Tab.' : 'Noch keine Vokabeln. Füge welche hinzu.';
+    const emptyMsg = isPresetPath ? 'Noch keine Vorlage gewählt' : 'Noch keine Wörter';
     listEl.innerHTML = '<div class="vm-empty">' + emptyMsg + '</div>';
     return;
   }
@@ -1249,7 +1253,7 @@ function _showPresetIntroModal(onDone) {
     <div class="p-dlg-karte p-lv-karte">
       <div class="p-pfad-symbol">${iconHTML('box', 56)}</div>
       <div class="p-lv-titel">Lernvorlagen</div>
-      <div class="p-lv-text">Für den Anfang empfehlen wir 1 Vorlage. Wer auffrischen will, kann ${MAX_PRESET_CATEGORIES} nehmen. Mehr als ${MAX_PRESET_CATEGORIES} gleichzeitig sind nicht möglich.</div>
+      <div class="p-lv-text">Am besten 1 Vorlage, höchstens ${MAX_PRESET_CATEGORIES}.</div>
       <button id="_preset-intro-ok" class="p-lv-ok">Verstanden</button>
     </div>
   `;
@@ -1285,14 +1289,8 @@ export async function renderPresetsTab() {
   const _diffBadge = d => _DIFF_TON[d]
     ? `<span class="vm-vl-stufe" style="background:${_DIFF_TON[d]}">${d}</span>` : '';
 
-  let headerNote;
-  if (locked) {
-    headerNote = `<div class="vm-vl-text vm-vl-text--hinweis">${iconHTML('lock', 14)}Vorlagen-Auswahl gesperrt — fest verbunden mit dieser Sammlung</div>`;
-  } else if (atLimit) {
-    headerNote = `<div class="vm-vl-text vm-vl-text--hinweis">${iconHTML('check', 14)}${MAX_PRESET_CATEGORIES} Vorlagen aktiv — Limit erreicht</div>`;
-  } else {
-    headerNote = `<div class="vm-vl-text">Vorgefertigte Wortgruppen ein- oder ausschalten. Lernfortschritt bleibt beim Ausschalten erhalten.</div>`;
-  }
+  let headerNote = locked
+    ? `<div class="vm-vl-text vm-vl-text--hinweis">${iconHTML('lock', 14)}Vorlagen sind fest gewählt</div>` : '';
   headerNote += `<div class="vm-vl-kopf"><div class="vm-vl-kicker">${categories.length} Wortgruppen</div>
     <span class="vm-vl-zahl">${activeSet.size} von ${MAX_PRESET_CATEGORIES} an</span></div>`;
 
@@ -1369,7 +1367,7 @@ export function vmBack() {
   overlay.className = 'p-dlg-grund';
   overlay.innerHTML = _dlgHtml({
     icon: 'lock', titel: 'Sammlung sperren?',
-    text: 'Mit „Bestätigen" werden die aktiven Vorlagen fest mit dieser Sammlung verbunden. Danach können keine Vorlagen mehr gewechselt werden.',
+    text: 'Danach kannst du die Vorlagen dieser Sammlung nicht mehr wechseln.',
     abId: '_vmback-cancel', ab: 'Abbrechen', okId: '_vmback-ok', ok: 'Bestätigen',
   });
   document.body.appendChild(overlay);
@@ -1483,7 +1481,7 @@ function _showDraftLockDialog(draft) {
   overlay.className = 'p-dlg-grund';
   overlay.innerHTML = _dlgHtml({
     icon: 'lock', titel: 'Sammlung abschließen?',
-    text: 'Die gewählten Vorlagen werden fest mit dieser neuen Sammlung verbunden. Danach können keine Vorlagen mehr gewechselt werden.',
+    text: 'Danach kannst du die Vorlagen dieser Sammlung nicht mehr wechseln.',
     abId: '_dld-cancel', ab: 'Weiter wählen', okId: '_dld-ok', ok: 'Bestätigen',
   });
   document.body.appendChild(overlay);

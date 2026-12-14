@@ -585,7 +585,7 @@ function _renderOverlay() {
     d.innerHTML = `<div class="p-dlg-karte cf-weg-karte">
         <div class="cf-ende-emblem" style="background:var(--p-inaktiv)">${iconHTML('back', 42)}</div>
         <div class="cf-weg-titel">Zurückgehen?</div>
-        <div class="cf-weg-text">Dann fängst du ganz von vorne an: neue Karte, Runde 1. Deine Tränke sind weg, deine Taler behältst du.</div>
+        <div class="cf-weg-text">Du fängst bei Runde 1 neu an. Deine Tränke sind weg, deine Taler bleiben.</div>
         <div class="cf-weg-knoepfe">
           <button class="cf-weg-btn" data-weg="1">Zurückgehen</button>
           <button class="cf-weg-btn cf-weg-btn--bleib" data-weg="0">Weiterkämpfen</button>
@@ -1360,7 +1360,7 @@ function _endScreen(victory) {
   if (bossWin) {
     inhalt = `<div class="cf-ende-emblem cf-ende-emblem--boss">${hebt(iconHTML('crownBig', 56))}</div>
       <div class="cf-ende-titel cf-ende-titel--boss">Boss besiegt!</div>
-      <div class="cf-ende-text">${esc(enemyName(_ctx.enemyKey) || 'Der Boss')} ist gefallen — Lauf geschafft.</div>
+      <div class="cf-ende-text">${esc(enemyName(_ctx.enemyKey) || 'Der Boss')} ist gefallen.</div>
       <div class="cf-ende-chips">
         ${chip('var(--p-gold)', 'crown', '+1 Boss')}${chip('var(--p-ok)', 'flag', 'Nächster Lauf gratis')}
         ${chip('var(--p-gold)', 'coin', `+${BOSS_WIN_TALER} Taler`)}
@@ -1369,7 +1369,6 @@ function _endScreen(victory) {
   } else if (victory) {
     inhalt = `<div class="cf-ende-emblem" style="background:var(--p-ok)">${hebt(iconHTML('sword', 42))}</div>
       <div class="cf-ende-titel">Gegner besiegt!</div>
-      <div class="cf-ende-text">Der Weg ist frei — wähle den nächsten Knoten auf der Karte.</div>
       <button id="cf-endbtn" class="cf-ende-btn" style="margin-top:18px">Weiter</button>`;
   } else {
     // LU-08: am Boss einmal für Taler weiterkämpfen (volle Leben, Boss behält seinen Stand).
@@ -1377,9 +1376,8 @@ function _endScreen(victory) {
     inhalt = `<div class="cf-ende-emblem" style="background:var(--p-inaktiv)">${iconHTML('skull', 42)}</div>
       <div class="cf-ende-titel">Lauf vorbei</div>
       <div class="cf-ende-liste">
-        <div class="cf-ende-zeile">${iconHTML('heart', 14)}Dein Leben ist auf 0</div>
         <div class="cf-ende-zeile cf-ende-zeile--weg">${iconHTML('coinOff', 14)}Einsatz von ${STAKE_COST} Talern ist weg</div>
-        <div class="cf-ende-zeile">${iconHTML('flag', 14)}Nächster Lauf beginnt bei Runde 1</div>
+        <div class="cf-ende-zeile">${iconHTML('flag', 14)}Weiter geht es bei Runde 1</div>
       </div>
       ${nochmal
         ? `<div class="cf-weg-knoepfe">

@@ -284,7 +284,7 @@ function bSchmieden(item, which, lvl, suf){
   }
   if(lvl===2){ // mittel: falsche Form korrigieren
     const wrong=(formDistractors(item,which)[0])||target;
-    return {...base,ph:mt.label+' tippen…',question:_uvHead(_uvDe(item),which,'Diese Form ist falsch — verbessere sie','')+_uvFalsch(wrong),answer:full};
+    return {...base,ph:mt.label+' tippen…',question:_uvHead(_uvDe(item),which,'Verbessere die falsche Form','')+_uvFalsch(wrong),answer:full};
   }
   // schwer: frei tippen — nur das deutsche Wort als Vorgabe
   return {...base,ph:mt.label+' tippen…',question:_uvHead(_uvDe(item),which,mt.label+' bilden',''),answer:full};
@@ -341,7 +341,7 @@ function bErkennenFix(item, which, suf){
   // KEIN deutsches Wort — die falsche englische Form steht groß oben in der rosa
   // Fläche aus 5.7 (kein Durchstreichen, Entscheidung vom Juni — Frage F-52).
   const head=_uvBadge(which)
-    +_uvInstr('Diese Form ist falsch — welche stimmt?')
+    +_uvInstr('Welche Form stimmt?')
     +_uvFalsch(wrong);
   return {type:'mc',badge:'vocab',_presetId:item._presetId||null,
     statKey:statKeyFor(item.de,item.en,suf,item._presetId||null),
@@ -645,9 +645,9 @@ export function confirmHome() {
   const beantwortet = window.questionIndex + (window.answered ? 1 : 0);
   const opts = window.isProbetest
     ? { icon:'🏠', ...(beantwortet && pauseLesen()?.i === beantwortet
-        ? { title:'Probetest unterbrechen?', body:'Dein Stand ist gespeichert. Unter „Probetest“ kannst du später genau hier weitermachen.', ok:'Unterbrechen' }
+        ? { title:'Probetest unterbrechen?', body:'Du kannst später genau hier weitermachen.', ok:'Unterbrechen' }
         : { title:'Probetest beenden?', body:'Von diesem Test ist noch nichts gespeichert.', ok:'Beenden' }), cancel:'Weiter testen', cancelPrimary:true }
-    : { icon:'🏠', title:'Zurück zum Menü?', body:'Der Lernfortschritt dieser Runde wird gespeichert.', ok:'Zum Menü', cancel:'Bleiben', cancelPrimary:true };
+    : { icon:'🏠', title:'Zurück zum Menü?', body:'Dein Fortschritt wird gespeichert.', ok:'Zum Menü', cancel:'Bleiben', cancelPrimary:true };
   window.esConfirm(opts).then(ok => {
     window._gameConfirmOpen = false;
     if(!ok) return;
@@ -680,7 +680,6 @@ function showQuestion() {
         <div class="sp-nochmal-kachel">${iconHTML('refresh',42)}</div>
         <div class="sp-nochmal-titel">Jetzt nochmal die ${n} ${n===1?'falsche Frage':'falschen Fragen'}!</div>
         <div class="sp-nochmal-chip"><span class="p-chip p-chip--icon p-chip--gold">${iconHTML('starInk',14)}Punkte zählen halb</span></div>
-        <div class="sp-nochmal-text">Nur was daneben ging, läuft noch einmal — danach ist die Runde fertig.</div>
         <button class="p-btn p-btn--primaer sp-los">Los</button>
       </div>`;
       document.getElementById('game-screen')?.classList.add('is-nochmal');
@@ -1035,7 +1034,7 @@ export function submitType() {
   ok?handleCorrect():handleWrong();
 }
 
-const SELBST_TEXT='Die Spracherkennung war sich nicht sicher — du entscheidest selbst.';
+const SELBST_TEXT='Nicht sicher verstanden. Entscheide selbst.';
 export function showSelfRateButtons(grund) {
   if(window.answered || window.currentQ?.type!=='pronounce') return;
   // Ohne Mikrofon hat keine Erkennung stattgefunden — eigener Satz (B-05, 24.11.).
@@ -1610,7 +1609,7 @@ function showEnd() {
     _endeWoche();
     // Bei der Pruefung steht die Note im Kreis statt eines Pokals (4.14).
     document.getElementById('end-emoji').innerHTML='<span class="p-pokal-note">'+grade+'</span>';
-    document.getElementById('end-title').textContent=window.isUV?('Vollwandlung — '+gradeText(grade)):gradeText(grade);
+    document.getElementById('end-title').textContent=window.isUV?('Vollwandlung: '+gradeText(grade)):gradeText(grade);
     document.getElementById('end-title').insertAdjacentHTML('beforeend', iconHTML('flag',28));
     const dateStr=new Date(deck&&deck.lastExam?deck.lastExam.date:Date.now()).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
     document.getElementById('end-stars').innerHTML='<span class="p-endsub">'+percent+' % richtig · '+dateStr+'</span>';

@@ -308,7 +308,6 @@ function _heilKarte(run, before) {
   return `
       <div class="rest-karte">
         <div class="rest-h1">Ausgeruht</div>
-        <div class="rest-tx">Das Feuer wärmt. Du sammelst Kraft für den Weg zum Boss.</div>
         <div class="rest-zeile">
           <span class="rest-lbl">Leben</span>
           <span class="rest-zahl">${before} → ${run.hp}/${run.hpMax}</span>
@@ -332,14 +331,13 @@ function _renderRestWahl(id) {
   const ov = _restRahmen(`
       <div class="rest-karte">
         <div class="rest-h1">Am Lagerfeuer</div>
-        <div class="rest-tx">Ruh dich aus – oder wage die Feuerprobe.</div>
         <button class="rest-wahl" id="rest-ausruhen">
           <span class="rest-wahl-icon" style="background:var(--p-rosa)">${iconHTML('heart', 28)}</span>
           <span class="rest-wahl-text"><b>Ausruhen</b><small>+${REST_HEAL} Leben</small></span>
         </button>
         <button class="rest-wahl" id="rest-probe">
           <span class="rest-wahl-icon" style="background:var(--p-pfirsich)">${iconHTML('flame', 28)}</span>
-          <span class="rest-wahl-text"><b>Feuerprobe</b><small>Ein Geschick-Spiel am Feuer: Stärke, Schutz oder Zeit bis zum Boss</small></span>
+          <span class="rest-wahl-text"><b>Feuerprobe</b><small>Stärke, Schutz oder Zeit bis zum Boss</small></span>
         </button>
       </div>`);
   const besuchen = () => {
@@ -364,7 +362,7 @@ function _renderRestWahl(id) {
     _feuerprobe(_restRahmen(`
       <div class="rest-karte">
         <div class="rest-h1">Feuerprobe · ${sp.name}</div>
-        <div class="rest-tx">${sp.text} ${sp.ziel} von ${sp.anzahl} – dann stärkt dich das Feuer bis zum Boss.</div>
+        <div class="rest-tx">${sp.text} Du brauchst ${sp.ziel} von ${sp.anzahl}.</div>
         <div class="funken-punkte" id="funken-punkte">${'<i></i>'.repeat(sp.anzahl)}</div>
         <button class="rest-weiter" id="funken-los">Los!</button>
       </div>`), run, sp);
@@ -416,7 +414,7 @@ function _feuerprobe(ov, run, sp = FEUER_SPIELE[0]) {
           <div class="rest-h1">${geschafft ? 'Bestanden!' : 'Verglüht'}</div>
           ${geschafft ? `<span class="rest-wahl-icon" style="background:var(--p-gold)">${iconHTML(FEUER_ARTEN[run.feuer.art].icon, 28)}</span>` : ''}
         </div>
-        <div class="rest-tx">${treffer} von ${sp.anzahl} ${sp.einheit}. ${geschafft ? 'Das Feuer stärkt dich bis zum Boss.' : 'Diesmal stärkt dich das Feuer nicht.'}</div>
+        <div class="rest-tx">${treffer} von ${sp.anzahl} ${sp.einheit}. ${geschafft ? 'Das Feuer stärkt dich bis zum Boss.' : 'Kein Bonus.'}</div>
         ${geschafft ? `<div class="rest-plus">${feuerChip(run.feuer)}</div>` : ''}
         <button class="rest-weiter" id="rest-weiter">Weiter</button>
       </div>`;
@@ -570,7 +568,7 @@ export function campaignNode(id) {
   if (!node || !_isReachable(run, node)) return;
   c.stats.bestRow = Math.max(c.stats.bestRow, node.row + 1);
   if (node.type === 'fight' || node.type === 'boss' || node.type === 'irregular') {
-    if (!fightPoolReady()) { window.esToast?.('Keine Vokabeln in deinen Decks — der Kampf braucht Wörter'); return; }
+    if (!fightPoolReady()) { window.esToast?.('Leg zuerst eine Sammlung an'); return; }
     run.pos = id;
     if (!run.visited.includes(id)) run.visited.push(id);
     _saveCampaign();
@@ -724,8 +722,7 @@ function _vorschauHtml() {
   const k = (ton, inhalt, boss) =>
     `<div class="p-vk-knoten${boss ? ' p-vk-knoten--boss' : ''}" style="background:${ton}">${inhalt}</div>`;
   const strich = '<div class="p-vk-strich"></div>';
-  return `<div class="p-vk-titel">So sieht eine Karte aus — mit ${STAKE_COST} Taler geht's los</div>
-  <div class="p-vk-karte">
+  return `<div class="p-vk-karte">
     <div class="p-vk-reihe p-vk-reihe--mitte">${k('var(--p-rosa)', `<div class="p-vk-lich">${dungeonEnemySVG('lichHead')}</div>`, true)}</div>
     ${strich}
     <div class="p-vk-reihe">${k('var(--p-pfirsich)', _flackern(iconHTML('campfire', 28)))}${k('var(--p-karte)', iconHTML('sword', 28))}${k('var(--p-gold)', iconHTML('box', 28))}</div>
@@ -917,12 +914,12 @@ function _startScreenHtml() {
     const fehlt = STAKE_COST - avail;
     box = `<div class="p-kstart">
       <div class="p-kstart-titel">Setze ${STAKE_COST} Taler ein</div>
-      ${canStart ? '<div class="p-kstart-text" style="margin-top:3px">Kämpf dich bis zum Boss. Verlierst du, ist der Einsatz weg.</div>' : ''}
+      ${canStart ? '<div class="p-kstart-text" style="margin-top:3px">Verlierst du, ist der Einsatz weg.</div>' : ''}
       <div class="p-kstart-taler"><span>Deine Taler</span><b>${iconHTML('coin', 14)}${avail}</b></div>
       <button onclick="startCampaignRun()" ${canStart ? '' : 'disabled'} class="p-kstart-btn${canStart ? '' : ' is-aus'}">${iconHTML(canStart ? 'coin' : 'lock', 14)}Kampagne starten · ${STAKE_COST} Taler</button>
       ${canStart ? '' : `<div class="p-kstart-fehlt">${fehlt === 1
-        ? 'Dir fehlt 1 Taler — schließ eine Übungsart auf 100 % ab.'
-        : `Dir fehlen ${fehlt} Taler — schließ ${fehlt} Übungsarten auf 100 % ab.`}</div>`}
+        ? 'Dir fehlt 1 Taler. Bring eine Übungsart auf 100 %.'
+        : `Dir fehlen ${fehlt} Taler. Bring ${fehlt} Übungsarten auf 100 %.`}</div>`}
     </div>`;
   }
   return _vorschauHtml() + box;

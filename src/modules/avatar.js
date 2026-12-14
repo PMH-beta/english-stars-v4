@@ -379,7 +379,7 @@ function _renderTafel() {
     // 8.10: Hinweis mit „Zur Schmiede" (F-60), darunter alle Gefährten als Silhouette.
     html += `<div class="ce-pet-hinweis"><img src="vondu-logo.svg" alt="Vondu" width="48" height="46" data-ui="bob" data-a="1">
         <div class="ce-pet-hinweis-text"><div class="ce-pet-hinweis-titel">Noch kein Gefährte</div>
-          <div class="ce-pet-hinweis-sub">Deinen Gefährten schmiedest du selbst: Füll in der Schmiede die Station „Gefährte“ mit Wörtern und schmiede sie fertig.</div>
+          <div class="ce-pet-hinweis-sub">Deinen Gefährten baust du in der Schmiede.</div>
           <button class="ce-zur-schmiede" onclick="charZurSchmiede()">${iconHTML('hammer', 14)}Zur Schmiede</button></div></div>
       <div class="ce-gruppe is-weiter"><span>Diese Gefährten warten auf dich</span><span>${n}</span></div>
       <div class="ce-kacheln">${namen.map((name, i) => `<div class="ce-kachel" aria-label="${name} · noch nicht freigespielt">

@@ -339,7 +339,7 @@ function _slotTile(c, key) {
   const inner = !it ? iconHTML(meta.px, 28, { cls: 'pf-fach-leer' })
     : key === 'companion' ? (_schillert(it) ? petHoloHTML(ensureAvatar(window.SD).pet, ensureAvatar(window.SD).petColor, 1) : petSVG(ensureAvatar(window.SD), { scale: 1 }))
     : _teilBild(it, 1);
-  const title = it ? `${_anzeigeName(it)} (${it.parts}/${SLOTS_PER_FORM} Teile)` : `${meta.name} — ${meta.desc}`;
+  const title = it ? `${_anzeigeName(it)} (${it.parts}/${SLOTS_PER_FORM} Teile)` : `${meta.name}: ${meta.desc}`;
   return `<button class="pf-fach${it ? ' is-voll' : ''}${key === _selSlot ? ' is-aktiv' : ''}" data-slot="${key}" title="${title}">`
     + `<span class="pf-fach-kachel">${inner}</span><span class="pf-fach-lbl">${meta.kurz}</span></button>`;
 }
@@ -499,8 +499,8 @@ export function renderEquipmentPanel() {
         title="${_anzeigeName(it)} (${it.parts}/${SLOTS_PER_FORM} Teile, ${it.station})">
         ${_teilBild(it, bildS)}${worn && worn.id === it.id ? '<span class="pf-teil-an">angelegt</span>' : ''}
       </button>`).join('');
-    for (let i = allOfSlot.length; i < capacity; i++) inv += `<div class="pf-teil is-leer" title="Leerer Platz — schmiede etwas in der Schmiede"></div>`;
-    const emptyHint = allOfSlot.length ? '' : `<div class="pf-leer">Noch nichts für dieses Feld geschmiedet — wähle in der Schmiede beim Befüllen ein passendes Objekt und übe seine Verben, dann taucht es hier auf.</div>`;
+    for (let i = allOfSlot.length; i < capacity; i++) inv += `<div class="pf-teil is-leer" title="Leerer Platz"></div>`;
+    const emptyHint = allOfSlot.length ? '' : `<div class="pf-leer">Noch nichts geschmiedet. Das baust du unter „Formen“.</div>`;
     // Unter der Tasche ist immer Platz für die Teil-Karte reserviert (auch ohne
     // angewähltes Teil), damit beim Wechsel nichts nachrückt.
     bagHtml = `<div class="pf-auswahl">

@@ -863,7 +863,6 @@ export function uvTrainOpenCreate() {
       <button class="uv-fill-cancel" id="uv-train-cancel">Abbrechen</button>
       <button class="uv-fill-ok" id="uv-train-ok" disabled>Anlegen</button>
     </div>
-    <div class="tp-neu-hinweis">Anlegen ab ${UV_TRAIN_MIN} Verben</div>
   </div>`;
   overlay.querySelector('[data-sel]').classList.add('sel');
   const nEl = overlay.querySelector('#uv-train-n');
@@ -928,7 +927,7 @@ export async function uvTrainReset(id) {
   if (!deck) return;
   const ok = await window.esConfirm({
     icon: '🔄', title: 'Fortschritt zurücksetzen?',
-    body: `Der Übungs-Fortschritt von „${deck.name}" wird gelöscht (auch in der Cloud). Danach kannst du neu wählen, ob du nur Simple Past oder beide Formen übst.`,
+    body: `Der Fortschritt von „${deck.name}“ wird gelöscht. Danach kannst du die Formen neu wählen.`,
     ok: 'Zurücksetzen', cancel: 'Behalten', danger: true,
   });
   if (!ok) return;
@@ -963,7 +962,7 @@ export async function uvTrainDelete(id) {
   if (!deck) return;
   const ok = await window.esConfirm({
     icon: '🗑️', title: `„${deck.name}" löschen?`,
-    body: 'Das Trainings-Deck wird gelöscht (auch in der Cloud), samt Übungs-Fortschritt seiner Verben.',
+    body: 'Das Deck und sein Fortschritt sind dann weg.',
     ok: 'Löschen', cancel: 'Behalten', danger: true,
   });
   if (!ok) return;
@@ -1225,7 +1224,7 @@ export function renderProbetestSection() {
   const open = _probetestExpanded;
   const sub = pause ? 'Angefangen · ' + _pauseText(pause) + ' Fragen' : hist.length
     ? hist.length + ' Test' + (hist.length === 1 ? '' : 's') + ' · zum Aufklappen tippen'
-    : 'Gemischte Prüfung aus deinen Sammlungen';
+    : 'Prüfung mit Note';
   // Zeilenkarte mit Symbolkachel links, wie im Entwurf. Das Auf- und Zuklappen
   // haengt NUR am Kopf — Klicks im offenen Bereich (Start, Verlauf) duerfen die
   // Karte nicht wieder schliessen.
@@ -1269,7 +1268,7 @@ export function openProbetestPicker() {
     .sort((a, b) => a.platz - b.platz);   // wie in der Liste
   if (!decks.length) {
     window.esAlert({ icon: '📚', title: 'Noch keine Sammlungen',
-      body: 'Für einen Probetest brauchst du mindestens eine Vokabelsammlung mit Wörtern.\n\nLeg unten unter „Vokabelsammlungen" eine Sammlung an und füge Wörter hinzu — dann kannst du sie hier für einen Test auswählen.' });
+      body: 'Leg zuerst eine Vokabelsammlung an.' });
     return;
   }
   // Aussehen nach Fragment 2.7: helle Karte, Emblem 64 + Rahmen, Zeilen mit
@@ -1280,8 +1279,7 @@ export function openProbetestPicker() {
   card.className = 'p-dlg-karte p-ptw-karte';
   card.innerHTML =
     '<div class="p-ptw-emblem">' + iconHTML('test', 42) + '</div>'
-    + '<div class="p-ptw-titel">Probetest</div>'
-    + '<div class="p-ptw-lead">Wähl so viele Sammlungen, wie du willst. Je mehr Wörter, desto länger der Test.</div>';
+    + '<div class="p-ptw-titel">Probetest</div>';
   const list = document.createElement('div');
   list.className = 'p-ptw-liste';
   const selected = new Set();
@@ -2093,7 +2091,7 @@ export function showEinstellungen() {
   if (inst) inst.style.display = installMoeglich() ? '' : 'none';
   schuljahrKarteZeigen();
   const tourSub = document.getElementById('pf-tour-sub');
-  if (tourSub) tourSub.textContent = `Die wichtigsten Bereiche in ${TOUR_SCHRITTE} Schritten`;
+  if (tourSub) tourSub.textContent = `${TOUR_SCHRITTE} kurze Schritte`;
   // Cloud-Konto als blaue Karte (8.1). Nicht angemeldet: gleiche Karte mit
   // „Anmelden" (Zustand fehlt im Entwurf).
   const cloudSection = document.getElementById('prof-cloud-section');
@@ -2105,7 +2103,7 @@ export function showEinstellungen() {
     cloudSection.innerHTML = user
       ? zeile('Angemeldet', `${window.escHtml(user.email || '')} · wird synchronisiert`,
           '<button onclick="authLogout()" class="pf-cloud-knopf">Abmelden</button>')
-      : zeile('Nicht eingeloggt', 'Speichere deinen Fortschritt auf allen Geräten',
+      : zeile('Nicht eingeloggt', 'Damit lernst du auf allen Geräten weiter',
           '<button onclick="showAuth()" class="pf-cloud-knopf">Anmelden</button>');
   }
 }
@@ -2676,8 +2674,8 @@ function _updateAuthModeUI() {
   if (screenEl) screenEl.classList.toggle('is-signup', !isLogin);
   const sub = document.getElementById('auth-sub');
   if (sub) sub.textContent = isLogin
-    ? 'Melde dich an, dann hebt Vondu deinen Fortschritt auf allen Geräten auf.'
-    : 'Lerne auf allen Geräten — dein Fortschritt wird sicher in der Cloud gespeichert.';
+    ? 'Melde dich an und lern auf allen Geräten weiter.'
+    : 'Damit lernst du auf allen Geräten weiter.';
   if (title) title.textContent = isLogin ? 'Willkommen zurück!' : 'Konto erstellen';
   if (submitBtn) submitBtn.textContent = isLogin ? 'Anmelden' : 'Registrieren';
   if (toggleBtn) toggleBtn.textContent = isLogin

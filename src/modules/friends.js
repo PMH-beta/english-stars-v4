@@ -223,7 +223,7 @@ async function _loadFriends() {
   const friends = await listFriends();
   _friendsCache = friends;
   if (!friends.length) {
-    box.innerHTML = `<div class="fr-leer">Noch keine Freunde — such oben jemanden und schick eine Anfrage!</div>`;
+    box.innerHTML = `<div class="fr-leer">Noch keine Freunde</div>`;
     return;
   }
   box.innerHTML = friends.map(f => _person('fl', f.id, f.player_name,

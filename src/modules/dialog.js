@@ -294,7 +294,7 @@ export function withSaving(saveFn, { label = 'Speichern…', timeoutMs = 5000 } 
       if (done) return; done = true;
       clearTimeout(zeigen);
       esSavingHide();
-      if (mode === 'timeout') esToast('Zeitüberschreitung — im Hintergrund gespeichert');
+      if (mode === 'timeout') esToast('Wird im Hintergrund gespeichert');
       else if (mode !== 'ok') esToast('Im Hintergrund gespeichert');
       resolve();
     };

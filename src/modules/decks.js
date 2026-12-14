@@ -220,7 +220,7 @@ function _renderEmptyChooser(c) {
       <span class="p-leerwahl-kachel p-ton-pfirsich">${iconHTML('box', 28)}</span>
       <span class="p-wachs">
         <span class="p-leerwahl-name">Vorlage auswählen</span>
-        <span class="p-leerwahl-sub">Fertige Wortgruppen nehmen und sofort starten</span>
+        <span class="p-leerwahl-sub">Fertige Wortlisten</span>
       </span>
     </button>
     <button id="empty-custom" class="p-leerwahl-karte">
@@ -600,7 +600,7 @@ export function openDeckStats(id) {
   const ic = document.getElementById('vm-title-icon');
   if (ic) ic.style.display = 'none';
   const dn = document.getElementById('vm-deck-name');
-  if (dn) dn.textContent = 'Statistik: ' + deck.name;
+  if (dn) dn.textContent = deck.name;
   const ba = document.getElementById('vm-back-area');
   if (ba) ba.innerHTML = '<button class="p-back" aria-label="Zurück" onclick="vmBack()"><canvas data-icon="back" width="14" height="14" style="width:28px;height:28px;image-rendering:pixelated;flex:none"></canvas></button>';
   const tabsEl = document.querySelector('.vm-tabs');
@@ -625,9 +625,7 @@ export function resetDeckProgress(id) {
   if (!deck) return;
   const isPreset = deck.deckPath === 'preset';
   // esConfirm setzt den Text als Text ein (textContent) — der Name deshalb ohne escHtml.
-  const bodyText = isPreset
-    ? `Der gesamte Lernfortschritt von »${deck.name}« wird gelöscht. Die Sammlung bleibt bestehen — alle Wörter und Vorlagen bleiben erhalten.`
-    : `Der Lernfortschritt von »${deck.name}« wird gelöscht. Die Wörter bleiben erhalten.`;
+  const bodyText = `Der Lernfortschritt von »${deck.name}« wird gelöscht. Die Wörter bleiben.`;
   // Dialog wie „Sammlung löschen?“ (Fragment 2.12): Symbol auf Rosa, Vondu trägt den Text.
   window.esConfirm({ icon: '🔄', danger: true, title: 'Fortschritt zurücksetzen?', body: bodyText, ok: 'Zurücksetzen', cancel: 'Abbrechen' }).then(async (ok) => {
     if (!ok) return;
@@ -679,8 +677,8 @@ export function confirmDeleteDeck(id) {
   if (!cur) return;
   const isPreset = cur.deckPath === 'preset' && (cur.presetCategories?.length > 0);
   const bodyText = isPreset
-    ? `»${cur.name}« wird gelöscht und der Fortschritt entfernt. Die Vorlagen werden wieder frei und können in einer neuen Sammlung verwendet werden.`
-    : `Vondu sagt: alle ${cur.vocab.length} Wörter und der Fortschritt sind danach weg. Zurückholen kann ich sie nicht.`;
+    ? `»${cur.name}« und der Fortschritt sind dann weg. Die Vorlagen kannst du neu verwenden.`
+    : `Alle ${cur.vocab.length} Wörter und der Fortschritt sind dann für immer weg.`;
   // Dialog wie Fragment 2.12: Papierkorb auf Rosa, Vondu trägt den Text.
   window.esConfirm({ icon: '🗑️', danger: true, title: 'Sammlung löschen?', body: bodyText, ok: 'Löschen', cancel: 'Abbrechen' }).then(async (ok) => {
     if (!ok) return;
