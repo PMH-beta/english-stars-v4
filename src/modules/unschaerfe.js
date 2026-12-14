@@ -19,7 +19,7 @@ import { isIOS } from './config.js';
 const STUFEN = 5;           // stärkste Stufe = stdDeviation in px
 const BELICHTUNG = 7;       // ms „Verschlusszeit“: Weg in dieser Zeit = Länge des Wischers
 const SPRUNG = 120;         // px je Bild: mehr ist ein Neuaufbau ohne Übergang, keine Bewegung
-const X_SEL = '.cst-track, .p-tabs-schieber, .uv-fill-slide';
+const X_SEL = '.cst-track, .p-tabs-schieber';
 const LANGSAM_MS = 34;       // ein Bild darüber: unter 30 Bilder/s
 const ruhig = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let _gedrosselt = (() => { try { return localStorage.getItem('es_leicht') === '1'; } catch (e) { return false; } })();

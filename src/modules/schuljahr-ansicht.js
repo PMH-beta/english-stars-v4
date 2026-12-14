@@ -10,7 +10,8 @@ import { schuljahrJetzt, schuljahrBereinigt, schuljahrVon, schuljahrWaehlen, jah
 
 const JAHRE_ZURUECK = 12;   // so weit geht es im Fenster zurück (Nachholen)
 
-const _sammlungen = () => Object.values(window.SD?.decks || {}).filter((d) => (d.mode || 'free') === 'free' || d.mode === 'training');
+// Nur Vokabelsammlungen: Trainings-Decks haben keine Schuljahre (14.12.2026).
+const _sammlungen = () => Object.values(window.SD?.decks || {}).filter((d) => (d.mode || 'free') === 'free');
 
 /** Hat das Konto die Wahl „Für die Schule“ / „Einfach so“ schon getroffen? */
 export const schuljahrGewaehlt = () => !!schuljahrBereinigt(window.SD?.campaign?.schuljahr);
@@ -118,7 +119,7 @@ export function schuljahrFenster({ mitRolle = false, pflicht = false } = {}) {
       else if (b.classList.contains('sj-ok')) {
         const sd = window.SD;   // nicht der Stand von vorhin: die Cloud kann inzwischen neu geladen haben
         if (!sd.campaign || typeof sd.campaign !== 'object') sd.campaign = { claimed: [], talerSpent: 0, run: null };
-        sd.campaign.schuljahr = schuljahrWaehlen(sd.campaign.schuljahr, { rolle, jahr }, sd.decks);
+        sd.campaign.schuljahr = schuljahrWaehlen(sd.campaign.schuljahr, { rolle, jahr }, _sammlungen());
         persist(sd);
         if (window.currentUser) { markDirty('profile'); commitDirty(); }
         zu(true);

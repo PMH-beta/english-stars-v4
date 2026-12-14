@@ -5,6 +5,7 @@ import { activeDeck, syncMirrorFromActiveDeck } from './decks.js';
 import { showScreen, showMenu, hideFeedback, showFeedback, TP_DISZ } from './ui.js';
 import { ensureMicStream, releaseMicStream, voskStop, stopVisualizer, speakWord, speakWordOnce, startVoskRecognition, startRecording, _shouldUseVosk, warmAudio, warmIosMic, micZustand, gehoert, aufnahmeBeenden } from './speech.js';
 import { persist } from './storage.js';
+import { pauseLesen, pauseMerken, pauseLoeschen } from './test-pause.js';
 import { markDirty, saveExam, saveProbetest } from './sync.js';
 import { commitDirty } from './dialog.js';
 import { IRREGULAR_PRESET_ID, IRREGULAR_VERBS, formDistractors, UV_TRAIN_SUF } from './irregular-verbs.js';
@@ -33,7 +34,7 @@ window._progressSaved = false;
 window._pronounceAttempts = 0;
 window._lastModePct = 0;
 window.isExamMode = false;
-window.isProbetest = false;                // ephemerer Misch-Test (beliebig viele Decks), kein Deck/kein Speichern
+window.isProbetest = false;                // Misch-Test (beliebig viele Decks): kein Deck, Wortstände bleiben unberührt
 window.isUV = false;                       // Gestaltwandler-Modus (Verben), kein Deck
 
 // ── Pool Utilities ──
@@ -509,15 +510,16 @@ export function buildPool(m) {
   }
   if(m==='mixed_vocab'){
     const n1=Math.round(examLimit/3), n2=Math.round(examLimit/3), n3=examLimit-n1-n2;
+    const dazu=(bau,v)=>{ const q=bau(v); q._wort=v; qs.push(q); };   // _wort: für den angefangenen Probetest
     if(window.isProbetest && examLimit===vocab.length){
       // Langer Probetest: jedes Wort genau einmal, zufällig auf die drei Arten verteilt.
-      shuffle(vocab).forEach((v,i)=>qs.push(i<n1 ? bVocabMC(v) : i<n1+n2 ? bVocabType(v) : bVocabPronounce(v)));
+      shuffle(vocab).forEach((v,i)=>dazu(i<n1 ? bVocabMC : i<n1+n2 ? bVocabType : bVocabPronounce, v));
       return shuffle(qs);
     }
-    weightedPickUnique(vocab, v=>getVocabStat(v,'_mc'), n1).forEach(v=>qs.push(bVocabMC(v)));
-    if(window.isExamMode) weightedPickUnique(vocab, v=>getVocabStat(v,'_sp'), n2).forEach(v=>qs.push(bVocabType(v)));
+    weightedPickUnique(vocab, v=>getVocabStat(v,'_mc'), n1).forEach(v=>dazu(bVocabMC, v));
+    if(window.isExamMode) weightedPickUnique(vocab, v=>getVocabStat(v,'_sp'), n2).forEach(v=>dazu(bVocabType, v));
     else weightedPickUnique(vocab, _spGewicht, n2).forEach(v=>qs.push(bVocabSpelling(v)));
-    weightedPickUnique(vocab, v=>getVocabStat(v,'_pr'), n3).forEach(v=>qs.push(bVocabPronounce(v)));
+    weightedPickUnique(vocab, v=>getVocabStat(v,'_pr'), n3).forEach(v=>dazu(bVocabPronounce, v));
   }
   }
   if(window._skipMasteryFilter||window.isExamMode) return shuffle(qs).slice(0, limit);
@@ -542,12 +544,39 @@ function _wiederDran(q, heute){
   return true;
 }
 
+// ── Angefangener Probetest (14.12.2026, test-pause.js) ──
+const TEST_ART={ m:bVocabMC, s:bVocabType, p:bVocabPronounce };
+const _testArt=q=>q.type==='mc' ? 'm' : q.type==='type' ? 's' : 'p';
+let _testPlan=null;   // Wörter und Fragen des laufenden Tests
+// Nach jeder Antwort: Stand ablegen, damit man später genau hier weitermachen kann.
+function _testMerken() {
+  if(!window.isProbetest||!_testPlan) return;
+  pauseMerken({ ..._testPlan, decks: window._probetestDecks||[], i: window.questionIndex+1,
+    richtig: window.totalCorrect, punkte: window.points, serie: window.streak, beste: window.bestStreak });
+}
+// Weitermachen: window.VOCAB hat startProbetestWeiter (ui.js) schon aus p.woerter gefüllt.
+export function testFortsetzen(p) {
+  window.mode='mixed_vocab'; window.isExamMode=true;
+  window.points=p.punkte; window.streak=p.serie; window.bestStreak=p.beste; window.totalCorrect=p.richtig;
+  window.questionPool=p.fragen.map(([w,art])=>TEST_ART[art](p.woerter[w]));
+  window.questionIndex=p.i; window.answered=false;
+  window.wrongQueue=[]; window.isRetryPhase=false; window.isFreePlay=false; window._progressSaved=false;
+  window._ersterDurchgang=null;
+  _testPlan={ woerter:p.woerter, fragen:p.fragen };
+  _launchGame('mixed_vocab');
+}
+
 // ── Game Flow ──
 export function startGame(m) {
   window.mode=m;
   window.points=0;window.streak=0;window.bestStreak=0;window.totalCorrect=0;
   window.isExamMode=(m==='mixed_vocab');
   window.questionPool=buildPool(m);
+  _testPlan=null;
+  if(window.isProbetest){
+    const woerter=window.VOCAB.slice();
+    _testPlan={ woerter, fragen: window.questionPool.map(q=>[woerter.indexOf(q._wort), _testArt(q)]) };
+  }
   window.questionIndex=0;window.answered=false;
   window.wrongQueue=[];window.isRetryPhase=false;window.isFreePlay=false;window._progressSaved=false;
   window._ersterDurchgang=null;   // B-04: Stand vor der Wiederholung
@@ -612,8 +641,12 @@ export async function goHomeSaving() {
 export function confirmHome() {
   window._gameConfirmOpen = true;   // Marker: Android-Zurück am Dialog = „Zum Menü"
   // Betont ist das Weiterspielen (Wunsch des Nutzers 14.10.2026: „man will ja bleiben").
+  // Probetest: Beantwortetes ist gespeichert (_testMerken), er geht später weiter.
+  const beantwortet = window.questionIndex + (window.answered ? 1 : 0);
   const opts = window.isProbetest
-    ? { icon:'⚠️', title:'Probetest abbrechen?', body:'Der Probetest wird beendet. Dein Fortschritt in dieser Runde geht verloren und wird nicht gespeichert.', ok:'Abbrechen', cancel:'Weiter testen', danger:true, cancelPrimary:true }
+    ? { icon:'🏠', ...(beantwortet && pauseLesen()?.i === beantwortet
+        ? { title:'Probetest unterbrechen?', body:'Dein Stand ist gespeichert. Unter „Probetest“ kannst du später genau hier weitermachen.', ok:'Unterbrechen' }
+        : { title:'Probetest beenden?', body:'Von diesem Test ist noch nichts gespeichert.', ok:'Beenden' }), cancel:'Weiter testen', cancelPrimary:true }
     : { icon:'🏠', title:'Zurück zum Menü?', body:'Der Lernfortschritt dieser Runde wird gespeichert.', ok:'Zum Menü', cancel:'Bleiben', cancelPrimary:true };
   window.esConfirm(opts).then(ok => {
     window._gameConfirmOpen = false;
@@ -1195,6 +1228,7 @@ function handleCorrect() {
     const bonus=window.isFreePlay?0:(window.isRetryPhase?Math.floor(baseBonus/2):baseBonus);
     window.points+=bonus;
     if(!window.isFreePlay&&!window.isExamMode) recordStat(window.currentQ,true);
+    _testMerken();
     updateScoreBar();
     updateModeProgress(true);
     // Texte ohne Emoji wie im Entwurf („Top! +10 Punkte", 4.2).
@@ -1229,6 +1263,7 @@ function handleWrong() {
     window.streak=0;
     if(!window.isRetryPhase&&!window.isFreePlay&&!window.isExamMode) window.wrongQueue.push({...window.currentQ});
     if(!window.isFreePlay&&!window.isExamMode) recordStat(window.currentQ,false);
+    _testMerken();
     updateScoreBar();
     updateModeProgress(true);
     if(window.currentQ&&window.currentQ.type==='pronounce') setMicFinalStatus(false);
@@ -1555,6 +1590,7 @@ function showEnd() {
         commitProgress();   // sichtbarer Commit (läuft während die End-Karte angezeigt wird)
       }
     } else if(window.isProbetest){
+      pauseLoeschen();   // fertig: nichts mehr zum Weitermachen
       // Probetest: kein Deck, aber Verlaufseintrag (Sammlungs-Namen, Note, %, Fragen/richtig).
       const entry={ decks: window._probetestDecks||[], grade, percent, questions: totalQ, correct: window.totalCorrect, date: Date.now() };
       if(!Array.isArray(window.SD.probetests)) window.SD.probetests=[];

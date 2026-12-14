@@ -363,7 +363,7 @@ export function uvZahlenHTML(z) {
     + `<div class="fs-held-text"><div class="fs-held-titel">Teile geschmiedet</div>`
     + `<div class="fs-held-lbl">in der Schmiede</div></div></div><div class="fs-trenn"></div>`
     + `<div class="fs-stats fs-stats--2">${statHTML('sword', _zahl(u.fertig), _plural(u.fertig, 'Werkstück fertig', 'Werkstücke fertig'))}`
-    + `${statHTML('star', _zahl(u.trSicher), _plural(u.trSicher, 'Form sicher', 'Formen sicher'))}</div></div>`;
+    + `${statHTML('star', _zahl(u.trSicher), _plural(u.trSicher, 'Form trainiert', 'Formen trainiert'))}</div></div>`;
 }
 
 /** Deck-Statistik (Vokabeln → Sammlung → Statistik): Übersicht über eine Sammlung. */

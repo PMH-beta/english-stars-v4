@@ -26,7 +26,8 @@ import { renderCampaign, renderCampaignDemo, updateTalerBadge, refreshClaimedTal
 import { tourStarten, tourLaeuft, tourZurueck, tourAbbrechen, TOUR_SCHRITTE } from './tour.js';
 import { itemTag, forgeTag, forgeGrauTag, PART_ANIM } from './world.js';
 import { jahrGruppen, schuljahrVon, jahrName } from './schuljahr.js';
-import { schuljahrFenster, schuljahrGewaehlt, schuljahrText, jahrZeileHTML } from './schuljahr-ansicht.js';
+import { schuljahrFenster, schuljahrGewaehlt, schuljahrText } from './schuljahr-ansicht.js';
+import { pauseLesen, pauseLoeschen } from './test-pause.js';
 import { wochenStand, wochenKnopfText, lernTageFrom, frischGeschafftAbholen, WOCHE_TALER, TAG_SCHWELLE } from './lernwoche.js';
 import { wochenKnopfHTML, feuerAnteil, feuerAnmalen } from './wochenfeuer.js';
 
@@ -641,8 +642,9 @@ function renderStudentMode() {
 // Vokabeln: Erkennen · Rechtschreibung · Aussprache (TP_DISZ); die Schmiede behält
 // Erkennen · Schmieden · Verzaubern.
 // Achtung: mode 'training' (nicht 'student') — migrateDeckModes räumt 'student' weg.
-// Deckgröße: mindestens UV_TRAIN_MIN (irregular-game.js), nach oben offen — weniger
-// nur als Rest-Deck (alle übrigen Verben des Topfs). Fortschritt je Deck in deck.wordStats.
+// Deckgröße: mindestens UV_TRAIN_MIN (irregular-game.js), nach oben offen. Fortschritt je
+// Deck in deck.wordStats. Seit 14.12.2026 ganz frei (Nutzer: „weil es ja Training ist“):
+// beliebig viele Decks, auch immer wieder mit denselben Verben, und ohne Schuljahre.
 export const TP_DISZ = {
   erkennen:   { name: 'Erkennen',        icon: 'target' },
   schmieden:  { name: 'Rechtschreibung', icon: 'pencil' },
@@ -671,23 +673,6 @@ function _uvTrack(deck) {
   return (deck.uvForms === 'past' || deck.uvForms === 'pp' || deck.uvForms === 'open') ? deck.uvForms : 'both';
 }
 
-// Belegte Verben JE AUSWAHL-TOPF (past / pp / both) — die drei Töpfe zählen
-// getrennt: ein Verb im „Nur Simple Past"-Deck bleibt für „Nur Participle" UND
-// für „Beide Formen" frei wählbar; gesperrt ist es nur für ein weiteres Deck
-// mit derselben Auswahl. 'open' (nach Reset) sperrt konservativ alle drei Töpfe.
-// Seit 14.12.2026 sperren nur Decks des aktiven Schuljahrs: im neuen Jahr ist alles frei.
-function _uvClaimedByTrack() {
-  const m = { past: new Set(), pp: new Set(), both: new Set() };
-  for (const d of jahrGruppen(schuljahrVon(window.SD), _trainingDecks())[0].decks) {
-    const t = d.uvForms === 'past' ? 'past' : d.uvForms === 'pp' ? 'pp' : d.uvForms === 'open' ? null : 'both';
-    for (const v of (d.vocab || [])) {
-      if (t) m[t].add(v.en);
-      else { m.past.add(v.en); m.pp.add(v.en); m.both.add(v.en); }
-    }
-  }
-  return m;
-}
-
 // Die drei Formen-Chips (Anlege-Popup + Deck-Karte nach Reset) wie in 5.4:
 // drei gleich breite Kacheln, die gewählte in Flieder.
 function _uvFormChipsHtml(attrs) {
@@ -709,31 +694,7 @@ export function uvTrainToggleDeck(id) {
 }
 
 // Fertig (golden mit Krone) wie bei den Vokabeln: alle drei Disziplinen auf 100 %.
-const TP_ARTEN = ['erkennen', 'schmieden', 'verzaubern'];
 const _trainFertig = (per) => per.some((p) => p.total > 0) && per.every((p) => p.mastered >= p.total);
-
-// Trainings-Decks; gibt es mehr als ein Schuljahr, je Jahr eine Zeile zum Auf- und
-// Zuklappen wie bei den Vokabelsammlungen (nur für diese Sitzung gemerkt).
-const _tpJahrOffen = {};
-function _trainListeHtml(decks) {
-  const gruppen = jahrGruppen(schuljahrVon(window.SD), decks);
-  if (gruppen.length === 1) return decks.map(_trainDeckCardHtml).join('');
-  return gruppen.map((g) => {
-    const offen = g.decks.some((d) => d.id === _uvTrainExpandedId) || (_tpJahrOffen[g.jahr] ?? g.aktiv);
-    const fertig = g.decks.filter((d) => _trainFertig(TP_ARTEN.map((a) => uvTrainProgress(d, a)))).length;
-    return `<div class="sj-gruppe" data-jahr="${g.jahr}">${jahrZeileHTML(g.jahr, offen, g.decks.length, fertig, ['Deck', 'Decks'], `uvTrainToggleJahr(${g.jahr})`)}`
-      + `${offen ? g.decks.map(_trainDeckCardHtml).join('') : ''}</div>`;
-  }).join('');
-}
-export function uvTrainToggleJahr(jahr) {
-  const alle = '#uv-training-section .sj-gruppe', sel = alle + '[data-jahr="' + Number(jahr) + '"]';
-  weichUmbauen(alle, () => {
-    const zu = document.querySelector(sel + ' > .sj-zeile')?.getAttribute('aria-expanded') === 'true';
-    _tpJahrOffen[jahr] = !zu;
-    if (zu && _uvTrainExpandedId && document.querySelector(sel + ' [data-deck-id="' + CSS.escape(_uvTrainExpandedId) + '"]')) _uvTrainExpandedId = null;
-    renderUvTrainingSection();
-  }, sel);
-}
 
 function _trainDeckCardHtml(deck) {
   const per = ['erkennen', 'schmieden', 'verzaubern'].map((d) => uvTrainProgress(deck, d));
@@ -811,7 +772,7 @@ export function renderUvTrainingSection() {
   if (open) {
     html += '<button onclick="uvTrainOpenCreate()" class="tp-neu">Neues Trainings-Deck</button>'
       + (decks.length
-        ? _trainListeHtml(decks)
+        ? decks.map(_trainDeckCardHtml).join('')
         : '<div class="p-zeilensub tp-leer">Noch kein Trainings-Deck angelegt.</div>');
   }
   html += '</div>';
@@ -819,15 +780,10 @@ export function renderUvTrainingSection() {
 }
 
 // Popup: Name + Formen-Vorauswahl (Simple Past / Participle / Beide) + mindestens
-// UV_TRAIN_MIN Verben ankreuzen (alle 151, alphabetisch). Die Sperre gilt JE TOPF:
-// ausgegraut (nicht mehr klickbar) ist ein Verb nur, wenn es schon in einem
-// anderen Deck MIT DERSELBEN Auswahl steckt — SP, PP und Beide zählen getrennt.
-// Beim Umschalten der Auswahl slidet die ganze Wortliste links raus und kommt
-// mit den neuen Grau-Zuständen von rechts wieder rein.
+// UV_TRAIN_MIN Verben ankreuzen (alle 151, alphabetisch). Jedes Verb darf in beliebig
+// viele Decks (14.12.2026, vorher je Formen-Auswahl nur in eines).
 export function uvTrainOpenCreate() {
   const all = allVerbsSorted();
-  const claimed = _uvClaimedByTrack();
-  const isLocked = (en, track) => claimed[track].has(en);
   const overlay = document.createElement('div');
   overlay.className = 'uv-fill-overlay';
   overlay.dataset.zurueck = '.uv-fill-cancel';   // T2: Zurück = Abbrechen
@@ -847,89 +803,45 @@ export function uvTrainOpenCreate() {
       <div class="uv-form-choice">
         ${_uvFormChipsHtml((f) => `data-forms="${f}"${f === 'both' ? ' data-sel="1"' : ''}`)}
       </div>
-      <div class="tp-kicker-zeile"><div class="tp-kicker">Verben</div><span class="uv-fill-count"><span id="uv-train-n">0</span> · mind. <span id="uv-train-min">${UV_TRAIN_MIN}</span></span></div>
+      <div class="tp-kicker-zeile"><div class="tp-kicker">Verben</div><span class="uv-fill-count"><span><span id="uv-train-n">0</span> · mind. ${UV_TRAIN_MIN}</span></span></div>
     </div>
     <div class="uv-fill-list">
-      <div class="uv-fill-slide" id="uv-train-slide">
-      ${all.map((v) => `<label class="uv-fill-row" data-en="${window.escHtml(v.en)}" data-cefr="${cefrOf(v)}">
+      ${all.map((v) => `<label class="uv-fill-row" data-en="${window.escHtml(v.en)}">
         <input type="checkbox" class="uv-fill-cb"/>
         <span class="uv-fill-haken">${iconHTML('checkLight', 14)}</span>
         <span class="uv-fill-de">${window.escHtml(v.de)}</span>
         <span class="uv-fill-en">${window.escHtml(v.en)}</span>
         <span class="uv-fill-cefr" data-stufe="${cefrOf(v)}">${cefrOf(v)}</span>
       </label>`).join('')}
-      </div>
     </div>
     <div class="uv-fill-foot">
       <button class="uv-fill-cancel" id="uv-train-cancel">Abbrechen</button>
       <button class="uv-fill-ok" id="uv-train-ok" disabled>Anlegen</button>
     </div>
-    <div class="tp-neu-hinweis" id="uv-train-hinweis"></div>
+    <div class="tp-neu-hinweis">Anlegen ab ${UV_TRAIN_MIN} Verben</div>
   </div>`;
   overlay.querySelector('[data-sel]').classList.add('sel');
-  const slide = overlay.querySelector('#uv-train-slide');
   const nEl = overlay.querySelector('#uv-train-n');
   const okBtn = overlay.querySelector('#uv-train-ok');
-  const minEl = overlay.querySelector('#uv-train-min');
-  const hinweisEl = overlay.querySelector('#uv-train-hinweis');
   overlay.querySelector('#uv-train-cancel').addEventListener('click', close);
-  // Mindestens UV_TRAIN_MIN, nach oben offen (weniger = zu schnell Taler). Ausnahme
-  // Rest-Deck: sind im gewählten Topf nur noch weniger frei, geht es, wenn ALLE
-  // übrigen angekreuzt sind. Angekreuzt sein können nur freie (applyLocks), also
-  // heißt sel.size === frei: alle übrigen.
-  const freiImTopf = () => all.filter((v) => !isLocked(v.en, formsSel)).length;
-  const kannAnlegen = () => sel.size >= UV_TRAIN_MIN || (sel.size > 0 && sel.size === freiImTopf());
-  const updateCount = () => {
-    const frei = freiImTopf();
-    nEl.textContent = String(sel.size);
-    minEl.textContent = String(Math.min(UV_TRAIN_MIN, frei));
-    hinweisEl.textContent = frei >= UV_TRAIN_MIN ? `Anlegen ab ${UV_TRAIN_MIN} Verben`
-      : frei ? `Nur noch ${frei} ${frei === 1 ? 'Verb' : 'Verben'} frei – alle ankreuzen`
-      : 'Alle Verben sind schon vergeben';
-    okBtn.disabled = !kannAnlegen();
-  };
-  // Grau-Zustand aller Zeilen für die aktuelle Auswahl setzen; angekreuzte
-  // Verben, die dabei gesperrt werden, fliegen aus der Auswahl.
-  const applyLocks = () => {
-    slide.querySelectorAll('.uv-fill-row').forEach((row) => {
-      const en = row.getAttribute('data-en');
-      const lock = isLocked(en, formsSel);
-      const cb = row.querySelector('.uv-fill-cb');
-      if (lock && cb.checked) { cb.checked = false; sel.delete(en); row.classList.remove('sel'); }
-      cb.disabled = lock;
-      row.classList.toggle('used', lock);
-      row.querySelector('.uv-fill-cefr').textContent = lock ? 'vergeben' : row.getAttribute('data-cefr');
-    });
-    updateCount();
-  };
-  applyLocks();
   overlay.querySelectorAll('.uv-form-chip').forEach((chip) => {
     chip.addEventListener('click', () => {
-      const nf = chip.getAttribute('data-forms');
-      if (nf === formsSel) return;
-      formsSel = nf;
+      formsSel = chip.getAttribute('data-forms');
       overlay.querySelectorAll('.uv-form-chip').forEach((c) => c.classList.toggle('sel', c === chip));
-      // Ganze Liste raus nach links, Zustände tauschen, von rechts wieder rein.
-      slide.classList.add('slide-left');
-      setTimeout(() => {
-        applyLocks();
-        slide.classList.remove('slide-left');
-        slide.classList.add('slide-right');
-        requestAnimationFrame(() => requestAnimationFrame(() => slide.classList.remove('slide-right')));
-      }, 170);
     });
   });
-  slide.querySelectorAll('.uv-fill-row').forEach((row) => {
+  overlay.querySelectorAll('.uv-fill-row').forEach((row) => {
     const cb = row.querySelector('.uv-fill-cb');
     const en = row.getAttribute('data-en');
     cb.addEventListener('change', () => {
-      if (cb.checked) { sel.add(en); row.classList.add('sel'); }
-      else { sel.delete(en); row.classList.remove('sel'); }
-      updateCount();
+      if (cb.checked) sel.add(en); else sel.delete(en);
+      row.classList.toggle('sel', cb.checked);
+      nEl.textContent = String(sel.size);
+      okBtn.disabled = sel.size < UV_TRAIN_MIN;
     });
   });
   okBtn.addEventListener('click', () => {
-    if (!kannAnlegen()) return;
+    if (sel.size < UV_TRAIN_MIN) return;
     const name = (overlay.querySelector('#uv-train-name').value || '').trim() || defName;
     close();
     _uvTrainCreate(name, [...sel], formsSel);
@@ -1006,7 +918,7 @@ export async function uvTrainDelete(id) {
   if (!deck) return;
   const ok = await window.esConfirm({
     icon: '🗑️', title: `„${deck.name}" löschen?`,
-    body: 'Das Trainings-Deck wird gelöscht (auch in der Cloud), samt Übungs-Fortschritt seiner Verben. Die Verben werden für neue Trainings-Decks wieder frei.',
+    body: 'Das Trainings-Deck wird gelöscht (auch in der Cloud), samt Übungs-Fortschritt seiner Verben.',
     ok: 'Löschen', cancel: 'Behalten', danger: true,
   });
   if (!ok) return;
@@ -1139,7 +1051,7 @@ export function uvTrainRename(id) {
   });
 }
 
-// ── Probetest: ephemerer Misch-Test über beliebig viele Vokabelsammlungen ──
+// ── Probetest: Misch-Test über beliebig viele Vokabelsammlungen ──
 // Baut window.VOCAB aus der Vereinigung der gewählten Decks, ohne aktives Deck
 // (→ kein lastExam/Sync), und startet eine Prüfungsrunde (mixed_vocab).
 // Wörter der gewählten Sammlungen, jedes nur einmal (auch für die Längen-Anzeige).
@@ -1169,15 +1081,40 @@ export function startProbetest(deckIds) {
     window.esAlert({ icon: '📭', title: 'Keine Wörter', body: 'Die gewählten Sammlungen enthalten keine Vokabeln.' });
     return;
   }
-  window._probetestDecks = ids.map(id => ({ name: SD.decks[id].name, count: (SD.decks[id].vocab || []).length }));
+  _testBereit(ids.map(id => ({ name: SD.decks[id].name, count: (SD.decks[id].vocab || []).length })), union);
+  window.startGame('mixed_vocab');
+}
+function _testBereit(decks, woerter) {
+  window._probetestDecks = decks;
   window.isUV = false;
   window.isProbetest = true;
-  SD.activeDeckId = null;   // kein Deck → Prüfung läuft ephemer (kein lastExam/Sync)
-  if (typeof window.VOCAB !== 'undefined') {
-    window.VOCAB.length = 0;
-    for (const v of union) window.VOCAB.push(v);
-  }
-  window.startGame('mixed_vocab');
+  window.SD.activeDeckId = null;   // kein Deck → kein lastExam, keine Wortstände
+  window.VOCAB.length = 0;
+  for (const v of woerter) window.VOCAB.push(v);
+}
+
+// Angefangener Test (14.12.2026): weitermachen, wo man aufgehört hat, oder löschen.
+const _pauseText = (p) => p.i + ' von ' + p.fragen.length;
+export function startProbetestWeiter() {
+  const p = pauseLesen();
+  if (!p) { renderProbetestSection(); return; }
+  _testBereit(p.decks, p.woerter);
+  window.testFortsetzen(p);
+}
+export async function deleteProbetestPause() {
+  const p = pauseLesen();
+  if (p && !await window.esConfirm({ icon: '🗑️', danger: true, ok: 'Löschen', title: 'Angefangenen Test löschen?',
+    body: '„' + (_testName(p) || 'Probetest') + '“, beantwortet: ' + _pauseText(p) + ' Fragen. Das kann nicht rückgängig gemacht werden.' })) return;
+  pauseLoeschen();
+  renderProbetestSection();
+}
+function _probetestPauseHtml(p) {
+  return '<div class="p-pt-eintrag p-pt-pause"><div class="p-pt-kopf">'
+    + '<div class="p-pt-name">' + (window.escHtml(_testName(p)) || 'Probetest') + '</div>'
+    + '<span class="p-pt-note" style="background:var(--p-lila)">' + _pauseText(p) + '</span>'
+    + '<button onclick="deleteProbetestPause()" title="Angefangenen Test löschen" class="p-pt-loeschen">' + iconHTML('trash', 14) + '</button></div>'
+    + '<div class="p-balken"><i style="width:' + Math.round(p.i / p.fragen.length * 100) + '%"></i></div>'
+    + '<button onclick="startProbetestWeiter()" class="p-pt-start">Weitermachen</button></div>';
 }
 
 // Aufklappbare Probetest-Sektion im Vokabeln-Tab: Header (tippen = auf/zu),
@@ -1238,9 +1175,10 @@ export function renderProbetestSection() {
   // Leerzustand (neues Konto: keine Sammlung, kein Verlauf) → Sektion ausblenden,
   // damit im Vokabeln-Tab nur die Start-Auswahl steht.
   const hasFreeDecks = Object.values(window.SD?.decks || {}).some(d => deckMode(d) === 'free');
-  if (!hasFreeDecks && !hist.length) { el.innerHTML = ''; return; }
+  const pause = window._tourDemoAktiv ? null : pauseLesen();   // angefangener Test
+  if (!hasFreeDecks && !hist.length && !pause) { el.innerHTML = ''; return; }
   const open = _probetestExpanded;
-  const sub = hist.length
+  const sub = pause ? 'Angefangen · ' + _pauseText(pause) + ' Fragen' : hist.length
     ? hist.length + ' Test' + (hist.length === 1 ? '' : 's') + ' · zum Aufklappen tippen'
     : 'Gemischte Prüfung aus deinen Sammlungen';
   // Zeilenkarte mit Symbolkachel links, wie im Entwurf. Das Auf- und Zuklappen
@@ -1248,7 +1186,7 @@ export function renderProbetestSection() {
   // Karte nicht wieder schliessen.
   // Pfeil: ohne Verlauf nur das Icon (Fragment 2.3), mit Verlauf im Kasten (2.2),
   // offen heller Pfeil auf Tinte (2.6) — das CSS tauscht die beiden Icons.
-  const pfeil = (!hist.length && !open)
+  const pfeil = (!hist.length && !open && !pause)
     ? iconHTML('chevron', 14)
     : '<div class="p-chevron">' + iconHTML('chevron', 14) + iconHTML('chevronUpLight', 14) + '</div>';
   let html =
@@ -1261,8 +1199,9 @@ export function renderProbetestSection() {
     + '</div>';
   if (open) {
     html += '<div class="p-karte-trenner">'
-      + '<button onclick="openProbetestPicker()" class="p-pt-start">Neuen Probetest starten</button>';
-    if (!hist.length) {
+      + (pause ? _probetestPauseHtml(pause) : '')
+      + '<button onclick="openProbetestPicker()" class="p-pt-start' + (pause ? ' p-pt-start--neben' : '') + '">Neuen Probetest starten</button>';
+    if (!hist.length && !pause) {
       html += '<div class="p-zeilensub" style="text-align:center;padding:10px 0 2px;">Noch keine Tests durchgeführt.</div>';
     } else {
       html += hist.map((t, i) => _probetestEntryHtml(t, i)).join('');
@@ -1370,8 +1309,11 @@ export function openProbetestPicker() {
   cancel.className = 'p-ptw-knopf';
   cancel.textContent = 'Abbrechen';
   cancel.addEventListener('click', () => overlay.remove());
-  startBtn.addEventListener('click', () => {
+  startBtn.addEventListener('click', async () => {
     if (!selected.size) return;
+    const p = pauseLesen();
+    if (p && !await window.esConfirm({ icon: '⚠️', title: 'Neuen Test starten?', ok: 'Neu starten', cancel: 'Abbrechen',
+      body: 'Du hast noch einen angefangenen Test: „' + (_testName(p) || 'Probetest') + '“, ' + _pauseText(p) + ' Fragen. Der neue ersetzt ihn.' })) return;
     overlay.remove();
     startProbetest(decks.map(d => d.id).filter(id => selected.has(id)));
   });
@@ -2359,7 +2301,7 @@ let _fsJahr = null;   // gewählt in dieser Sitzung: Jahr, 'alle' oder null = ak
 function _fsJahre() {
   const SD = window.SD, sj = schuljahrVon(SD);
   if (!sj) return [];
-  const da = [...Object.values(SD.decks || {}), ...(SD.probetests || []).map((t) => ({ createdAt: t.date }))];
+  const da = [...Object.values(SD.decks || {}).filter((d) => deckMode(d) === 'free'), ...(SD.probetests || []).map((t) => ({ createdAt: t.date }))];
   const g = jahrGruppen(sj, da).map((x) => x.jahr);
   return g.length > 1 ? g : [];
 }
@@ -2504,6 +2446,7 @@ export async function confirmReset() {
   if (!ok) return;
 
   const name = window.SD.playerName;
+  pauseLoeschen();
 
   if (window.currentUser) {
     const btn = document.querySelector('[title="Fortschritt zurücksetzen"]');

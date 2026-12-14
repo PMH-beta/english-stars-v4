@@ -401,13 +401,6 @@ body.in-game .mode-progress{display:block;}
 .uv-fill-de{flex:1;font-weight:800;color:var(--text);font-size:.92rem;}
 .uv-fill-en{color:#888;font-size:.82rem;font-weight:700;}
 .uv-fill-cefr{font-size:.62rem;font-weight:800;color:#a86cdb;background:rgba(168,108,219,.12);padding:2px 8px;border-radius:20px;}
-/* Formen-Wechsel im Anlege-Popup: die GANZE Wortliste slidet links raus und
-   kommt mit den neuen Grau-Zuständen von rechts wieder rein. Vergebene Verben
-   (.used) bleiben sichtbar, sind aber ausgegraut und nicht klickbar. */
-.uv-fill-slide{transition:transform .23s cubic-bezier(.65,0,.35,1),opacity .23s cubic-bezier(.65,0,.35,1);}
-.uv-fill-slide.slide-left{transform:translateX(-105%);opacity:0;}
-.uv-fill-slide.slide-right{transition:none;transform:translateX(105%);opacity:0;}
-.uv-fill-row.used{opacity:.45;pointer-events:none;}
 
 /* Formen-Wahl: drei deutlich verschiedene Chips — Stahl-Blau (Simple Past),
    Gold (Participle), Blau-Gold-Verlauf (beide) — gewählt = gefüllt + Häkchen. */
@@ -1399,6 +1392,11 @@ body.p-app #version-badge{
   padding:12px 13px;
 }
 .p-pt-kopf{ display:flex; align-items:center; gap:9px; }
+/* Angefangener Test (14.12.2026): Balken und „Weitermachen“ im Eintrag; „Neuen
+   Probetest starten“ tritt daneben zurück. */
+.p-pt-pause{ margin-top:0; }
+.p-pt-pause .p-balken{ margin:11px 0; }
+.p-pt-start--neben{ margin-top:10px; background:var(--p-karte-hell); }
 .p-pt-name{ flex:1; min-width:0; font:900 14px var(--p-font); }
 .p-pt-note{
   flex:none; border:var(--p-rahmen); border-radius:11px; padding:3px 9px;
@@ -3621,7 +3619,6 @@ body{ text-wrap-style:pretty; }
   border:var(--p-rahmen); border-radius:14px; background:var(--p-karte);
 }
 .uv-fill-row.sel{ background:var(--p-ok); }
-.uv-fill-row.used{ opacity:.45; }
 .uv-fill-row .uv-fill-cb{ position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
 .uv-fill-haken{
   width:28px; height:28px; flex:none; border:var(--p-rahmen); border-radius:8px; background:var(--p-karte-hell);
@@ -3636,7 +3633,6 @@ body{ text-wrap-style:pretty; }
 .uv-fill-cefr{ border-radius:11px; padding:3px 9px; font:800 10px var(--p-font); background:var(--p-rosa); flex:none; }
 .uv-fill-cefr[data-stufe="A1"]{ background:var(--p-ok); }
 .uv-fill-cefr[data-stufe="A2"]{ background:var(--p-pfirsich); }
-.uv-fill-row.used .uv-fill-cefr{ background:var(--p-inaktiv); }
 .uv-fill-foot{ gap:10px; padding:0; margin-top:14px; border-top:0; flex:none; }
 .uv-fill-cancel, .uv-fill-ok{ height:58px; border-radius:18px; font:900 14px var(--p-font); }
 #uv-fill-back{ background:var(--p-karte); }
