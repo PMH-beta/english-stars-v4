@@ -26,7 +26,7 @@ import { renderCampaign, renderCampaignDemo, updateTalerBadge, refreshClaimedTal
 import { tourStarten, tourLaeuft, tourZurueck, tourAbbrechen, TOUR_SCHRITTE } from './tour.js';
 import { itemTag, forgeTag, forgeGrauTag, PART_ANIM } from './world.js';
 import { jahrGruppen, schuljahrVon, jahrName } from './schuljahr.js';
-import { schuljahrFenster, schuljahrGewaehlt, schuljahrText } from './schuljahr-ansicht.js';
+import { schuljahrFenster, schuljahrGewaehlt, schuljahrKarteZeigen } from './schuljahr-ansicht.js';
 import { pauseLesen, pauseLoeschen } from './test-pause.js';
 import { wochenStand, wochenKnopfText, lernTageFrom, frischGeschafftAbholen, WOCHE_TALER, TAG_SCHWELLE } from './lernwoche.js';
 import { wochenKnopfHTML, feuerAnteil, feuerAnmalen } from './wochenfeuer.js';
@@ -486,47 +486,92 @@ export function renderModeContent(mode, steht = false) {
 // Solange getippt oder gescrollt wird, wartet es.
 let _vorabTimer = null, _zuletztBeruehrt = 0;
 for (const e of ['pointerdown', 'touchmove', 'scroll', 'wheel']) window.addEventListener(e, () => { _zuletztBeruehrt = performance.now(); }, { passive: true });
-function _vorabPlanen(ms = 900) {
+function _vorabPlanen(ms = 400) {
   clearTimeout(_vorabTimer);
   _vorabTimer = setTimeout(_vorabZeichnen, ms);
 }
 const _werkDa = new Set();
-function _werkVorab() {   // rechnet höchstens ein Bild; false = alle da
-  const nimm = (k, bauen) => { if (_werkDa.has(k)) return false; _werkDa.add(k); bauen(); return true; };
+function _werkeOffen() {   // Bilder der Schmiede, die noch zu rechnen sind
+  const offen = [];
+  const dazu = (k, bauen) => { if (!_werkDa.has(k)) offen.push(() => { _werkDa.add(k); bauen(); }); };
   for (const m of uvMap()) for (const which of ['past', 'pp']) {
     const type = forgeObject(m.c.idx, which)?.type, n = m.stars.filter((s) => s.which === which && s.lit).length;
-    if (type && nimm(`${type}:${which}:${n}`, () => forgeTag(type, which, n, _forgeBild))) return true;
+    if (type) dazu(`${type}:${which}:${n}`, () => forgeTag(type, which, n, _forgeBild));
   }
-  return FORGE_OBJECTS.some((o) => nimm(o.type, () => forgeGrauTag(o.type, 2)));
+  FORGE_OBJECTS.forEach((o) => dazu(o.type, () => forgeGrauTag(o.type, 2)));
+  return offen;
+}
+const _atempause = () => new Promise((r) => setTimeout(r, 0));
+/** Schmiede-Bilder in kleinen Häppchen rechnen (Ladebalken, startup.js). */
+export async function werkeVorbereiten() {
+  let t = performance.now();
+  for (const bauen of _werkeOffen()) {
+    bauen();
+    if (performance.now() - t > 12) { await _atempause(); t = performance.now(); }
+  }
+}
+// Darf dieser Reiter im Voraus gezeichnet werden? Formen: der erste Besuch stellt um
+// (_uvEnsureInit); Kampagne: ein verlorener Lauf wird erst beim Öffnen abgerechnet.
+function _vorabErlaubt(m) {
+  return !(m === 'student' && !Array.isArray(window.SD.uvFills)) && !(m === 'campaign' && window.SD.campaign?.run?.hp <= 0);
+}
+function _vorabReiter(mode, el) {
+  // Aktives Deck wie beim Antippen (_applyModeActiveDeck), sonst gälte der Reiter gleich als veraltet.
+  (window.SD.activeDeckByMode ??= {})[mode] = activeDeckIdForMode(mode);
+  if (mode === 'campaign') renderCampaignDemo();   // nur zeichnen: kein Popup, kein Nachzählen
+  else if (mode === 'student') renderStudentMode();
+  else { renderProbetestSection(); renderDecks('free'); }
+  paintIcons(el);
+  _reiterStand[mode] = _standJetzt();
+}
+/**
+ * Alle drei Reiter schon hinter dem Ladebalken zeichnen (14.12.2026, Nutzer: „wenn man das
+ * erste Mal durch die drei Tabs schaltet, hängt es extrem“): Vorher kamen sie erst einige
+ * Sekunden nach dem Menü dran, und wer eher tippte, wartete auf alles auf einmal. Das Menü
+ * liegt dafür je Schritt kurz unsichtbar in voller Breite da; gemalt wird es nicht.
+ */
+let _vorbereitet = false;
+export async function reiterVorbereiten() {
+  const menue = document.getElementById('menu-screen');
+  if (!menue || !window.SD?.playerName) return;
+  await werkeVorbereiten();
+  for (const mode in REITER_EL) {
+    const el = document.getElementById(REITER_EL[mode]);
+    if (_currentScreen !== 'loading-screen' || !el || !_vorabErlaubt(mode)) continue;
+    menue.classList.add('p-vorab');
+    menue.style.display = 'flex';
+    for (const m in REITER_EL) document.getElementById(REITER_EL[m]).style.display = m === mode ? '' : 'none';
+    try { _vorabReiter(mode, el); } finally {
+      menue.style.display = 'none';
+      menue.classList.remove('p-vorab');
+    }
+    await _atempause();
+  }
+  _vorbereitet = true;
 }
 function _vorabZeichnen() {
   if (_currentScreen !== 'menu-screen' || document.hidden || tourLaeuft() || document.documentElement.classList.contains('popup-offen')) return;
-  if (performance.now() - _zuletztBeruehrt < 700) { _vorabPlanen(); return; }
+  if (performance.now() - _zuletztBeruehrt < 400) { _vorabPlanen(); return; }
   const aktiv = window.SD?.activeMode || 'free';
   const jetzt = _standJetzt();
-  const mode = ['free', 'student', 'campaign'].find((m) => m !== aktiv && !_reiterSteht(m, jetzt)
-    && !(m === 'student' && !Array.isArray(window.SD.uvFills))   // erster Besuch stellt um (_uvEnsureInit)
-    && !(m === 'campaign' && window.SD.campaign?.run?.hp <= 0));
+  const mode = ['free', 'student', 'campaign'].find((m) => m !== aktiv && !_reiterSteht(m, jetzt) && _vorabErlaubt(m));
   if (!mode) return;
   const el = document.getElementById(REITER_EL[mode]), da = document.getElementById(REITER_EL[aktiv]);
   if (!el || !da) return;
   // Schmiede: erst die Bilder der Werkstücke einzeln rechnen (danach aus dem Zwischenspeicher).
-  if (mode === 'student' && _werkVorab()) { _vorabPlanen(30); return; }
+  const bild = mode === 'student' && _werkeOffen()[0];
+  if (bild) { bild(); _vorabPlanen(30); return; }
   el.style.width = da.getBoundingClientRect().width + 'px';
   el.classList.add('p-vorab');
   el.style.display = '';
   try {
-    if (mode === 'campaign') renderCampaignDemo();   // nur zeichnen: kein Popup, kein Nachzählen
-    else if (mode === 'student') renderStudentMode();
-    else { renderProbetestSection(); renderDecks('free'); }
-    paintIcons(el);
-    _reiterStand[mode] = _standJetzt();
+    _vorabReiter(mode, el);
   } finally {
     el.style.display = 'none';
     el.classList.remove('p-vorab');
     el.style.width = '';
   }
-  _vorabPlanen(350);
+  _vorabPlanen(150);
 }
 
 // App-Tour (1.11–1.15, F-14): das Menü mit einem Demo-Stand zeichnen. window.SD
@@ -1970,7 +2015,9 @@ export function showMenu() {
   const ft = document.getElementById('menu-footer'); if (ft) ft.style.display = 'flex';
   const mode = window.SD.activeMode || 'free';
   _applyModeActiveDeck(mode);   // aktives Deck des Modus sicherstellen (nach Cloud-Load 1:1)
-  renderModeContent(mode);      // rendert die Decks des aktiven Modus
+  // Direkt nach dem Start steht der Reiter schon (reiterVorbereiten), sonst neu zeichnen.
+  renderModeContent(mode, _vorbereitet && _reiterSteht(mode, _standJetzt()));
+  _vorbereitet = false;
   _vorabPlanen();               // die anderen zwei Reiter in Ruhe vorbereiten
   if (_ausSkelett) {            // nach den Platzhaltern: Inhalt kurz einblenden statt hart tauschen
     _ausSkelett = false;
@@ -2044,8 +2091,7 @@ export function showEinstellungen() {
   // „App installieren" (F-61) nur im Browser — die installierte App braucht sie nicht.
   const inst = document.getElementById('pf-install');
   if (inst) inst.style.display = installMoeglich() ? '' : 'none';
-  const sjSub = document.getElementById('pf-schuljahr-sub');
-  if (sjSub) sjSub.textContent = schuljahrText();
+  schuljahrKarteZeigen();
   const tourSub = document.getElementById('pf-tour-sub');
   if (tourSub) tourSub.textContent = `Die wichtigsten Bereiche in ${TOUR_SCHRITTE} Schritten`;
   // Cloud-Konto als blaue Karte (8.1). Nicht angemeldet: gleiche Karte mit
@@ -2101,7 +2147,7 @@ export async function finishCharacterOnboarding() {
 }
 // Schuljahr-Knopf über den Sammlungen und „Ändern“ in den Einstellungen.
 export function schuljahrWechseln() { schuljahrFenster().then((ja) => { if (ja) showMenu(); }); }
-export function schuljahrEinstellen() { schuljahrFenster({ mitRolle: true }).then((ja) => { if (ja) showEinstellungen(); }); }
+export function schuljahrEinstellen() { schuljahrFenster().then((ja) => { if (ja) schuljahrKarteZeigen(); }); }
 // „Speichern" im Kopf (8.4–8.10): übernehmen und zurück ins Profil.
 export function charSpeichern() {
   charEditorUebernehmen();

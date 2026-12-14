@@ -1548,6 +1548,7 @@ body.p-app #version-badge{
 .sj-wert-zahl{ display:block; font:900 24px/1.15 var(--p-font); font-variant-numeric:tabular-nums; }
 .sj-hinweis{ margin-top:10px; min-height:34px; font:700 12px/1.4 var(--p-font); color:var(--p-text-akzent); }
 .sj-ok:disabled{ opacity:.5; cursor:default; }
+.sj-spaeter{ margin-top:10px; font:700 11px/1.4 var(--p-font); color:var(--p-text-2); text-align:center; }
 @media (prefers-reduced-motion:reduce){ .sj-klappe{ transition:none; } }
 /* Aufgeklappt (Fragment 2.4): etwas mehr Luft ringsum, Balken 1 px näher. */
 /* Offen: Abstand oben, Kopf und Balken bleiben, wo sie zu standen (Wunsch des
@@ -4892,26 +4893,47 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
 
 /* Profil, Bereich „Ton“ (SW-5, 25.11.2026): Karte wie die App-Tour, darin drei
    Regler. Balken wie Fragment 9.5 (10 px, Rahmen 2 px, Spur --p-feld, Füllung
-   Flieder); das echte Regler-Element liegt unsichtbar darüber und ist 32 px hoch,
-   damit es sich mit dem Finger gut greifen lässt. */
+   Flieder); darüber liegt das echte Regler-Element mit einem runden Griff (Nutzer
+   14.12.2026: „Knöpfe, damit man es besser erkennt“). --v = Wert 0–1 (audio.js), die
+   Füllung endet unter der Mitte des Griffs. */
 .pf-ton{ flex-direction:column; align-items:stretch; gap:6px; padding-bottom:10px; }
 .pf-ton-kopf{ display:flex; align-items:center; gap:12px; margin-bottom:4px; }
 .pf-ton-kachel{ background:var(--p-lila); }
-.pf-ton-zeile{ display:flex; align-items:center; gap:10px; min-height:32px; }
+.pf-ton-zeile{ display:flex; align-items:center; gap:12px; min-height:40px; }
 .pf-ton-name{ flex:none; width:86px; font:800 12px var(--p-font); color:var(--p-ink); }
 .pf-ton-balken{
   position:relative; flex:1; min-width:0; height:10px; box-sizing:content-box;
   border:var(--p-rahmen); border-radius:var(--p-r-balken); background:var(--p-feld);
 }
 .pf-ton-spur{ position:absolute; inset:0; overflow:hidden; border-radius:4px; }
-.pf-ton-fuell{ display:block; height:100%; width:0; background:var(--p-lila); }
+.pf-ton-fuell{ display:block; height:100%; width:calc(14px + var(--v,0) * (100% - 28px)); background:var(--p-lila); }
 .pf-ton-balken input{
-  position:absolute; left:-2px; right:-2px; top:50%; height:32px; margin:0; transform:translateY(-50%);
-  width:calc(100% + 4px); opacity:0; cursor:pointer; touch-action:pan-y;
+  position:absolute; left:-2px; right:-2px; top:50%; height:40px; margin:0; transform:translateY(-50%);
+  width:calc(100% + 4px); cursor:pointer; touch-action:pan-y; outline:none;
+  -webkit-appearance:none; appearance:none; background:none;
 }
+.pf-ton-balken input::-webkit-slider-thumb{
+  -webkit-appearance:none; width:28px; height:28px; box-sizing:border-box;
+  border:var(--p-rahmen); border-radius:50%; background:var(--p-karte-hell);
+}
+.pf-ton-balken input::-moz-range-thumb{
+  width:28px; height:28px; box-sizing:border-box;
+  border:var(--p-rahmen); border-radius:50%; background:var(--p-karte-hell);
+}
+.pf-ton-balken input:active::-webkit-slider-thumb{ background:var(--p-gold); }
+.pf-ton-balken input:active::-moz-range-thumb{ background:var(--p-gold); }
 .pf-ton-balken:has(input:focus-visible){ outline:2px solid var(--p-ink); outline-offset:3px; }
 .pf-ton-wert{ flex:none; width:38px; text-align:right; font:800 12px var(--p-font); color:var(--p-text-2); font-variant-numeric:tabular-nums; }
 .pf-ton-lizenz{ margin-top:4px; }
+/* Schule oder einfach so: zwei Knöpfe, der gewählte golden; darunter das Schuljahr. */
+.pf-wahl{ display:flex; gap:8px; }
+.pf-wahl-knopf{
+  flex:1; min-height:48px; padding:6px 8px; cursor:pointer;
+  border:var(--p-rahmen); border-radius:14px; background:var(--p-karte-hell);
+  font:800 13px/1.2 var(--p-font); color:var(--p-ink);
+}
+.pf-wahl-knopf.is-an{ background:var(--p-gold); font-weight:900; }
+.pf-wahl-jahr{ display:flex; align-items:center; gap:10px; margin-top:4px; font:800 13px var(--p-font); color:var(--p-ink); }
 
 /* ── UI-Animationen weich statt in Stufen ──
    Wunsch des Nutzers (08.10.2026), erst im Kampf, jetzt überall: ui-anim.js

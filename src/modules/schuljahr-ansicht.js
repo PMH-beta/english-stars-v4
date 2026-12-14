@@ -16,11 +16,34 @@ const _sammlungen = () => Object.values(window.SD?.decks || {}).filter((d) => (d
 /** Hat das Konto die Wahl „Für die Schule“ / „Einfach so“ schon getroffen? */
 export const schuljahrGewaehlt = () => !!schuljahrBereinigt(window.SD?.campaign?.schuljahr);
 
-/** Kurzer Stand für die Einstellungen. */
-export function schuljahrText() {
-  const sj = schuljahrVon(window.SD);
-  if (sj) return 'Für die Schule · ' + jahrName(jahrAktiv(sj));
-  return schuljahrGewaehlt() ? 'Einfach so, ohne Schuljahre' : 'Noch nicht gewählt';
+function _waehlen(rolle, jahr) {
+  const sd = window.SD;   // nicht ein Stand von vorhin: die Cloud kann inzwischen neu geladen haben
+  if (!sd.campaign || typeof sd.campaign !== 'object') sd.campaign = { claimed: [], talerSpent: 0, run: null };
+  sd.campaign.schuljahr = schuljahrWaehlen(sd.campaign.schuljahr, { rolle, jahr }, _sammlungen());
+  persist(sd);
+  if (window.currentUser) { markDirty('profile'); commitDirty(); }
+}
+
+/**
+ * Karte in den Einstellungen: die Wahl steht offen da und gilt sofort (Nutzer 14.12.2026);
+ * „Einfach so“ merkt sich die Schuljahre, hin und zurück geht nichts verloren.
+ */
+export function schuljahrKarteZeigen() {
+  const el = document.getElementById('pf-schule');
+  if (!el) return;
+  const s = schuljahrBereinigt(window.SD?.campaign?.schuljahr), sj = schuljahrVon(window.SD);
+  const knopf = (r, name) => `<button type="button" class="pf-wahl-knopf${s?.rolle === r ? ' is-an' : ''}" data-rolle="${r}" aria-pressed="${s?.rolle === r}">${name}</button>`;
+  el.innerHTML = `<div class="pf-ton-kopf">
+      <div class="pf-tour-kachel">${iconHTML('calendar', 28)}</div>
+      <div class="p-wachs"><div class="pf-tour-titel">Wofür nutzt du English Stars?</div><div class="pf-tour-sub">${!s ? 'Noch nicht gewählt' : sj ? 'Sammlungen nach Schuljahr' : 'Alles in einer Liste'}</div></div>
+    </div>
+    <div class="pf-wahl">${knopf('schueler', 'Für die Schule')}${knopf('frei', 'Einfach so')}</div>
+    ${sj ? `<div class="pf-wahl-jahr"><span class="p-wachs">Schuljahr ${jahrName(jahrAktiv(sj))}</span><button type="button" class="pf-tour-knopf" onclick="schuljahrEinstellen()">Ändern</button></div>` : ''}`;
+  el.querySelectorAll('[data-rolle]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.rolle === s?.rolle) return;
+    _waehlen(b.dataset.rolle, s?.starts.length ? jahrAktiv(s) : schuljahrJetzt());
+    schuljahrKarteZeigen();
+  }));
 }
 
 /** Knopf rechts in der Kopfzeile der Sammlungen; '' ohne Schuljahre. */
@@ -44,8 +67,8 @@ export function jahrZeileHTML(jahr, offen, anzahl, fertig, einheit, onclick) {
 let _offen = null;   // läuft schon ein Fenster? (doppelt getippt)
 
 /**
- * Das Fenster. mitRolle: erst „Für die Schule“ / „Einfach so“ (Figur anlegen,
- * Einstellungen), sonst nur das Jahr (Knopf in der Kopfzeile). pflicht: ohne
+ * Das Fenster. mitRolle: erst „Für die Schule“ / „Einfach so“ (Figur anlegen),
+ * sonst nur das Jahr (Knopf in der Kopfzeile, Einstellungen). pflicht: ohne
  * Abbrechen, auch das Zurück des Geräts lässt es offen. Gibt true, wenn gewählt.
  */
 export function schuljahrFenster({ mitRolle = false, pflicht = false } = {}) {
@@ -79,6 +102,7 @@ export function schuljahrFenster({ mitRolle = false, pflicht = false } = {}) {
       <div class="sj-hinweis"></div>
     </div></div>
     <div class="p-dlg-knoepfe">${pflicht ? '' : '<button type="button" class="p-dlg-btn p-dlg-btn--ab sj-ab">Abbrechen</button>'}<button type="button" class="p-dlg-btn p-dlg-btn--ok sj-ok"></button></div>
+    ${pflicht ? '<div class="sj-spaeter">Du kannst das jederzeit in den Einstellungen ändern.</div>' : ''}
   </div>`;
   const $ = (s) => ov.querySelector(s);
   const hinweis = () => {
@@ -117,11 +141,7 @@ export function schuljahrFenster({ mitRolle = false, pflicht = false } = {}) {
       else if (b.dataset.schritt) { jahr += Number(b.dataset.schritt); malen(); }
       else if (b.classList.contains('sj-ab')) zu(false);
       else if (b.classList.contains('sj-ok')) {
-        const sd = window.SD;   // nicht der Stand von vorhin: die Cloud kann inzwischen neu geladen haben
-        if (!sd.campaign || typeof sd.campaign !== 'object') sd.campaign = { claimed: [], talerSpent: 0, run: null };
-        sd.campaign.schuljahr = schuljahrWaehlen(sd.campaign.schuljahr, { rolle, jahr }, _sammlungen());
-        persist(sd);
-        if (window.currentUser) { markDirty('profile'); commitDirty(); }
+        _waehlen(rolle, jahr);
         zu(true);
       }
     });

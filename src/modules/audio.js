@@ -288,7 +288,7 @@ function _tonUiZeigen() {
     if (document.activeElement !== inp) inp.value = String(v);
     const zeile = inp.closest('.pf-ton-zeile');
     const fuell = zeile?.querySelector('.pf-ton-fuell');
-    if (fuell) fuell.style.width = v + '%';
+    if (fuell) fuell.style.setProperty('--v', v / 100);
     const wert = zeile?.querySelector('.pf-ton-wert');
     if (wert) wert.textContent = v === 0 ? 'Aus' : v + ' %';
     inp.setAttribute('aria-valuetext', v === 0 ? 'Aus' : v + ' Prozent');

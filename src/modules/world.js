@@ -13,7 +13,7 @@
 
 import {
   itemSprite, spriteToCanvas, decodeSprite,
-  itemPartsCanvasTrimmed, itemPartsImage, itemBounds, cropImage, partMap, composeParts,
+  itemPartsImage, itemBounds, cropImage, partMap, composeParts,
   partStates, PART_ANIM, PART_NAMES, FORGE_PANEL,
   ARENAS, CAMPFIRE, CAMPFIRE_FRAMES, CAMPFIRE_FPS,
 } from './pixel-world-fine.js';
@@ -109,6 +109,15 @@ function _goldGrenzen(type, gs) {
   _goldRahmen.set(type, box);
   return box;
 }
+// Der Rahmen eines Werkstücks ist immer derselbe, itemBounds rechnet dafür aber jedes Mal
+// 28 Bilder durch — rund 80 % der Zeit je Bild (14.12.2026: daher hing „Formen“ beim
+// ersten Antippen am Handy fast eine Sekunde). Darum einmal je Art und Metall merken.
+const _rahmen = new Map();
+function _grenzen(type, mat) {
+  const k = type + ':' + mat;
+  if (!_rahmen.has(k)) _rahmen.set(k, itemBounds(type, mat));
+  return _rahmen.get(k);
+}
 // Bild {w, h, col} ganzzahlig vergrößert auf eine Leinwand.
 function _leinwand(img, s) {
   const c = document.createElement('canvas');
@@ -203,7 +212,7 @@ export function werkstueckBild(type, mat, zu, f, zuschneiden = true, glanz = -1)
   const roh = gs ? composeParts(gs.img, gs.pm, zu, f) : itemPartsImage(type, mat, zu, f);
   if (!roh) return null;
   const { w, h } = roh, pm = gs ? gs.pm : partMap(type);
-  const box = gs ? _goldGrenzen(type, gs) : (itemBounds(type, mat) || { x: 0, y: 0, w, h });
+  const box = gs ? _goldGrenzen(type, gs) : (_grenzen(type, mat) || { x: 0, y: 0, w, h });
   let col = roh.col.slice();
   const istN = (i) => pm[i] >= 0 && zu[pm[i]] === 'n';
   if (_schillert(type, mat)) {
@@ -259,7 +268,10 @@ export function werkstueckBild(type, mat, zu, f, zuschneiden = true, glanz = -1)
  */
 export function forgeGrauTag(type, scale = 2) {
   const s = Math.max(1, Math.round(scale));
-  return _hole(`fg:${type}:${s}`, () => _tag(itemPartsCanvasTrimmed(type, 'past', 'ggggg', 0, s)));
+  return _hole(`fg:${type}:${s}`, () => {   // wie itemPartsCanvasTrimmed, mit gemerktem Rahmen
+    const img = itemPartsImage(type, 'past', 'ggggg', 0), box = _grenzen(type, 'past');
+    return img && box ? _tag(_leinwand(cropImage(img, box), s)) : null;
+  });
 }
 
 // ── Kampfplätze ─────────────────────────────────────────────────────────────

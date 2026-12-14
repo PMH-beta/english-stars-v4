@@ -2,7 +2,7 @@
 import { _initTTS, warmTTS } from './speech.js';
 import { _sfx, primeSfx } from './game.js';
 import { startMusicSync, musikVorladen } from './audio.js';
-import { showScreen, showMenu, handleLogin, handleLogout, showNewPasswordScreen, spielstandVorladen } from './ui.js';
+import { showScreen, showMenu, handleLogin, handleLogout, showNewPasswordScreen, spielstandVorladen, werkeVorbereiten, reiterVorbereiten } from './ui.js';
 import { supabase, cachedSessionUser } from './supabase.js';
 import { onAuthChange } from './auth.js';
 
@@ -169,7 +169,12 @@ async function bootWork() {
   // Den Spielstand übernimmt nach dem Tippen handleLogin (spielstandVorladen, ui.js).
   setProgress(60, 'Dein Fortschritt wird geladen…');
   if (window.currentUser && !_pendingRecovery) {
+    // Die Bilder der Schmiede entstehen, während das Netz antwortet (aus dem Stand auf dem
+    // Gerät); mit dem geladenen Stand werden dann die drei Reiter fertig gezeichnet.
+    const bilder = window.SD?.playerName ? werkeVorbereiten().catch(() => {}) : null;
     try { await spielstandVorladen(window.currentUser); } catch(e) {}
+    setProgress(85, 'Dein Fortschritt wird geladen…');
+    try { await bilder; await reiterVorbereiten(); } catch(e) { console.warn('[Startup] Reiter:', e); }
   }
   setProgress(100, 'Bereit!');
 }
