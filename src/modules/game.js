@@ -1005,12 +1005,12 @@ export function checkMC(btn, chosen) {
   const ok=chosen.toLowerCase()===window.currentQ.answer.toLowerCase();
   // Wie 4.3: richtige Kachel mint mit Haken (Pop), gewählte falsche rosa mit
   // Kreuz (Wackeln).
-  const markRichtig=b=>{ b.classList.add('correct'); b.insertAdjacentHTML('afterbegin', iconHTML('check',14).replace('<canvas ','<canvas data-ui="pop" data-c="24" data-d="6" ')); };
+  const markRichtig=b=>{ b.classList.add('correct'); b.insertAdjacentHTML('afterbegin', iconHTML('check',14).replace('<canvas ','<canvas data-ui="pop" data-d="1" ')); };
   if(ok) markRichtig(btn);
   else {
     btn.classList.add('wrong');
     btn.insertAdjacentHTML('afterbegin', iconHTML('close',14));
-    btn.dataset.c='24'; btn.dataset.d='20'; btn.dataset.ui='shake';
+    btn.dataset.ui='shake';
     document.querySelectorAll('.choice-btn').forEach(b=>{
       if(b.textContent.trim().toLowerCase()===window.currentQ.answer.toLowerCase()) markRichtig(b);
     });
@@ -1030,8 +1030,8 @@ export function submitType() {
   const corrects=window.currentQ.answer.split('/').map(x=>ohneTo(tippNorm(x.toLowerCase())));
   const ok=corrects.includes(ohneTo(tippNorm(val.toLowerCase())));
   inp.classList.add(ok?'correct':'wrong');
-  // Wackeln wie die falsche Kachel in 4.3 (8 Takte, dann Ruhe).
-  if(!ok){ inp.dataset.c='24'; inp.dataset.d='20'; inp.dataset.ui='shake'; }
+  // Wackeln wie die falsche Kachel in 4.3 (8 Takte, dann Ruhe; ui-takt.js, einmal).
+  if(!ok) inp.dataset.ui='shake';
   ok?handleCorrect():handleWrong();
 }
 
@@ -1148,7 +1148,7 @@ function _zeigeNochmalVersuchen() {
   b.onclick=()=>{
     b.remove();
     const res=document.getElementById('pronounce-result');
-    if(res){ res.classList.remove('is-falsch','is-richtig'); delete res.dataset.ui; }
+    if(res){ res.classList.remove('is-falsch','is-richtig'); delete res.dataset.ui; res.style.transform=''; }
     retryPronounce();
   };
   ziel.appendChild(b);
@@ -1165,9 +1165,9 @@ export function setMicFinalStatus(ok) {
     res.classList.add(ok?'is-richtig':'is-falsch');
     const ic=res.querySelector('canvas');
     if(ic) ic.outerHTML = ok
-      ? iconHTML('check',14).replace('<canvas ','<canvas data-ui="pop" data-c="32" data-d="3" ')
+      ? iconHTML('check',14).replace('<canvas ','<canvas data-ui="pop" data-d="1" ')
       : iconHTML('close',14);
-    if(!ok){ res.dataset.c='24'; res.dataset.d='20'; res.dataset.ui='shake'; }
+    if(!ok) res.dataset.ui='shake';
   }
 }
 
@@ -1655,7 +1655,7 @@ function showEnd() {
   document.getElementById('end-emoji').innerHTML=iconHTML(sym,56).replace('<canvas ','<canvas data-ui="bob" data-a="2" ')+_FUNKELN;
   document.getElementById('end-title').textContent=title;
   document.getElementById('end-stars').innerHTML=
-    Array.from({length:sterne},(_,i)=>`<span class="p-sternfach" data-ui="pop" data-c="48" data-d="${3+3*i}">${iconHTML('star',28)}</span>`).join('');
+    Array.from({length:sterne},(_,i)=>`<span class="p-sternfach" data-ui="pop" data-d="${3+3*i}">${iconHTML('star',28)}</span>`).join('');
   if(pct>=.8) window.spawnConfetti();
 }
 
@@ -1676,7 +1676,7 @@ function _endeVorbereiten(note){
   scr.classList.toggle('is-note', note);
   scr.querySelector('.sp-konfetti')?.remove();
   const kreis=document.getElementById('end-emoji');
-  if(kreis){ if(note){ kreis.dataset.c='48'; kreis.dataset.d='2'; kreis.dataset.ui='pop'; } else { delete kreis.dataset.ui; kreis.style.transform=''; kreis.style.opacity=''; } }
+  if(kreis){ if(note){ kreis.dataset.d='2'; kreis.dataset.ui='pop'; } else { delete kreis.dataset.ui; kreis.style.transform=''; kreis.style.opacity=''; } }
   const lbl=document.getElementById('stat-streak')?.parentElement?.querySelector('.stat-label');
   if(lbl) lbl.textContent = note ? 'Serie' : 'Streak';
 }
@@ -1689,7 +1689,7 @@ function _endeZahlen(punkte, richtig, serie, zaehlen){
     const neu=alt.cloneNode(false);
     neu.removeAttribute('style');
     neu.textContent=wert;
-    if(zaehlen){ neu.dataset.c='48'; neu.dataset.d='44'; neu.dataset.ui='count'; }
+    if(zaehlen){ neu.dataset.ui='count'; }
     else delete neu.dataset.ui;
     alt.replaceWith(neu);
   });

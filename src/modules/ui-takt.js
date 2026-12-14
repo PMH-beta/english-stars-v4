@@ -41,6 +41,19 @@ const _hoerer = new Set();   // eigene Bilderfolgen im selben Takt (wochenfeuer.
 /** fn läuft in jedem Takt mit (auch ohne data-ui-Elemente). */
 export function aufTakt(fn) { _hoerer.add(fn); }
 
+// Reaktionen laufen genau einmal und bleiben dann stehen (Nutzer 14.12.2026: „es soll
+// einfach stehen bleiben“). Im Animator sind auch sie Schleifen: Der rote Kasten der
+// Aussprache wackelte alle 3 s wieder los, Haken und Sterne verschwanden und ploppten neu,
+// Zahlen und Balken liefen immer wieder von null hoch. Hier bekommen sie einen Umlauf, der
+// nie zu Ende geht, und ihr Anfang liegt auf dem nächsten Takt.
+const EINMAL = '[data-ui="shake"], [data-ui="pop"], [data-ui="count"], [data-ui="fill"]';
+const NIE = 1e6;   // Takte = 34 Stunden
+function _einmal(el) {
+  if (!(+el.dataset.c >= NIE)) el._d0 = +(el.dataset.d || 0);
+  el.dataset.c = NIE;
+  // pop wartet d Takte, dann geht es los (gestaffelte Sterne); die anderen fangen gleich an.
+  el.dataset.d = el.dataset.ui === 'pop' ? _t + el._d0 : NIE - _t;
+}
 function _sofort(root) {
   if (!root) return;
   _neu.set(root, { ui: createUiAnimator({ icon, idleFrames, root }), bis: _t + 17 });
@@ -96,10 +109,17 @@ export function startUiTakt() {
   });
   new MutationObserver((muts) => {
     for (const m of muts) {
-      if (m.type === 'attributes') { _sofort(m.target.parentElement); continue; }
+      if (m.type === 'attributes') {
+        if (m.target.matches(EINMAL)) _einmal(m.target);
+        _sofort(m.target.parentElement);
+        continue;
+      }
       for (const n of m.addedNodes) {
         if (n.nodeType !== 1) continue;
-        if (n.matches('[data-ui]') || n.querySelector('[data-ui]')) _sofort(n.parentElement || n);
+        if (!n.matches('[data-ui]') && !n.querySelector('[data-ui]')) continue;
+        if (n.matches(EINMAL)) _einmal(n);
+        n.querySelectorAll(EINMAL).forEach(_einmal);
+        _sofort(n.parentElement || n);
       }
     }
   }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ui'] });

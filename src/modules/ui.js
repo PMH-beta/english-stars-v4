@@ -1042,7 +1042,7 @@ export function uvTrainOpenStats(id) {
         <div class="vm-gesamt-sub">${verbs.length} Verben · ${UV_TRACK_STYLE[_uvTrack(deck)].label}</div></div>
       <div class="vm-gesamt-pct">${pct}%</div>
     </div>
-    <div class="p-balken vm-gesamt-balken vm-gesamt-balken--lila"><i data-ui="fill" data-c="64" style="width:${pct}%"></i></div>
+    <div class="p-balken vm-gesamt-balken vm-gesamt-balken--lila"><i data-ui="fill" style="width:${pct}%"></i></div>
   </div>`;
 
   // Je Disziplin eine Tabelle wie 5.5: Deutsch, Englisch und je geübter Form

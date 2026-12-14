@@ -30,7 +30,7 @@ export function micZustand(btn, zustand) {
   const tip = document.getElementById('pronounce-tip');
   if (tip) {
     tip.innerHTML = _MIC_TEXT[zustand] || '';
-    if (zustand === 'richtig') { tip.dataset.c = '32'; tip.dataset.d = '1'; tip.dataset.ui = 'pop'; }
+    if (zustand === 'richtig') { tip.dataset.d = '1'; tip.dataset.ui = 'pop'; }
     else if (tip.dataset.ui) { delete tip.dataset.ui; tip.style.transform = ''; tip.style.opacity = ''; }
   }
   const karte = document.getElementById('game-card');
