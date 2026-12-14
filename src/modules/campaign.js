@@ -25,7 +25,7 @@ import { HP_MAX, REST_HEAL, FEUER_AB_REIHE, FEUER_STREU, FUNKEN_ANZAHL, FUNKEN_Z
 import { enemyCombatSheet, SpritePlayer } from './pixel-anim.js';
 import { pickEnemyKey, enemyBattleSVG } from './enemies.js';
 import { openFight, fightPoolReady, verbsReady, loadPresetSupply } from './campaign-fight.js';
-import { equipEffects, openPotionChoice, POTIONS, POTION_TON, potionStacks } from './campaign-equipment.js';
+import { equipEffects, equippedWeapon, openPotionChoice, POTIONS, POTION_TON, potionStacks } from './campaign-equipment.js';
 import { arenaTag, campfireTag, CAMPFIRE_FRAMES, CAMPFIRE_FPS } from './world.js';
 import { renderAvatarInto } from './avatar.js';
 import { dungeonEnemySVG } from './pixel-enemies-dungeon.js';
@@ -753,8 +753,9 @@ function _rundePopup(host) {
   if (!host.offsetParent || document.querySelector('.p-runde-grund')) return;   // Tab nicht sichtbar
   _rundePopupFuer = c.round;
   const neu = c.round, alt = neu - 1, nr = neu + 1;
-  const g = { a: scaledEnemy('fight', alt), b: scaledEnemy('fight', neu) };
-  const bo = { a: scaledEnemy('boss', alt), b: scaledEnemy('boss', neu) };
+  const w = equippedWeapon();
+  const g = { a: scaledEnemy('fight', alt, w), b: scaledEnemy('fight', neu, w) };
+  const bo = { a: scaledEnemy('boss', alt, w), b: scaledEnemy('boss', neu, w) };
   const zahl = (vorher, jetzt, einheit = '') => `<span class="p-runde-zahlen"><span class="p-runde-alt">${vorher}${einheit}</span><span class="p-runde-pfeil">→</span>`
     + `<b class="p-runde-neu" data-von="${vorher}" data-bis="${jetzt}" data-einheit="${einheit}">${vorher}${einheit}</b>`
     + `<span class="p-runde-hoch${jetzt < vorher ? ' is-ab' : ''}">${iconHTML('chevronUpLight', 14)}</span></span>`;

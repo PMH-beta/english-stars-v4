@@ -392,7 +392,7 @@ export function openFight({ run, node, save, onEnd, round, stat, kannNochmal, en
   if (_ctx) { try { _ctx.mg?.destroy(); } catch (e) {} _destroyPlayers(); _ctx = null; }
   // LU-03: Schutz aus der Feuerprobe senkt den Schaden des Gegners (mind. 1) — bis zum Boss.
   const feuer = feuerBonus(run);
-  const enemy0 = scaledEnemy(node.type, round);
+  const enemy0 = scaledEnemy(node.type, round, equippedWeapon());
   const enemy = feuer.schutz ? { ...enemy0, dmg: Math.max(1, enemy0.dmg - feuer.schutz) } : enemy0;
   if (!run.fight || run.fight.nodeId !== node.id) {
     // headUsed/guardsUsed = Zähler; shield/power/timeBoost = aktive Trank-Effekte.

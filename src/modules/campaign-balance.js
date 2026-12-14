@@ -18,17 +18,30 @@ export const BOSS_NOCHMAL_TALER = 3;
 // 22/36/58): mit der Faust 4/7/11 gewonnene Wellen in Runde 1 statt 6/9/15. Die
 // Unregelmäßigen (Spirale) sind seitdem so stark wie normale Gegner — stärker ist
 // nur der Boss (Wunsch des Nutzers, vorher 25/11).
+// Seit 14.12.2026 gelten die Werte für ein Kind OHNE Waffe in Runde 1; mit Waffe wächst
+// der Gegner ein Stück mit (WAFFE_ANTEIL_*). Vorher 15/9 und 41/16 für alle: ohne Waffe
+// endete der erste Lauf meist mit einer Niederlage, mit Stab reichten 2 Antworten je
+// Gegner – bis Runde 6. Grundlage: Simulation je Schulart und Klasse, geeicht an echten
+// Spielständen (bugs/simulation-2026-12-14).
 export const ENEMY = {
-  fight:     { hp: 15, dmg: 9, icon: '👾', name: 'Wortgeist' },
-  irregular: { hp: 15, dmg: 9, icon: '🌀', name: 'Gestaltwandler' },   // Phase 2
-  boss:      { hp: 41, dmg: 16, icon: '🐉', name: 'Boss' },
+  fight:     { hp: 15, dmg: 6, icon: '👾', name: 'Wortgeist' },
+  irregular: { hp: 15, dmg: 6, icon: '🌀', name: 'Gestaltwandler' },   // Phase 2
+  boss:      { hp: 36, dmg: 10, icon: '🐉', name: 'Boss' },
 };
 
 // Schwierigkeit steigt mit jeder abgeschlossenen Runde (= Boss-Siege bisher, round=0
-// in der allerersten Runde): +15 % Schaden, aber nur +8 % Leben pro Runde (F-79) —
-// spätere Runden werden gefährlicher, die Kämpfe aber kaum länger.
-export const ROUND_SCALE = 0.15;
-export const ROUND_SCALE_HP = 0.08;
+// in der allerersten Runde): +16 % Schaden und +10 % Leben pro Runde (14.12.2026,
+// vorher 15/8). Mit Waffe braucht ein Gegner damit 3 richtige Antworten in Runde 1,
+// 4 ab Runde 3 und 5 ab Runde 8; der Boss 7, 9 und 11.
+export const ROUND_SCALE = 0.16;
+export const ROUND_SCALE_HP = 0.10;
+
+// Der Gegner wächst mit der angelegten Waffe mit (14.12.2026): Leben um die Hälfte,
+// Schaden um ein Fünftel dessen, was die Waffe gegenüber der Faust stärker ist. Eine
+// bessere Waffe lohnt sich dadurch immer (Gegner Faust 15 → Stahl 23 → Gold 26 Leben,
+// also 4 → 3 → 3 Treffer), macht den Kampf aber nicht mehr zum Selbstläufer.
+export const WAFFE_ANTEIL_HP = 0.5;
+export const WAFFE_ANTEIL_DMG = 0.2;
 
 // Zeit je Runde (F-102, 15.10.2026; hebt F-83 „bleibt gleich“ auf): mit jeder
 // abgeschlossenen Runde 5 % weniger Grundzeit in jedem Minispiel, höchstens 40 %
@@ -39,10 +52,15 @@ export const ROUND_TIME_MIN = 0.6;
 export function roundTimeFactor(round) {
   return Math.max(ROUND_TIME_MIN, 1 - ROUND_TIME_STEP * Math.max(0, round || 0));
 }
-export function scaledEnemy(type, round) {
+// weapon = angelegte Waffe (equippedWeapon); der Schwert-Vorteil zählt nicht mit.
+export function scaledEnemy(type, round, weapon) {
   const base = ENEMY[type] || ENEMY.fight;
   const r = Math.max(0, round || 0);
-  return { ...base, hp: Math.round(base.hp * (1 + ROUND_SCALE_HP * r)), dmg: Math.round(base.dmg * (1 + ROUND_SCALE * r)) };
+  const schaden = (weapon?.dmg || FIST_DMG) - (weapon?.type === 'schwert' ? PERK_SCHWERT_DMG : 0);
+  const mehr = Math.max(0, schaden / FIST_DMG - 1);
+  return { ...base,
+    hp: Math.round(base.hp * (1 + WAFFE_ANTEIL_HP * mehr) * (1 + ROUND_SCALE_HP * r)),
+    dmg: Math.round(base.dmg * (1 + WAFFE_ANTEIL_DMG * mehr) * (1 + ROUND_SCALE * r)) };
 }
 
 // Waffenschaden pro gewonnener Welle: ohne Schmiede-Waffe kämpft die Faust;
@@ -111,7 +129,7 @@ export const STORM_VORGABE = 2;
 // HP-Verlust je Fehlgriff — gilt in JEDEM Minispiel (falscher Buchstabe, falscher
 // Meteor, falsches Echo-Wort, Fehlurteil): ein Fehler beendet die Welle nicht mehr,
 // er kostet Leben und das Minispiel läuft weiter.
-export const STORM_MISS_DMG = 6;
+export const STORM_MISS_DMG = 4;   // 14.12.2026, vorher 6: in Runde 1 kostet ein Fehlgriff weniger als die ganze Welle
 // B-03 (10.12.2026): ein Fehlgriff kostet mit der Runde mehr — mindestens STORM_MISS_DMG,
 // sonst dieser Anteil vom Schaden des Gegners (Boss in Runde 10: 40 → 16). Raten soll sich
 // nicht mehr lohnen; das Minispiel läuft wie bisher weiter.
