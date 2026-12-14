@@ -21,7 +21,7 @@ import { iconHTML } from './pixel-icons.js';
 import { startFunkenTakt, feuerWuerfeln, feuerChip, FEUER_ARTEN } from './campaign-feuer.js';
 import { startHolzturm, startGluehwuermchen } from './feuer-spiele.js';
 import { playSfx } from './game.js';
-import { HP_MAX, REST_HEAL, FEUER_AB_REIHE, FEUER_STREU, FUNKEN_ANZAHL, FUNKEN_ZIEL, HOLZ_ANZAHL, HOLZ_ZIEL, GLUEH_FOLGEN, GLUEH_ZIEL, BOSS_WIN_TALER, BOSS_NOCHMAL_TALER, TALER_MIN_WOERTER, scaledEnemy, roundTimeFactor, STORM_BASE_MS } from './campaign-balance.js';
+import { HP_MAX, REST_HEAL, FEUER_AB_REIHE, FEUER_STREU, FUNKEN_ANZAHL, FUNKEN_ZIEL, HOLZ_ANZAHL, HOLZ_ZIEL, GLUEH_FOLGEN, GLUEH_ZIEL, BOSS_NOCHMAL_TALER, TALER_MIN_WOERTER, scaledEnemy, roundTimeFactor, STORM_BASE_MS } from './campaign-balance.js';
 import { enemyCombatSheet, SpritePlayer } from './pixel-anim.js';
 import { pickEnemyKey, enemyBattleSVG } from './enemies.js';
 import { openFight, fightPoolReady, verbsReady, loadPresetSupply } from './campaign-fight.js';
@@ -603,28 +603,25 @@ export function campaignNode(id) {
   renderCampaign();
 }
 
-// Zurückgehen im Kampf (F-78 neu gefasst, F-84/F-85, Wunsch des Nutzers 09.10.2026):
-// alles von vorn — neue Karte, Runde 1 (Gegner wie zu Beginn), volle Leben,
-// Lauf-Länge 0. Der Einsatz bleibt (der neue Lauf startet gleich gratis), als
-// verlorener Lauf zählt es nicht. Seit LU-09 (24.11.2026) verfallen dabei ALLE Tränke
-// wie beim Tod — sonst ersetzte Zurückgehen fast immer den Tod. Taler bleiben.
-function _vonVorn(c) {
+// Zurückgehen im Kampf (14.12.2026, Nutzer; vorher F-78/F-84: neuer Lauf ohne Einsatz):
+// Wer mit dem Schieber bestätigt, gibt den Lauf auf — Einsatz, Runde, Lauf-Länge und
+// Tränke sind weg, die Ausrüstung bleibt. Als verlorener Lauf zählt es weiterhin nicht.
+function _aufgeben(c) {
   _finishMap(c, false);
   c.round = 0;
-  c.carryPotions = [];
+  c.carryPotions = null;
   c.run = null;
-  c.freeStart = true;
-  startCampaignRun();
+  _saveCampaign();
+  renderCampaign();
 }
 
-// Boss-Sieg verbuchen: Runde +1 (nächste ist schwerer), Belohnung (wie Einsatz, nur
-// umgekehrt), nächster Lauf gratis, unverbrauchte Tränke wandern mit. Die Karte ist
-// zu Ende, die Lauf-Länge läuft in der nächsten Runde weiter.
+// Boss-Sieg verbuchen: Runde +1 (nächste ist schwerer), nächster Lauf gratis (seit
+// 14.12.2026 ohne Taler obendrauf: Taler gibt es nur fürs Üben), unverbrauchte Tränke
+// wandern mit. Die Karte ist zu Ende, die Lauf-Länge läuft in der nächsten Runde weiter.
 function _bossSieg(c) {
   if (!c.run) return;
   c.bossWins = (c.bossWins || 0) + 1;
   c.round = (c.round || 0) + 1;
-  c.talerSpent -= BOSS_WIN_TALER;
   c.freeStart = true;
   c.stats.boss++;
   c.stats.runsWon++;
@@ -634,7 +631,7 @@ function _bossSieg(c) {
 }
 
 // Kampf am Knoten öffnen. onEnd regelt die Run-Folgen: Boss-Sieg oder Tod beendet den
-// Run, 'retreat' fängt von vorn an (_vonVorn); null ist nur der interne
+// Run, 'retreat' gibt ihn auf (_aufgeben); null ist nur der interne
 // Nicht-Fall (z. B. Wortpool beim Laden leer).
 function _startFight(node, enemyKey) {
   const c = _camp();
@@ -647,7 +644,7 @@ function _startFight(node, enemyKey) {
     stat: (key) => { if (CAMP_STAT_KEYS.includes(key)) c.stats[key]++; },
     kannNochmal: () => talerAvailable() >= BOSS_NOCHMAL_TALER,
     onEnd: (result, key) => {
-      if (result === 'retreat') { if (c.run) _vonVorn(c); else renderCampaign(); return; }
+      if (result === 'retreat') { if (c.run) _aufgeben(c); else renderCampaign(); return; }
       // LU-08: Taler bezahlen, volle Leben, gleicher Boss mit seinem Stand — einmal je Kampf.
       if (result === 'nochmal' && c.run?.fight && talerAvailable() >= BOSS_NOCHMAL_TALER) {
         c.talerSpent += BOSS_NOCHMAL_TALER;

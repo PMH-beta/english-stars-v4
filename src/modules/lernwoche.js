@@ -1,8 +1,9 @@
 // src/modules/lernwoche.js
 // LU-14 Wochenziel (24.11.2026, Entscheidungen des Nutzers):
 // - Gezählt werden richtige Antworten überall (Runde, Probetest, Schmiede, Kampf).
-// - Wochenziel = Summe einer Woche, fest 100 (29.11.2026, Nutzer: keine Auswahl mehr;
-//   vorher 60 / 100 / 150). Gilt sofort, auch für Wochen, die mit 60 oder 150 laufen.
+// - Wochenziel = Summe einer Woche, fest 200; je Tag zählen höchstens 50 (14.12.2026,
+//   Nutzer: an einem Tag nicht zu schaffen, es braucht mindestens 4 Tage). Vorher fest
+//   100 ohne Tagesgrenze: Wochen, die damit begonnen haben (z ≠ 200), enden auch so.
 // - 25.11.2026 (Nutzer): Eine Woche beginnt mit dem ersten richtigen Wort und dauert
 //   7 Tage. Danach beginnt die nächste erst wieder mit dem nächsten Wort. Alte Stände
 //   (Wochen ab Montag) passen ohne Umbau: ihr Schlüssel ist einfach ihr Starttag.
@@ -11,13 +12,15 @@
 // - Freunde sehen „diese Woche“ und „Wochenziel x-mal geschafft“ (jeder seine eigene Woche).
 //
 // Speicher: SD.lernTage → eigene Spalte profiles.lern_tage (jsonb).
-//   ziel:   immer 100 (früher die Wahl des Kindes)
-//   tage:   { 'JJJJ-MM-TT': richtige }  — nur die letzten 14 Tage
+//   ziel:   immer 200 (früher die Wahl des Kindes)
+//   tage:   { 'JJJJ-MM-TT': richtige }  — nur die letzten 14 Tage, immer alle (ungekürzt)
 //   wochen: { 'JJJJ-MM-TT' (Starttag): { z: Ziel der Woche, ok: 1 wenn geschafft } }
 import { markDirty } from './sync.js';
 import { iconHTML } from './pixel-icons.js';
 
-export const ZIEL_STANDARD = 100;
+export const ZIEL_STANDARD = 200;
+const ZIEL_ALT = 100;        // Wochen, die vor dem 14.12.2026 begonnen haben
+export const TAG_DECKEL = 50;   // so viele richtige zählen je Tag höchstens fürs Wochenziel
 export const TAG_SCHWELLE = 20;
 export const WOCHE_TALER = 2;
 const TAGE_HALTEN = 14;
@@ -32,8 +35,9 @@ const _ausKey = (k) => { const [j, m, t] = k.split('-').map(Number); return new 
 const _vorTagen = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - n);
 const _istTagKey = (k) => /^\d{4}-\d\d-\d\d$/.test(k);
 const _zahl = (v) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0; };
-// Fest 100 (29.11.2026): alte Werte 60/150 aus Speicher, Cloud oder Freund zählen als 100.
-const _zielOk = () => ZIEL_STANDARD;
+// Ziel einer Woche: 200 (neu) oder 100 (vor dem 14.12.2026 begonnen, auch frühere 60/150).
+const _wochenZiel = (z) => Number(z) === ZIEL_STANDARD ? ZIEL_STANDARD : ZIEL_ALT;
+const _deckel = (z) => z === ZIEL_STANDARD ? TAG_DECKEL : Infinity;
 
 // Rohwert (Cloud, Freund, lokaler Speicher) → sauberer Stand. Fremde Werte werden
 // dabei auf Zahlen und gültige Schlüssel gestutzt (Freund-Ansicht: kein HTML).
@@ -47,11 +51,11 @@ export function lernTageFrom(raw) {
     for (const k in r.wochen) {
       const w = r.wochen[k];
       if (!_istTagKey(k) || !w || typeof w !== 'object') continue;
-      wochen[k] = { z: _zielOk(w.z) };
+      wochen[k] = { z: _wochenZiel(w.z) };
       if (w.ok) wochen[k].ok = 1;
     }
   }
-  return { ziel: _zielOk(r.ziel), tage, wochen };
+  return { ziel: ZIEL_STANDARD, tage, wochen };
 }
 
 function _lt(sd) {
@@ -59,7 +63,7 @@ function _lt(sd) {
   const lt = sd.lernTage;
   if (!lt.tage || typeof lt.tage !== 'object') lt.tage = {};
   if (!lt.wochen || typeof lt.wochen !== 'object') lt.wochen = {};
-  lt.ziel = _zielOk(lt.ziel);
+  lt.ziel = ZIEL_STANDARD;
   return lt;
 }
 
@@ -80,14 +84,14 @@ export function wochenStand(sd = window.SD, jetzt = new Date()) {
   const startKey = _laufendeWoche(lt, jetzt);
   const w = startKey ? lt.wochen[startKey] : null;
   const start = startKey ? _ausKey(startKey) : _vorTagen(jetzt, 0);
-  const ziel = w ? w.z : lt.ziel;
+  const ziel = w ? w.z : lt.ziel, deckel = _deckel(ziel);
   const tage = [];
   let summe = 0, heuteIdx = 0;
   for (let i = 0; i < 7; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i);
     const k = _tagKey(d), n = w ? (lt.tage[k] || 0) : 0;
     if (k === heuteKey) heuteIdx = i;
-    summe += n;
+    summe += Math.min(n, deckel);
     tage.push({ kurz: WOCHENTAGE[(d.getDay() + 6) % 7], n, gearbeitet: n >= TAG_SCHWELLE, heute: k === heuteKey, zukunft: k > heuteKey });
   }
   const geschafftGesamt = Object.values(lt.wochen).filter((x) => x.ok).length;
@@ -97,21 +101,25 @@ export function wochenStand(sd = window.SD, jetzt = new Date()) {
   let letzte = 0, letzteDaten = false;
   if (vorKey && vorKey >= _tagKey(_vorTagen(jetzt, TAGE_HALTEN))) {
     letzteDaten = true;
-    const vs = _ausKey(vorKey);
+    const vs = _ausKey(vorKey), vd = _deckel(lt.wochen[vorKey].z);
     for (let i = 0; i < 7; i++) {
       const d = new Date(vs); d.setDate(vs.getDate() + i);
       const k = _tagKey(d);
       if (startKey && k >= startKey) break;
-      letzte += lt.tage[k] || 0;
+      letzte += Math.min(lt.tage[k] || 0, vd);
     }
   }
   const vw = vorKey ? lt.wochen[vorKey] : null;
+  const fehlt = Math.max(0, ziel - summe), restTage = 7 - heuteIdx, heuteN = tage[heuteIdx].n;
   return {
     letzte, letzteDaten, letzteOk: !!(vw && vw.ok),
     laeuft: !!w,                             // false = startet mit dem nächsten Wort
     summe, ziel, ok: !!(w && w.ok) || summe >= ziel,
-    fehlt: Math.max(0, ziel - summe),
-    restTage: 7 - heuteIdx,                  // inkl. heute (So = 1)
+    fehlt,
+    restTage,                                // inkl. heute (letzter Tag = 1)
+    deckel: Number.isFinite(deckel) ? deckel : 0,   // 0 = alte Woche ohne Tagesgrenze
+    heuteVoll: heuteN >= deckel,
+    moeglich: fehlt <= (restTage - 1) * deckel + Math.max(0, deckel - heuteN),
     tage, geschafftGesamt,
   };
 }
@@ -135,7 +143,7 @@ export function zaehleRichtig(n = 1) {
   let startKey = _laufendeWoche(lt, jetzt);
   if (!startKey) { startKey = heute; lt.wochen[startKey] = { z: lt.ziel }; }   // neue Woche ab jetzt
   const w = lt.wochen[startKey];
-  w.z = ZIEL_STANDARD;   // laufende 60er/150er-Woche gilt seit 29.11.2026 auch mit 100
+  w.z = _wochenZiel(w.z);
   let neu = false;
   if (!w.ok && wochenStand(sd, jetzt).summe >= w.z) {
     w.ok = 1;
@@ -193,8 +201,10 @@ export function wochenChipHTML(st = wochenStand(), geradeGeschafft = false) {
     return `<span class="p-chip p-chip--icon p-chip--gold lw-chip">${iconHTML('coin', 14)}Wochenziel geschafft · +${WOCHE_TALER} Taler</span>`;
   }
   if (st.ok) return `<span class="p-chip p-chip--icon lw-chip">${iconHTML('check', 14)}Wochenziel geschafft</span>`;
-  return `<span class="p-chip p-chip--icon lw-chip">${iconHTML('calendar', 14)}Woche ${st.summe} / ${st.ziel}</span>`;
+  return `<span class="p-chip p-chip--icon lw-chip">${iconHTML('calendar', 14)}Woche ${st.summe} / ${st.ziel}${st.heuteVoll ? ' · heute voll' : ''}</span>`;
 }
+
+export const wochenNeuText = (st) => st.restTage === 1 ? 'neue Woche ab morgen' : `neue Woche in ${Number(st.restTage) || 0} Tagen`;
 
 // Wochenkarte (Tipp aufs Banner oder den Hinweis).
 export function zeigeWochenkarte() {
@@ -204,6 +214,8 @@ export function zeigeWochenkarte() {
   const unter = st.ok
     ? `Geschafft! Die ${WOCHE_TALER} Taler hast du schon bekommen.`
     : !st.laeuft ? 'Deine Woche startet mit dem nächsten richtigen Wort und dauert 7 Tage.'
+    : !st.moeglich ? `Diese Woche reicht es nicht mehr · ${wochenNeuText(st)}`
+    : st.heuteVoll ? `Heute ist voll · noch ${st.restTage - 1} ${st.restTage === 2 ? 'Tag' : 'Tage'}`
     : `Noch ${_richtige(st.fehlt)} · ${st.restTage === 1 ? 'heute letzter Tag' : 'noch ' + st.restTage + ' Tage'}`;
   overlay.innerHTML = `<div class="p-dlg-karte lw-karte" role="dialog" aria-label="Wochenziel">
       <div class="p-dlg-emblem p-ton-pfirsich">${iconHTML('calendar', 28)}</div>
@@ -212,7 +224,7 @@ export function zeigeWochenkarte() {
       ${wochenBalkenHTML(st)}
       <div class="lw-unter">${unter}</div>
       ${wochenTageHTML(st)}
-      <div class="lw-legende">${iconHTML('check', 14)}ab ${TAG_SCHWELLE} richtigen am Tag</div>
+      <div class="lw-legende">${iconHTML('check', 14)}ab ${TAG_SCHWELLE} richtigen am Tag${st.deckel ? `, höchstens ${st.deckel} zählen` : ''}</div>
       <div class="lw-trenner"></div>
       <div class="lw-zeile"><span>Wochenziel geschafft</span><b>${st.geschafftGesamt}×</b></div>
       <div class="lw-klein">Jede geschaffte Woche bringt ${WOCHE_TALER} Taler.</div>

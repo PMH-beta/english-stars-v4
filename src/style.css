@@ -3018,11 +3018,28 @@ button.p-chip{ cursor:pointer; }
 .p-dlg-karte.cf-weg-karte{ max-width:366px; background:var(--p-karte-hell); padding:22px 18px 18px; }
 .cf-weg-titel{ font:900 22px var(--p-font); text-align:center; margin-top:14px; }
 .cf-weg-text{ font:700 12.5px/1.55 var(--p-font); color:var(--p-text-akzent); text-align:center; margin-top:8px; }
-.cf-weg-knoepfe{ display:flex; gap:10px; margin-top:18px; }
+.cf-weg-knoepfe{ display:flex; flex-direction:column; gap:12px; margin-top:18px; }
 .cf-weg-btn{
-  flex:1; height:56px; border:var(--p-rahmen); border-radius:18px; background:var(--p-karte); color:var(--p-ink);
+  height:56px; border:var(--p-rahmen); border-radius:18px; background:var(--p-karte); color:var(--p-ink);
   display:flex; align-items:center; justify-content:center; font:900 14px var(--p-font); cursor:pointer;
 }
+/* Schieber zum Aufgeben (14.12.2026): Griff ganz nach rechts ziehen, _schieber() in campaign-fight.js. */
+.cf-weg-spur{
+  position:relative; height:56px; border:var(--p-rahmen); border-radius:18px; background:var(--p-spur);
+  overflow:hidden; display:flex; align-items:center; justify-content:center; padding-left:52px;
+  -webkit-user-select:none; user-select:none;
+}
+.cf-weg-fuell{ position:absolute; left:0; top:0; bottom:0; width:calc(var(--weg,0px) + 52px); background:var(--p-rosa); opacity:calc(min(1, var(--anteil,0) * 12)); }
+.cf-weg-schrift{ position:relative; font:800 13px var(--p-font); color:var(--p-text-akzent); opacity:calc(1 - var(--anteil,0) * 1.4); }
+.cf-weg-griff{
+  position:absolute; left:4px; top:4px; width:48px; height:44px; box-sizing:border-box; border:var(--p-rahmen); border-radius:13px;
+  background:var(--p-karte-hell); display:flex; align-items:center; justify-content:center; cursor:grab; touch-action:none;
+  transform:translateX(var(--weg,0px));
+}
+.cf-weg-spur:not(.is-zug) :is(.cf-weg-griff, .cf-weg-fuell, .cf-weg-schrift){ transition:transform .2s ease-out, width .2s ease-out, opacity .2s ease-out; }
+.cf-weg-spur.is-zug .cf-weg-griff{ cursor:grabbing; }
+.cf-weg-griff:focus-visible{ outline:2px solid var(--p-ink); outline-offset:-6px; }
+@media (prefers-reduced-motion: reduce){ .cf-weg-spur :is(.cf-weg-griff, .cf-weg-fuell, .cf-weg-schrift){ transition:none !important; } }
 .cf-weg-btn--bleib{ background:var(--p-ink); color:var(--p-gold); }
 
 /* Konfetti beim Boss-Sieg (7.16): Plättchen 10 × 13 + Rahmen, fallen im Takt. */

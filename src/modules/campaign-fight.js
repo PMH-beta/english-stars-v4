@@ -24,7 +24,7 @@
 // jsonb mit) → Reload mitten im Kampf verliert nichts; nur das aktuelle Wort der
 // Welle wird neu gezogen.
 
-import { scaledEnemy, roundTimeFactor, FORM_BONUS, PERK_DOLCH_DODGE, STORM_BASE_MS, STORM_PER_LETTER_MS, STORM_MISS_DMG, MISS_DMG_ANTEIL, WEAK_TIME_BONUS, WEAK_EMA, METEOR_FALL_MS, METEOR_MIN_MS, METEOR_COUNT, ECHO_TIME_MS, ECHO_CHOICES, TF_PAIRS, TF_TIME_MS, PERK_SPEER_BOSS, PERK_AXT_ELITE, PERK_HAMMER_MULT, PERK_BOGEN_FIGHT, POTION_HEAL, POTION_POWER, POTION_TIME_MS, POTION_TIME_WAVES, BOSS_WIN_TALER, BOSS_NOCHMAL_TALER, CF_MIN_ASKED, CF_MASTER, CF_NO_REPEAT, CF_SEEN_MIN, CF_LEARNED_WEIGHT, CF_TOPF_MIX, CF_BOGEN_FRUEH_C, CF_BOGEN_SPAET_C, CF_BOGEN_SPAET_W, CF_STUFE_FENSTER, CF_STUFE_HOCH, CF_STUFE_RUNTER, CF_STUFE_MAX, CF_NEU_OFFEN, CF_ABSTAND, CF_W_FAELLIG, CF_W_NICHT_FAELLIG, CF_W_GEUEBT, CF_GEUEBT_TAGE, VERB_OWN_SEEN_MIN, VERB_BOGEN_BIS, VERB_TIER_SPREAD, VERB_TIER_FLOOR, VERB_FILLED_BONUS } from './campaign-balance.js';
+import { scaledEnemy, roundTimeFactor, FORM_BONUS, PERK_DOLCH_DODGE, STORM_BASE_MS, STORM_PER_LETTER_MS, STORM_MISS_DMG, MISS_DMG_ANTEIL, WEAK_TIME_BONUS, WEAK_EMA, METEOR_FALL_MS, METEOR_MIN_MS, METEOR_COUNT, ECHO_TIME_MS, ECHO_CHOICES, TF_PAIRS, TF_TIME_MS, PERK_SPEER_BOSS, PERK_AXT_ELITE, PERK_HAMMER_MULT, PERK_BOGEN_FIGHT, POTION_HEAL, POTION_POWER, POTION_TIME_MS, POTION_TIME_WAVES, BOSS_NOCHMAL_TALER, CF_MIN_ASKED, CF_MASTER, CF_NO_REPEAT, CF_SEEN_MIN, CF_LEARNED_WEIGHT, CF_TOPF_MIX, CF_BOGEN_FRUEH_C, CF_BOGEN_SPAET_C, CF_BOGEN_SPAET_W, CF_STUFE_FENSTER, CF_STUFE_HOCH, CF_STUFE_RUNTER, CF_STUFE_MAX, CF_NEU_OFFEN, CF_ABSTAND, CF_W_FAELLIG, CF_W_NICHT_FAELLIG, CF_W_GEUEBT, CF_GEUEBT_TAGE, VERB_OWN_SEEN_MIN, VERB_BOGEN_BIS, VERB_TIER_SPREAD, VERB_TIER_FLOOR, VERB_FILLED_BONUS } from './campaign-balance.js';
 import { startLetterstorm, stormTarget } from './minigame-letterstorm.js';
 import { startMeteors } from './minigame-meteors.js';
 import { startEcho } from './minigame-echo.js';
@@ -379,7 +379,7 @@ function _shuffle(a) {
 // ── Kampf-Lifecycle ──────────────────────────────────────────────────────────
 let _ctx = null;   // { run, node, enemy, weapon, save, onEnd, mg, round }
 
-// onEnd(result): 'victory' | 'death' | 'retreat' (X-Knopf: alles von vorn, F-78/F-84) | null
+// onEnd(result): 'victory' | 'death' | 'retreat' (X-Knopf: Lauf aufgeben) | null
 // (interner Nicht-Fall, z. B. Wortpool beim Laden leer). stat(key) zählt einen
 // Kampagnen-Statistikwert hoch (die Zähler selbst liegen in campaign.js).
 // LU-08: 'nochmal' = am Boss verloren und für Taler weitergekämpft; kannNochmal()
@@ -530,7 +530,7 @@ function _renderOverlay() {
   ov.innerHTML = `
     <div class="cf-scenery">${_arenaScene(_ctx.round)}</div>
     <div class="cf-kopf">
-      <button id="cf-flee" class="cf-rund" title="Zurückgehen (von vorne beginnen)">${iconHTML('close', 14)}</button>
+      <button id="cf-flee" class="cf-rund" title="Zurückgehen">${iconHTML('close', 14)}</button>
       <div class="cf-kopfleiste">
         ${_titelHTML(node.type)}
         <span class="cf-welle">${_laufHTML(run, node)}</span>
@@ -572,34 +572,35 @@ function _renderOverlay() {
   // noch keine Groesse.
   _buildPlayers();
   _el('cf-flee').onclick = () => {
-    // Zurückgehen (F-78/F-84/F-85, Wunsch des Nutzers 09.10.2026): alles von vorn,
-    // Taler bleiben, Tränke verfallen (LU-09) — die Folgen regelt campaign.js (onEnd 'retreat').
-    // Vorher fragen; die Welle pausiert währenddessen, der Hintergrund ist unscharf
-    // (style.css). Der sichere Weg (Weiterkämpfen) ist der hervorgehobene Knopf.
+    // Zurückgehen (14.12.2026, Nutzer): der Lauf ist vorbei, Einsatz, Runde und Tränke
+    // sind weg — die Folgen regelt campaign.js (onEnd 'retreat'). Damit das nie aus
+    // Versehen passiert, bestätigt ein Schieber statt eines Knopfs (_schieber). Die Welle
+    // pausiert währenddessen, der Hintergrund ist unscharf (style.css).
     if (_ctx?.mg?.pause) _ctx.mg.pause();
     const leave = () => _close('retreat');
-    // Dialog wie Fragment 7.14 (Text ohne Vondu-Kasten), Emblem Zurück-Pfeil statt
-    // Totenkopf — Taler verliert man nicht.
+    // Dialog wie Fragment 7.14 (Text ohne Vondu-Kasten), Emblem Zurück-Pfeil.
     const d = document.createElement('div');
     d.className = 'p-dlg-grund cf-weg-grund';
     d.innerHTML = `<div class="p-dlg-karte cf-weg-karte">
         <div class="cf-ende-emblem" style="background:var(--p-inaktiv)">${iconHTML('back', 42)}</div>
         <div class="cf-weg-titel">Zurückgehen?</div>
-        <div class="cf-weg-text">Du fängst bei Runde 1 neu an. Deine Tränke sind weg, deine Taler bleiben.</div>
+        <div class="cf-weg-text">Dein Einsatz, deine Runde und deine Tränke sind dann weg. Deine Ausrüstung bleibt.</div>
         <div class="cf-weg-knoepfe">
-          <button class="cf-weg-btn" data-weg="1">Zurückgehen</button>
-          <button class="cf-weg-btn cf-weg-btn--bleib" data-weg="0">Weiterkämpfen</button>
+          <div class="cf-weg-spur"><i class="cf-weg-fuell"></i><span class="cf-weg-schrift">Zum Zurückgehen schieben</span>
+            <div class="cf-weg-griff" role="slider" tabindex="0" aria-label="Zum Zurückgehen ganz nach rechts schieben" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">${iconHTML('back', 14, { style: 'transform:scaleX(-1)' })}</div></div>
+          <button class="cf-weg-btn cf-weg-btn--bleib">Weiterkämpfen</button>
         </div>
       </div>`;
     let entschieden = false;
-    d.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-weg]');
-      if (!b) return;
+    const fertig = (weg) => {
+      if (entschieden) return;
       entschieden = true;
       d.remove();
-      if (b.dataset.weg === '1') leave();
+      if (weg) leave();
       else if (_ctx?.mg?.resume) _ctx.mg.resume();
-    });
+    };
+    d.querySelector('.cf-weg-btn--bleib').addEventListener('click', () => fertig(false));
+    _schieber(d.querySelector('.cf-weg-spur'), () => fertig(true));
     // Schließt der Zurück-Knopf (Android) den Dialog, geht der Kampf weiter — sonst
     // bliebe die Welle für immer „pausiert“.
     const beob = new MutationObserver(() => {
@@ -611,6 +612,44 @@ function _renderOverlay() {
     document.body.appendChild(d);
   };
   _renderPotions();
+}
+
+// Schieber: löst nur aus, wenn der Griff bis ans rechte Ende gezogen und dort losgelassen
+// wird. Vorher losgelassen gleitet er zurück; ein Tipp auf die Spur bewirkt nichts.
+// Tastatur: Pfeil rechts/links in Zehnteln.
+function _schieber(spur, los) {
+  const griff = spur.querySelector('.cf-weg-griff');
+  let anteil = 0, startX = null;
+  const weite = () => Math.max(1, spur.clientWidth - griff.offsetWidth - 2 * griff.offsetLeft);
+  const setze = (v) => {
+    anteil = Math.max(0, Math.min(1, v));
+    spur.style.setProperty('--weg', Math.round(anteil * weite()) + 'px');
+    spur.style.setProperty('--anteil', anteil.toFixed(3));
+    griff.setAttribute('aria-valuenow', String(Math.round(anteil * 100)));
+  };
+  const ende = (zaehlt) => {
+    if (startX === null) return;
+    startX = null;
+    spur.classList.remove('is-zug');
+    if (zaehlt && anteil >= 0.95) los(); else setze(0);
+  };
+  griff.addEventListener('pointerdown', (e) => {
+    if (startX !== null) return;
+    e.preventDefault();
+    startX = e.clientX;
+    spur.classList.add('is-zug');
+    try { griff.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  griff.addEventListener('pointermove', (e) => { if (startX !== null) setze((e.clientX - startX) / weite()); });
+  griff.addEventListener('pointerup', () => ende(true));
+  griff.addEventListener('pointercancel', () => ende(false));
+  griff.addEventListener('keydown', (e) => {
+    const s = e.key === 'ArrowRight' ? 0.1 : e.key === 'ArrowLeft' ? -0.1 : 0;
+    if (!s) return;
+    e.preventDefault();
+    setze(anteil + s);
+    if (anteil >= 0.99) los();
+  });
 }
 
 // ── Figuren im Kampf ────────────────────────────────────────────────────────
@@ -1363,7 +1402,6 @@ function _endScreen(victory) {
       <div class="cf-ende-text">${esc(enemyName(_ctx.enemyKey) || 'Der Boss')} ist gefallen.</div>
       <div class="cf-ende-chips">
         ${chip('var(--p-gold)', 'crown', '+1 Boss')}${chip('var(--p-ok)', 'flag', 'Nächster Lauf gratis')}
-        ${chip('var(--p-gold)', 'coin', `+${BOSS_WIN_TALER} Taler`)}
       </div>
       <button id="cf-endbtn" class="cf-ende-btn">Zur Kampagne</button>`;
   } else if (victory) {

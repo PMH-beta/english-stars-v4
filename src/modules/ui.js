@@ -28,7 +28,7 @@ import { itemTag, forgeTag, forgeGrauTag, PART_ANIM } from './world.js';
 import { jahrGruppen, schuljahrVon, jahrName } from './schuljahr.js';
 import { schuljahrFenster, schuljahrGewaehlt, schuljahrKarteZeigen } from './schuljahr-ansicht.js';
 import { pauseLesen, pauseLoeschen } from './test-pause.js';
-import { wochenStand, wochenKnopfText, lernTageFrom, frischGeschafftAbholen, WOCHE_TALER, TAG_SCHWELLE } from './lernwoche.js';
+import { wochenStand, wochenKnopfText, lernTageFrom, frischGeschafftAbholen, wochenNeuText, WOCHE_TALER, TAG_SCHWELLE } from './lernwoche.js';
 import { wochenKnopfHTML, feuerAnteil, feuerAnmalen } from './wochenfeuer.js';
 
 // ────────────────────────────────────────────────
@@ -2393,8 +2393,9 @@ function _wocheBlock() {
     `<b>${zahlHTML(st.summe)}</b><small>von ${n(st.ziel)}</small>`, 'l');
   const status = st.ok ? 'Wochenziel geschafft!'
     : !st.laeuft ? 'Startet mit dem nächsten richtigen Wort'
+    : !st.moeglich ? 'Diese Woche reicht es nicht mehr'
     : `Noch ${n(st.fehlt)} ${st.fehlt === 1 ? 'richtige Antwort' : 'richtige Antworten'}`;
-  const rest = st.laeuft && !st.ok ? `<div class="fs-held-lbl">${st.restTage === 1 ? 'heute letzter Tag' : `noch ${n(st.restTage)} Tage`}</div>` : '';
+  const rest = st.laeuft && !st.ok ? `<div class="fs-held-lbl">${!st.moeglich ? wochenNeuText(st) : st.heuteVoll ? 'heute ist voll' : st.restTage === 1 ? 'heute letzter Tag' : `noch ${n(st.restTage)} Tage`}</div>` : '';
   const letzte = st.letzteDaten
     ? `<div class="fs-held-zeile">${iconHTML('calendar', 14)}<span>Letzte Woche: <b>${n(st.letzte)}</b> richtig${st.letzteOk ? ' · geschafft' : ''}</span></div>` : '';
   const kopf = `<div class="fs-held">${ring}<div class="fs-held-text"><div class="fs-held-titel">Diese Woche</div>`
@@ -2415,7 +2416,7 @@ function _wocheBlock() {
   return `<div class="fs-tafel">${kopf}<div class="fs-trenn"></div>`
     + `<div class="fs-tafel-kopf"><span>Richtige Antworten je Tag</span></div>`
     + `<div class="fs-tage">${saeulen}</div>`
-    + `<div class="fs-fuss"><b class="fs-strich"></b><span>ab ${TAG_SCHWELLE} richtigen ist der Tag geschafft</span></div></div>`;
+    + `<div class="fs-fuss"><b class="fs-strich"></b><span>ab ${TAG_SCHWELLE} richtigen ist der Tag geschafft${st.deckel ? `, höchstens ${n(st.deckel)} zählen` : ''}</span></div></div>`;
 }
 
 // Kampagne: Rekord, sechs Kennzahlen, aktueller Lauf — alles in einer Tafel.
