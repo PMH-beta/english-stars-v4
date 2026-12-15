@@ -4217,10 +4217,20 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
   margin:14px -16px -14px; border:none; border-top:2px solid rgba(31,31,36,.1); border-radius:0;
 }
 
-/* Überschreibt die Statistik-Balken oben (Höhe 10 px, Radius 6, Abstand 9):
-   so sehen sie heute aus. Rest der früheren Fortschritt-Karte entfernt (10.12.2026). */
-.fs-balken{ margin-top:9px; height:10px; border-radius:6px; overflow:hidden; background:var(--p-spur); }
-.fs-balken i{ display:block; height:100%; }
+/* Überschreibt die Statistik-Balken oben. Seit 16.12.2026 wie die Lebensleiste im Kampf
+   (Nutzer: „Die Balken sind recht dünn“): 20 px mit Tintenrand und hellem Glanzstreifen,
+   in den Übungsarten 16 px. Teile wie bisher mit 2 px Fuge. */
+.fs-balken{ margin-top:10px; height:20px; border-radius:10px; overflow:hidden; background:var(--p-spur); }
+.fs-balken--s{ height:16px; border-radius:8px; }
+.fs-balken i{ display:block; height:100%; box-shadow:inset 0 3px 0 rgba(255,255,255,.42); }
+.fs-balken i + i{ box-shadow:inset 2px 0 0 var(--p-ink), inset 0 3px 0 rgba(255,255,255,.42); }
+.fs-balken i:last-child{ box-shadow:2px 0 0 var(--p-ink), inset 0 3px 0 rgba(255,255,255,.42); }
+.fs-balken i + i:last-child{ box-shadow:inset 2px 0 0 var(--p-ink), 2px 0 0 var(--p-ink), inset 0 3px 0 rgba(255,255,255,.42); }
+/* Übungsart: Symbol groß in einer Kachel in ihrer Farbe (16.12.2026). */
+.fs-art-kachel{
+  width:48px; height:48px; flex:none; display:flex; align-items:center; justify-content:center;
+  border:var(--p-rahmen); border-radius:14px;
+}
 
 /* ══ PROFIL 8.1 ════════════════════════════════════════════════════════════
    Kopf auf Hellblau (Brustbild im Flieder-Kasten, Stift = Charakter anpassen),

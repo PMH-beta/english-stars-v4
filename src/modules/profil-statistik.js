@@ -190,10 +190,24 @@ export function ringHTML(teile, mitte, gr = 'm') {
     + `<div class="fs-ring-mitte">${mitte}</div></div>`;
 }
 
-/** Kennzahl ohne eigenen Rahmen: Symbol, Zahl, Beschriftung (in einer Tafel). */
+/** Kennzahl ohne eigenen Rahmen: Symbol, Zahl, Beschriftung (in einer Tafel).
+ *  Symbol seit 16.12.2026 in 42 statt 28 px (Nutzer: „die Icons sind auch recht klein“). */
 export function statHTML(icon, zahl, label, duHTML = '') {
-  return `<div class="fs-stat">${iconHTML(icon, 28)}<span class="fs-stat-zahl">${zahl}</span>`
+  return `<div class="fs-stat">${iconHTML(icon, 42)}<span class="fs-stat-zahl">${zahl}</span>`
     + `<span class="fs-stat-lbl">${label}</span>${duHTML}</div>`;
+}
+
+/**
+ * Wessen Werte gezeigt werden (16.12.2026, Nutzer: beim Freund nicht „Deine Bilanz“,
+ * „So lernst du“): null = eigenes Profil, sonst der Name des Freundes. Liefert die
+ * Titel in Du-Form oder mit seinem Namen („Mias Bilanz“, „So lernt Mia“). Der Name
+ * kommt aus einem fremden Konto und wird darum maskiert.
+ */
+export function werTexte(name) {
+  if (name == null) return { gen: 'Deine', lernt: 'So lernst du' };
+  const n = String(name).trim() || 'Freund';
+  const e = n.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return { gen: /(s|ß|x|z|ce)$/i.test(n) ? `${e}’` : `${e}s`, lernt: `So lernt ${e}` };
 }
 
 /**
@@ -224,11 +238,11 @@ export function klappAbschnitt(id, icon, titel, inner, offen, kurz = '') {
 
 // Wörter: sicher gelernt · am Üben · noch neu als Balken mit Legende darunter.
 // „Sicher“ zählt ein Wort erst, wenn es in allen drei Übungsarten sitzt (_deckZahlen).
-function _woerterBlock(woerter, sicher, angefangen, duHTML = '') {
+function _woerterBlock(woerter, sicher, angefangen, duHTML = '', gen = 'Deine') {
   const neu = Math.max(0, woerter - sicher - angefangen);
   const a = (x) => (woerter ? x / woerter : 0);
   const eintrag = (cls, n, text) => `<div><span class="fs-legende3-z"><b class="fs-punkt${cls}"></b>${_zahl(n)}</span><span>${text}</span></div>`;
-  return `<div class="fs-tafel-kopf"><span>Deine Wörter</span><span>${_fmt(woerter)} insgesamt</span></div>`
+  return `<div class="fs-tafel-kopf"><span>${gen} Wörter</span><span>${_fmt(woerter)} insgesamt</span></div>`
     + balkenHTML([[a(sicher), 'var(--p-ok)'], [a(angefangen), 'var(--p-lila)']])
     + `<div class="fs-legende3">${eintrag(' fs-punkt--ok', sicher, 'sicher')}${eintrag(' fs-punkt--lila', angefangen, 'am Üben')}${eintrag('', neu, 'noch neu')}</div>`
     + duHTML
@@ -276,12 +290,12 @@ export function kurzWerte(z) {
   };
 }
 
-/** „Deine Bilanz": wie viel, wie gut, wie viele Wörter sicher. */
-export function bilanzHTML(z, ich) {
+/** „Deine Bilanz": wie viel, wie gut, wie viele Wörter sicher. gen: siehe werTexte. */
+export function bilanzHTML(z, ich, gen = 'Deine') {
   const j = z.jetzt;
   const duW = ich ? `<div class="fs-du">du ${_fmt(ich.jetzt.sicher)} von ${_fmt(ich.jetzt.woerter)} sicher</div>` : '';
   const woerter = j.woerter
-    ? `<div class="fs-trenn"></div>${_woerterBlock(j.woerter, j.sicher, j.angefangen, duW)}`
+    ? `<div class="fs-trenn"></div>${_woerterBlock(j.woerter, j.sicher, j.angefangen, duW, gen)}`
     : `<div class="fs-trenn"></div><div class="fs-leer">Noch keine Wörter</div>`;
   const altW = Math.max(0, z.woerter - j.woerter), altS = Math.max(0, z.sicher - j.sicher);
   const archiv = z.geloescht
@@ -290,9 +304,13 @@ export function bilanzHTML(z, ich) {
   return `<div class="fs-tafel">${_antwortenBlock(z.fragen, z.richtig, z.serie, ich)}${woerter}${_sammlungenBlock(z)}${archiv}</div>`;
 }
 
-/** Eine Übungsart als Zeile: Name, Prozent rechts, Balken, Unterzeile. */
+/** Eine Übungsart als Zeile: Name, Prozent rechts, Balken, Unterzeile. Seit 16.12.2026
+ *  steht das Symbol groß in einer Kachel in der Farbe der Übungsart (Nutzer: Icons
+ *  „recht klein“) — Vokabeln Mint, Rechtschreibung Flieder, Aussprache Rosa. */
+const _ART_TON = { book: 'var(--p-mint)', pencil: 'var(--p-lila)', mic: 'var(--p-rosa)', test: 'var(--p-gold)' };
 export function artZeileHTML(icon, name, anteil, prozentHTML, sub, extra = '') {
-  return `<div class="fs-art-text"><div class="fs-art-kopf"><span class="fs-art-name">${iconHTML(icon, 14)}<span>${name}</span></span>`
+  return `<span class="fs-art-kachel" style="background:${_ART_TON[icon] || 'var(--p-lila)'}">${iconHTML(icon, 28)}</span>`
+    + `<div class="fs-art-text"><div class="fs-art-kopf"><span class="fs-art-name"><span>${name}</span></span>`
     + `${extra}<b class="fs-art-pct">${prozentHTML}</b></div>`
     + balkenHTML(anteil == null ? [] : [[anteil, 'var(--p-ok)']], true)
     + `<div class="fs-art-sub">${sub}</div></div>`;
@@ -338,8 +356,8 @@ function _notenVerlauf(noten) {
     + `<div class="fs-verlauf-achse"><span>älter</span><span>neuer</span></div>`;
 }
 
-/** Probetest: Anzahl, beste Note, Schnitt und der Verlauf der letzten Noten. */
-export function probetestZahlenHTML(z) {
+/** Probetest: Anzahl, beste Note, Schnitt und der Verlauf der letzten Noten. gen: siehe werTexte. */
+export function probetestZahlenHTML(z, gen = 'Deine') {
   const t = z.tests;
   if (!t.n) return '<div class="fs-tafel"><div class="fs-leer">Noch keine Probetests gemacht.</div></div>';
   const schnitt = t.schnitt.toFixed(1).replace('.', ',');
@@ -348,7 +366,7 @@ export function probetestZahlenHTML(z) {
     + statHTML('chart', schnitt, 'Schnitt')
     + statHTML('test', _zahl(t.n), _plural(t.n, 'Test', 'Tests'))
     + `</div><div class="fs-trenn"></div>`
-    + `<div class="fs-tafel-kopf"><span>Deine Noten</span><span>${_fmt(t.fragen)} ${_plural(t.fragen, 'Frage', 'Fragen')}</span></div>`
+    + `<div class="fs-tafel-kopf"><span>${gen} Noten</span><span>${_fmt(t.fragen)} ${_plural(t.fragen, 'Frage', 'Fragen')}</span></div>`
     + `${_notenVerlauf(t.verlauf)}</div>`;
 }
 

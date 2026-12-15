@@ -15,7 +15,7 @@ import { iconHTML, paintIcons } from './pixel-icons.js';
 import { namenPrompt, nameErlaubt } from './pruefen.js';
 import { uvMap, uvLernstand, constellationWords, FORGE_DISC, SLOTS_PER_FORM, uvTrainProgress, uvTrainForms, uvPruneOrphanSlotStats, UV_TRAIN_MIN, migrateUvTrainStats } from './irregular-game.js';
 import { raumMalen } from './raum.js';
-import { statistikZahlen, sammlungArchivieren, klappAbschnitt, abschnittOffen, bilanzHTML, kurzWerte, faehigkeitenHTML, probetestZahlenHTML, uvZahlenHTML, statistikBinden, ringHTML, statHTML, zahlHTML } from './profil-statistik.js';
+import { statistikZahlen, sammlungArchivieren, klappAbschnitt, abschnittOffen, bilanzHTML, kurzWerte, faehigkeitenHTML, probetestZahlenHTML, uvZahlenHTML, statistikBinden, ringHTML, statHTML, zahlHTML, werTexte } from './profil-statistik.js';
 import { renderAvatarInto, renderCharacter, resetCharacterFeature, setCharacterCompanion, stageHTMLFor, charEditorOeffnen, charEditorGeaendert, charEditorUebernehmen, charAenderungenFragen } from './avatar.js';
 import { paintStages } from './hero.js';
 import { installHinweisEinmal, installMoeglich } from './pwa.js';
@@ -2216,11 +2216,13 @@ async function _fortschrittHTML() {
   const kw = kurzWerte(z), wo = wochenStand(window.SD);
   const bosse = Math.max(0, Math.round(Number(window.SD.campaign?.bossWins)) || 0);
   const k = (id, icon, titel, inner, offen, kurz) => klappAbschnitt(id, icon, titel, inner, abschnittOffen(id, offen), kurz);
+  // Beim Freund mit seinem Namen statt in Du-Form (16.12.2026): „Mias Bilanz“, „So lernt Mia“.
+  const wer = werTexte(_statsFriendMode ? window.SD.playerName : null);
   const knopf = (wert, text) => `<button type="button" class="p-chip fs-jahr${wert === (jahr ?? 'alle') ? ' is-an' : ''}" aria-pressed="${wert === (jahr ?? 'alle')}" onclick="fortschrittJahr('${wert}')">${text}</button>`;
   return (jahre.length ? `<div class="fs-jahre" role="group" aria-label="Schuljahr">${jahre.map((j) => knopf(j, jahrName(j))).join('')}${knopf('alle', 'Alle')}</div>` : '')
-    + k('bilanz', 'chart', 'Deine Bilanz', bilanzHTML(z, ich), true, kw.bilanz)
-    + k('lernen', 'target', 'So lernst du', faehigkeitenHTML(z), false, kw.lernen)
-    + k('probetest', 'test', 'Probetest', probetestZahlenHTML(z), false, kw.probetest)
+    + k('bilanz', 'chart', `${wer.gen} Bilanz`, bilanzHTML(z, ich, wer.gen), true, kw.bilanz)
+    + k('lernen', 'target', wer.lernt, faehigkeitenHTML(z), false, kw.lernen)
+    + k('probetest', 'test', 'Probetest', probetestZahlenHTML(z, wer.gen), false, kw.probetest)
     + k('woche', 'calendar', 'Wochenziel', _wocheBlock(), false, wo.ok ? 'geschafft' : `${_fsZahl(Number(wo.summe) || 0)} von ${_fsZahl(Number(wo.ziel) || 0)}`)
     + k('kampagne', 'map', 'Kampagne', _campaignBlock(), false, `${_fsZahl(bosse)} ${bosse === 1 ? 'Boss' : 'Bosse'}`)
     + k('uv', 'hammer', 'Formen', uvZahlenHTML(alle), false, kurzWerte(alle).uv);
