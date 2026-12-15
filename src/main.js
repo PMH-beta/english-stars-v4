@@ -487,6 +487,9 @@ document.addEventListener('dragstart', (e) => { if (e.target && e.target.tagName
   }
   function ziel(start) {
     for (let el = start; el && el.nodeType === 1 && el !== document.body; el = el.parentElement) {
+      // Schieberegler (Ton) sinken nicht ein: ihr unsichtbares Feld ist 40 px hoch und
+      // so breit wie der Balken — eingedrückt wurde ein ganzes Rechteck (Nutzer 16.12.2026).
+      if (el.matches('input[type="range"]')) return null;
       if (el.matches(KOPF)) return el.parentElement;
       // Ausdrücklich ohne Zeiger (Kampagnen-Knoten, die gerade nicht erreichbar sind).
       if (el.matches(SEL)) return el.style.cursor === 'default' ? null : flaeche(el);
