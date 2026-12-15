@@ -21,7 +21,6 @@ export function schuljahrJetzt(t = Date.now()) {
 }
 const _2 = (n) => String(n % 100).padStart(2, '0');
 export const jahrName = (j) => `${j}/${_2(j + 1)}`;     // 2026/27
-export const jahrKurz = (j) => `${_2(j)}/${_2(j + 1)}`; // 26/27
 
 /** Feld bereinigen (Cloud, fremde Stände): undefined = noch nicht gewählt. */
 export function schuljahrBereinigt(x) {
@@ -40,6 +39,9 @@ export function schuljahrVon(SD) {
 }
 /** Das Jahr, in das neue Sammlungen kommen. */
 export const jahrAktiv = (sj) => sj.starts[sj.starts.length - 1][1];
+/** Steht ein neues Schuljahr an? Erst, wenn das jetzige noch gar nicht angelegt ist
+ *  (nicht schon, weil gerade ein früheres nachgeholt wird). */
+export const neuesJahrSteht = (sj, t = Date.now()) => schuljahrJetzt(t) > Math.max(...sj.starts.map((s) => s[1]));
 /** Zu welchem Schuljahr gehört ein Zeitpunkt (Anlegedatum, Testdatum)? */
 export function jahrZu(sj, ts) {
   let jahr = sj.starts[0][1];

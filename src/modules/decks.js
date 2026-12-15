@@ -271,9 +271,10 @@ export function renderDecks(mode) {
   c.appendChild(newBtn);
 
   // Fertige Sammlungen (100 %) bleiben an ihrem Platz und werden golden mit Krone
-  // (Nutzer 14.12.2026, ersetzt das Fach „Geschafft“ SA-1). Gibt es mehr als ein
-  // Schuljahr, steht je Jahr eine Zeile zum Auf- und Zuklappen darüber: das aktive
-  // offen, die anderen zu. Kampf und Probetest nutzen weiter alle Wörter.
+  // (Nutzer 14.12.2026, ersetzt das Fach „Geschafft“ SA-1). Mit Schuljahren steht je
+  // Jahr eine Zeile zum Auf- und Zuklappen darüber, auch bei nur einem (15.12.2026,
+  // Nutzer: „man checkt nicht, warum man das jetzt angelegt hat“): das aktive offen,
+  // die anderen zu. Kampf und Probetest nutzen weiter alle Wörter.
   const prog = {};
   for (const id of ids) prog[id] = deckProgress(SD.decks[id]);
   const gruppen = jahrGruppen(mode === 'free' ? schuljahrVon(SD) : null, ids.map(id => ({ id, createdAt: SD.decks[id].createdAt })));
@@ -282,7 +283,7 @@ export function renderDecks(mode) {
     if (g.jahr) k.dataset.jahr = g.jahr;
     ziel.appendChild(k);
   });
-  if (gruppen.length === 1) { karten(gruppen[0], c); return; }
+  if (gruppen[0].jahr == null) { karten(gruppen[0], c); return; }
   for (const g of gruppen) {
     const offen = g.decks.some(d => d.id === _expandedDeckId) || (_jahrOffen[g.jahr] ?? g.aktiv);
     const huelle = document.createElement('div');
@@ -297,7 +298,7 @@ export function renderDecks(mode) {
 
 // Eine Sammlung ist fertig, wenn alle drei Übungsarten auf 100 % stehen (nicht nach
 // der gerundeten Gesamtzahl: bei vielen Wörtern stünde dort schon vorher 100 %).
-const istFertig = (p) => p.total > 0 && Object.values(p.perMode).every(m => m.mastered >= p.total);
+export const istFertig = (p) => p.total > 0 && Object.values(p.perMode).every(m => m.mastered >= p.total);
 
 // Schuljahr auf- und zuklappen (weich wie die Karten).
 export function toggleSchuljahr(jahr) {

@@ -6,7 +6,7 @@ import { iconHTML } from './pixel-icons.js';
 import { persist } from './storage.js';
 import { markDirty } from './sync.js';
 import { commitDirty } from './dialog.js';
-import { schuljahrJetzt, schuljahrBereinigt, schuljahrVon, schuljahrWaehlen, jahrAktiv, jahrName, jahrKurz } from './schuljahr.js';
+import { schuljahrJetzt, schuljahrBereinigt, schuljahrVon, schuljahrWaehlen, jahrAktiv, jahrName, jahrGruppen, neuesJahrSteht } from './schuljahr.js';
 
 const JAHRE_ZURUECK = 12;   // so weit geht es im Fenster zurück (Nachholen)
 
@@ -26,7 +26,9 @@ function _waehlen(rolle, jahr) {
 
 /**
  * Karte in den Einstellungen: die Wahl steht offen da und gilt sofort (Nutzer 14.12.2026);
- * „Einfach so“ merkt sich die Schuljahre, hin und zurück geht nichts verloren.
+ * „Einfach so“ merkt sich die Schuljahre, hin und zurück geht nichts verloren. Ein Jahr
+ * wird hier nicht mehr geändert (15.12.2026, Nutzer: „Schuljahr ändern. Das braucht man
+ * ja nicht“): „Für die Schule“ fragt nur, wenn es noch keine Schuljahre gibt.
  */
 export function schuljahrKarteZeigen() {
   const el = document.getElementById('pf-schule');
@@ -37,25 +39,29 @@ export function schuljahrKarteZeigen() {
       <div class="pf-tour-kachel">${iconHTML('calendar', 28)}</div>
       <div class="p-wachs"><div class="pf-tour-titel">Wofür nutzt du English Stars?</div><div class="pf-tour-sub">${!s ? 'Noch nicht gewählt' : sj ? 'Sammlungen nach Schuljahr' : 'Alles in einer Liste'}</div></div>
     </div>
-    <div class="pf-wahl">${knopf('schueler', 'Für die Schule')}${knopf('frei', 'Einfach so')}</div>
-    ${sj ? `<div class="pf-wahl-jahr"><span class="p-wachs">Schuljahr ${jahrName(jahrAktiv(sj))}</span><button type="button" class="pf-tour-knopf" onclick="schuljahrEinstellen()">Ändern</button></div>` : ''}`;
+    <div class="pf-wahl">${knopf('schueler', 'Für die Schule')}${knopf('frei', 'Einfach so')}</div>`;
   el.querySelectorAll('[data-rolle]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.rolle === s?.rolle) return;
+    if (b.dataset.rolle === 'schueler' && !s?.starts.length) { window.schuljahrEinstellen(); return; }   // welches Jahr?
     _waehlen(b.dataset.rolle, s?.starts.length ? jahrAktiv(s) : schuljahrJetzt());
     schuljahrKarteZeigen();
   }));
 }
 
-/** Knopf rechts in der Kopfzeile der Sammlungen; '' ohne Schuljahre. */
+/**
+ * Knopf rechts in der Kopfzeile der Sammlungen; '' ohne Schuljahre. Er legt ein Jahr an,
+ * neu oder zum Nachholen (15.12.2026, Nutzer: „neues Schuljahr anlegen, da dran stehen“);
+ * golden, wenn seit dem 1. August ein neues ansteht. Welches gilt, zeigt die Jahreszeile.
+ */
 export function schuljahrKnopfHTML() {
   const sj = schuljahrVon(window.SD);
   if (!sj) return '';
-  const neu = schuljahrJetzt() > jahrAktiv(sj);
+  const neu = neuesJahrSteht(sj);
   return `<button type="button" class="p-chip p-chip--icon sj-knopf${neu ? ' p-chip--gold' : ''}" onclick="schuljahrWechseln()">`
-    + `${iconHTML('calendar', 14)}${neu ? 'Neues Schuljahr' : 'Schuljahr ' + jahrKurz(jahrAktiv(sj))}</button>`;
+    + `${iconHTML('calendar', 14)}Neues Schuljahr anlegen</button>`;
 }
 
-/** Zeile über den Sammlungen eines Jahres (nur wenn es mehr als eines gibt). */
+/** Zeile über den Sammlungen eines Jahres (immer, auch bei nur einem: 15.12.2026). */
 export function jahrZeileHTML(jahr, offen, anzahl, fertig, einheit, onclick) {
   const sub = anzahl ? `${anzahl} ${einheit[anzahl === 1 ? 0 : 1]}${fertig ? ` · ${fertig} geschafft` : ''}` : 'Noch leer';
   return `<button type="button" class="sj-zeile" aria-expanded="${offen}" onclick="${onclick}">`
@@ -68,7 +74,9 @@ let _offen = null;   // läuft schon ein Fenster? (doppelt getippt)
 
 /**
  * Das Fenster. mitRolle: erst „Für die Schule“ / „Einfach so“ (Figur anlegen),
- * sonst nur das Jahr (Knopf in der Kopfzeile, Einstellungen). pflicht: ohne
+ * sonst nur das Jahr. Gibt es schon Schuljahre, legt es eines an (Knopf in der
+ * Kopfzeile): neuer oder älter, bis ein Jahr voraus; das eigene „hast du schon“, ein
+ * anderes vorhandenes wird wieder das, in das neue Sammlungen kommen. pflicht: ohne
  * Abbrechen, auch das Zurück des Geräts lässt es offen. Gibt true, wenn gewählt.
  */
 export function schuljahrFenster({ mitRolle = false, pflicht = false } = {}) {
@@ -76,16 +84,19 @@ export function schuljahrFenster({ mitRolle = false, pflicht = false } = {}) {
   const alt = schuljahrBereinigt(window.SD.campaign?.schuljahr);
   const jetzt = schuljahrJetzt();
   const bisher = alt?.starts.length ? jahrAktiv(alt) : null;
-  const neu = !mitRolle && bisher != null && jetzt > bisher;   // „Neues Schuljahr“ steht an
+  const anlegen = !mitRolle && bisher != null;
+  const neu = anlegen && neuesJahrSteht(alt);   // „Neues Schuljahr“ steht an
+  const bis = anlegen ? jetzt + 1 : jetzt;   // ein Jahr voraus nur beim Anlegen
+  const vorhanden = new Set(anlegen ? jahrGruppen(alt, _sammlungen()).map((g) => g.jahr) : []);
   let rolle = mitRolle ? (alt?.rolle || null) : 'schueler';
   // Vorausgewählt ist das jetzige Schuljahr; wer schon eines hat, sieht seines.
-  let jahr = neu || bisher == null ? jetzt : Math.min(bisher, jetzt);
+  let jahr = neu || bisher == null ? jetzt : Math.min(bisher, bis);
   const n = _sammlungen().length;
 
   const ov = document.createElement('div');
   ov.className = 'p-dlg-grund sj-grund';
   ov.dataset.zurueck = pflicht ? 'bleibt' : '.sj-ab';
-  const titel = mitRolle ? 'Wofür nutzt du English Stars?' : neu ? 'Neues Schuljahr' : 'Schuljahr';
+  const titel = mitRolle ? 'Wofür nutzt du English Stars?' : anlegen ? 'Neues Schuljahr anlegen' : 'Schuljahr';
   const wahl = (r, icon, name, sub) => `<button type="button" class="p-ptw-zeile sj-rolle" data-rolle="${r}" aria-pressed="false">`
     + `<span class="p-ptw-haken">${iconHTML('checkLight', 14)}</span><span class="p-wachs"><span class="p-ptw-name">${name}</span>`
     + `<span class="p-ptw-sub">${iconHTML(icon, 14)}${sub}</span></span></button>`;
@@ -110,10 +121,10 @@ export function schuljahrFenster({ mitRolle = false, pflicht = false } = {}) {
       const was = jahr === jetzt ? 'Das ist das jetzige Schuljahr.' : 'Zum Nachholen eines früheren Schuljahrs.';
       return n ? `${was} ${n === 1 ? 'Deine Sammlung von bisher gehört' : `Deine ${n} Sammlungen von bisher gehören`} dazu.` : was;
     }
-    if (jahr > bisher) return `Deine Liste startet frisch und leer. Alles aus ${jahrName(bisher)} bleibt zum Aufklappen darunter.`;
+    if (jahr === bisher) return 'Das hast du schon. Neue Sammlungen kommen hierhin.';
+    if (vorhanden.has(jahr)) return `Das hast du schon. Neue Sammlungen kommen dann wieder in ${jahrName(jahr)}.`;
     if (jahr < bisher) return `Zum Nachholen: Neue Sammlungen kommen in ${jahrName(jahr)}. Alles aus ${jahrName(bisher)} bleibt darunter.`;
-    return jahr === jetzt ? `Neue Sammlungen kommen in dieses Schuljahr. Das nächste kannst du ab dem 1. August ${jetzt + 1} starten.`
-      : 'Neue Sammlungen kommen in dieses Schuljahr.';
+    return `Neue Sammlungen kommen in ${jahrName(jahr)}.${jahr > jetzt ? ` Es beginnt am 1. August ${jahr}.` : ''} Alles aus ${jahrName(bisher)} bleibt zum Aufklappen darunter.`;
   };
   const malen = () => {
     ov.querySelectorAll('.sj-rolle').forEach((b) => {
@@ -124,12 +135,12 @@ export function schuljahrFenster({ mitRolle = false, pflicht = false } = {}) {
     $('.sj-klappe').classList.toggle('is-offen', rolle === 'schueler');
     $('.sj-klappe-innen').inert = rolle !== 'schueler';
     $('.sj-wert-zahl').textContent = jahrName(jahr);
-    $('[data-schritt="1"]').disabled = jahr >= jetzt;
+    $('[data-schritt="1"]').disabled = jahr >= bis;
     $('[data-schritt="-1"]').disabled = jahr <= jetzt - JAHRE_ZURUECK;
     $('.sj-hinweis').textContent = hinweis();
     const ok = $('.sj-ok');
-    ok.disabled = !rolle;
-    const text = rolle === 'schueler' && bisher != null && jahr > bisher ? 'Los geht’s!' : pflicht ? 'Weiter' : 'Übernehmen';
+    ok.disabled = !rolle || (anlegen && jahr === bisher);
+    const text = anlegen ? (jahr !== bisher && vorhanden.has(jahr) ? 'Wechseln' : 'Anlegen') : pflicht ? 'Weiter' : 'Übernehmen';
     if (ok.textContent !== text) ok.textContent = text;   // nicht unter einem laufenden Tipp austauschen
   };
   _offen = new Promise((fertig) => {

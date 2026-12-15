@@ -1440,6 +1440,7 @@ body.p-app #version-badge{
 .p-ptw-zeile.is-an .p-ptw-haken > canvas{ visibility:visible; }
 .p-ptw-name{ display:block; font:900 14px var(--p-font); }
 .p-ptw-sub{ display:flex; align-items:center; gap:6px; margin-top:2px; font:700 11px var(--p-font); color:var(--p-text-2); }
+.p-ptw-pct{ flex:none; font:900 15px var(--p-font); }
 /* Überschrift je Schuljahr mit „Alle“, darunter die Länge des Tests (14.12.2026). */
 .p-ptw-gruppe{ flex:none; display:flex; align-items:center; justify-content:space-between; gap:9px; }
 .p-ptw-zeile + .p-ptw-gruppe{ margin-top:7px; }
@@ -1514,7 +1515,11 @@ body.p-app #version-badge{
   display:flex; align-items:center; justify-content:center;
 }
 /* Schuljahre (Nutzer 14.12.2026): Knopf in der Kopfzeile, eine Zeile je Jahr wie die
-   Abschnitte im Fortschritt (Symbol, Titel, runder Knopf) — nur wenn es mehrere gibt. */
+   Abschnitte im Fortschritt (Symbol, Titel, runder Knopf), seit 15.12. auch bei nur einem.
+   „Neues Schuljahr anlegen“ passt erst ab 360 px neben den Kicker: darunter bricht die
+   Kopfzeile um, der Knopf steht rechts in einer zweiten Zeile. */
+#free-decks-header{ flex-wrap:wrap; row-gap:8px; }
+#schuljahr-platz{ margin-left:auto; }
 .sj-knopf{ min-height:34px; padding:5px 11px; border-radius:12px; font-family:var(--p-font); color:var(--p-ink); }
 .sj-gruppe{ margin-top:16px; }
 .sj-gruppe > .p-sammlung{ margin-top:11px; }

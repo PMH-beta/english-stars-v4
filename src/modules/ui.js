@@ -1,7 +1,7 @@
 // src/modules/ui.js
 import { persist, freshData, clearStorage, standFuerKonto } from './storage.js';
 import { effectivePct, statKeyFor } from './stats.js';
-import { syncMirrorFromActiveDeck, renderDecks, renderModeSubBy, migrateStatKeys, migrateDeckModes, deckMode, activeDeckIdForMode, createDeck, deleteDeck, tourAufgeklappt, _modusZeile, renameDeck, talerGeholt, FERTIG_SIEGEL } from './decks.js';
+import { syncMirrorFromActiveDeck, renderDecks, renderModeSubBy, migrateStatKeys, migrateDeckModes, deckMode, activeDeckIdForMode, createDeck, deleteDeck, tourAufgeklappt, _modusZeile, renameDeck, talerGeholt, FERTIG_SIEGEL, deckProgress, istFertig } from './decks.js';
 import { getPresetCategories } from './vocab.js';
 import { releaseMicStream, stopVisualizer, voskStop, speakWord, aufnahmeBeenden, _shouldUseVosk } from './speech.js';
 import { signIn, signUp, signOut, resendConfirmation, requestPasswordReset, updatePassword, signInWithGoogle } from './auth.js';
@@ -1258,14 +1258,17 @@ export function renderProbetestSection() {
 
 // Auswahl-Popup: beliebig viele Sammlungen ankreuzen, dann „Start". Der Test wächst mit
 // den Wörtern (Nutzer 14.12.2026, vorher höchstens zwei); die Zeile über den Knöpfen
-// sagt, wie lang er wird. Bei mehreren Schuljahren steht je Jahr eine Überschrift.
+// sagt, wie lang er wird. Mit Schuljahren steht je Jahr eine Überschrift. Je Sammlung
+// steht der Stand in Prozent wie auf der Karte, die fertigen kommen je Jahr nach oben
+// (15.12.2026, Nutzer: „dass man gleich die fertigen auswählen will“).
 const SEK_JE_FRAGE = 10;   // geschätzt: antippen ~5 s, schreiben und sprechen ~12 s
 export function openProbetestPicker() {
   const SD = window.SD;
   const decks = Object.keys(SD.decks || {})
     .filter(id => deckMode(SD.decks[id]) === 'free' && (SD.decks[id].vocab || []).length > 0)
-    .map(id => ({ id, name: SD.decks[id].name, n: SD.decks[id].vocab.length, createdAt: SD.decks[id].createdAt, platz: SD.decks[id].sortOrder ?? SD.decks[id].createdAt ?? 0 }))
+    .map(id => ({ id, name: SD.decks[id].name, n: SD.decks[id].vocab.length, createdAt: SD.decks[id].createdAt, platz: SD.decks[id].sortOrder ?? SD.decks[id].createdAt ?? 0, p: deckProgress(SD.decks[id]) }))
     .sort((a, b) => a.platz - b.platz);   // wie in der Liste
+  decks.forEach(d => { d.fertig = istFertig(d.p); d.pct = d.fertig ? 100 : Math.min(99, d.p.overallPct); });
   if (!decks.length) {
     window.esAlert({ icon: '📚', title: 'Noch keine Sammlungen',
       body: 'Leg zuerst eine Vokabelsammlung an.' });
@@ -1314,7 +1317,7 @@ export function openProbetestPicker() {
     if (decks.length > 1) {
       const kopf = document.createElement('div');
       kopf.className = 'p-ptw-gruppe';
-      kopf.innerHTML = '<div class="p-kicker">' + (gruppen.length > 1 ? 'Schuljahr ' + jahrName(g.jahr) : 'Deine Sammlungen') + '</div>';
+      kopf.innerHTML = '<div class="p-kicker">' + (g.jahr != null ? 'Schuljahr ' + jahrName(g.jahr) : 'Deine Sammlungen') + '</div>';
       const alle = document.createElement('button');
       alle.type = 'button';
       alle.className = 'p-chip p-ptw-alle';
@@ -1327,7 +1330,7 @@ export function openProbetestPicker() {
       kopf.appendChild(alle);
       list.appendChild(kopf);
     }
-    g.decks.forEach(d => {
+    [...g.decks].sort((a, b) => b.fertig - a.fertig).forEach(d => {
       const row = document.createElement('button');
       row.type = 'button';
       row._deckId = d.id;
@@ -1335,7 +1338,8 @@ export function openProbetestPicker() {
       row.innerHTML =
         '<span class="p-ptw-haken">' + iconHTML('checkLight', 14) + '</span>'
         + '<span class="p-wachs"><span class="p-ptw-name">' + window.escHtml(d.name) + '</span>'
-        + '<span class="p-ptw-sub">' + iconHTML('pencil', 14) + d.n + (d.n === 1 ? ' Wort' : ' Wörter') + '</span></span>';
+        + '<span class="p-ptw-sub">' + iconHTML('pencil', 14) + d.n + (d.n === 1 ? ' Wort' : ' Wörter') + '</span></span>'
+        + '<span class="p-ptw-pct">' + d.pct + '%</span>';
       row.addEventListener('click', () => {
         if (selected.has(d.id)) selected.delete(d.id); else selected.add(d.id);
         refresh();
