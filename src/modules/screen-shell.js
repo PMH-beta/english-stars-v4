@@ -139,6 +139,10 @@ function setThemeColor(hex) {
 // fertig gezeichnet ist — bei einem vollen Screen war die Leiste deshalb früher dran
 // als der Kopf darunter. Darum dort erst melden, wenn das neue Bild abgegeben ist. Das
 // iPhone nimmt die Farbe mit dem nächsten Bild der Seite mit, dort geht es direkt.
+// Seit 15.12.2026 erst im ÜBERNÄCHSTEN Bild: Abgegeben heißt noch nicht gezeichnet. Die
+// Handy-Aufnahme des Nutzers zeigte die Leiste bei vollen Wechseln (Profil, Kampagne,
+// App-Start, Wochenziel) noch bis zu 80 ms vor dem Kopf. Das nächste Bild fängt erst an,
+// wenn das vorige gezeichnet ist — so wartet die Leiste genau so lange wie nötig.
 const _android = /Android/i.test(navigator.userAgent);
 let _leisteNeu = '', _leisteWartet = false;
 function _leisteFaerben(hex) {
@@ -146,11 +150,11 @@ function _leisteFaerben(hex) {
   _leisteNeu = hex;
   if (_leisteWartet) return;
   _leisteWartet = true;
-  requestAnimationFrame(() => {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
     const k = new MessageChannel();
     k.port1.onmessage = () => { _leisteWartet = false; setThemeColor(_leisteNeu); };
     k.port2.postMessage(0);
-  });
+  }));
 }
 
 // ton: einer aus GRUNDTOENE. el: das .p-screen-Element des Screens (optional).
