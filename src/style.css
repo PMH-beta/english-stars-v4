@@ -4534,6 +4534,60 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
 /* LU-18: derselbe Knopf unter dem Balken des Werkstücks (startet die Runde). */
 .fw-los{ align-self:stretch; margin-top:12px; }
 
+/* Schmiede als Amboss und Inventar (15.12.2026, Entwurf C, vom Nutzer gewählt): oben die
+   gewählte Station mit Umschalter Stahl/Gold und allen 10 Teilen, darunter alle Stationen
+   als Fächer. Gewählt ist lila (Farbe von Formen), damit die Pixel-Icons sichtbar bleiben;
+   der Umschalter steht unter dem Namen, sonst passt er auf 320 px nicht daneben. */
+/* Nach dem Antippen eines Fachs scrollt der Amboss ins Bild: Abstand zum mitlaufenden
+   oberen Rand des Blatts (6 + 26 px, .p-blatt::before). */
+.am-amboss{ scroll-margin-top:calc(40px + env(safe-area-inset-top,0px)); }
+.am-karte{ margin-top:12px; padding:14px; border:var(--p-rahmen); border-radius:24px; background:var(--p-karte-hell); text-align:left; }
+.am-karte.is-fertig{ background:var(--p-gold-hell); }
+.am-kopf{ display:flex; align-items:center; gap:10px; }
+.am-name{ font:900 19px/1.2 var(--p-font); color:var(--p-ink); }
+.am-sub{ display:flex; align-items:center; gap:6px; margin-top:3px; font:700 11px var(--p-font); color:var(--p-text-2); }
+.am-umschalter{ display:grid; grid-template-columns:1fr 1fr; margin-top:12px; border:var(--p-rahmen); border-radius:14px; overflow:hidden; }
+.am-umschalter button{
+  min-height:44px; display:flex; align-items:center; justify-content:center; gap:6px; padding:0 8px; cursor:pointer;
+  border:0; background:var(--p-karte); font:900 13px var(--p-font); color:var(--p-ink);
+}
+.am-umschalter button + button{ border-left:var(--p-rahmen); }
+.am-umschalter button.is-an{ background:var(--p-lila); }
+.am-bild{ margin-top:12px; }
+.am-teile{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:12px; }
+.am-haelfte{
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:4px; margin:0; cursor:pointer;
+  border:2px solid transparent; border-radius:12px; background:none;
+}
+span.am-haelfte{ cursor:default; }
+.am-haelfte.is-an{ border:var(--p-rahmen); }
+.am-teil{ aspect-ratio:1; display:flex; align-items:center; justify-content:center; border:var(--p-rahmen); border-radius:8px; background:var(--p-karte); }
+.am-teil.is-zu{ border:var(--p-rahmen-leer); background:transparent; }
+.am-teil--past.is-fertig{ background:var(--p-stahl); }
+.am-teil--pp.is-fertig{ background:var(--p-gold); }
+.am-teil.is-jetzt{ background:var(--p-pfirsich); box-shadow:0 0 0 2px var(--p-flamme); }
+.am-vorteil{ margin-top:12px; font:800 13px var(--p-font); text-align:center; color:var(--p-ink); }
+.am-karte .fw-los{ width:100%; }
+.am-inv{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:12px; }
+.am-fach{
+  position:relative; aspect-ratio:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:5px; padding:6px 4px; cursor:pointer; border:var(--p-rahmen); border-radius:16px; background:var(--p-karte);
+  font-family:var(--p-font); color:var(--p-ink);
+}
+.am-fach.is-fertig{ background:var(--p-gold-hell); }
+.am-fach.is-frei{ border:var(--p-rahmen-leer); background:transparent; }
+.am-fach.is-an{ background:var(--p-lila); box-shadow:var(--p-schatten-angehoben); }
+.am-fach-bild{ height:44px; display:flex; align-items:center; justify-content:center; }
+.am-fach-name{ max-width:100%; font:900 10px/1.1 var(--p-font); text-align:center; overflow-wrap:anywhere; }
+.am-ecke{
+  position:absolute; top:-8px; right:-8px; width:26px; height:26px; display:flex; align-items:center; justify-content:center;
+  border:var(--p-rahmen); border-radius:50%; background:var(--p-karte-hell);
+}
+.am-mini{ width:80%; height:8px; display:flex; border:2px solid var(--p-ink); border-radius:4px; background:var(--p-spur); overflow:hidden; }
+.am-mini i{ display:block; height:100%; }
+.am-mini--past{ background:var(--p-stahl-dunkel); }
+.am-mini--pp{ background:var(--p-gold-dunkel); }
+
 /* Info zur Waffe (5.2). */
 .p-dlg-grund.p-wi-grund{ padding:18px; background:rgba(31,31,36,.45); }
 .p-dlg-karte.p-wi-karte{ max-width:366px; background:var(--p-karte-hell); padding:20px 18px 18px; text-align:left; }

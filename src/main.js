@@ -9,7 +9,7 @@ import { buildPool, startGame, testFortsetzen, confirmHome, goHomeSaving, nextQu
 import { syncMirrorFromActiveDeck, activeDeck, switchDeck, createDeck, deleteDeck, renameDeck, deckProgress, renderDecks, deckIdGetauscht, toggleDeck, toggleSchuljahr, activateDeck, startGameWithDeck, newDeckPrompt, renameDeckPrompt, confirmDeleteDeck, resetDeckProgress, vmDeleteWord, vmEditWord, vmAddManual, vmAddEingabe, vmAddVerlassen, vmAddRueckgaengig, openDeckStats } from './modules/decks.js';
 import { charReiter, charOption, charSchritt, charFarbe } from './modules/avatar.js';
 import { tourAnsehen } from './modules/tour.js';
-import { showScreen, saveName, showMenu, showProfile, showEinstellungen, editPlayerName, showCharacter, showCharacterOnboarding, finishCharacterOnboarding, closeCharacter, charSpeichern, charNameBearbeiten, charZurSchmiede, showStats, showFriendStats, closeFriendStats, confirmReset, showFeedback, hideFeedback, exportData, importData, showAuth, authToggleMode, authSubmit, authResend, authLogout, authGoogleSignIn, handleLogin, handleLogout, showPasswordReset, submitPasswordReset, showNewPasswordScreen, submitNewPassword, cancelNewPassword, setActiveMode, renderModeContent, openProbetestPicker, toggleProbetestHistory, deleteProbetestEntry, uvFlip, uvSlide, uvSetForm, uvInfo, uvWaffenInfo, uvOpenFill, uvTestForge, uvTestForgeRandom, toggleUvTraining, uvTrainOpenCreate, uvTrainDelete, uvTrainToggleDeck, uvTrainChooseForms, uvTrainReset, uvTrainOpenStats, uvTrainRename, onAppResume, resumeNachholen, checkForRemoteChange, softRefresh, softRefreshMoeglich } from './modules/ui.js';
+import { showScreen, saveName, showMenu, showProfile, showEinstellungen, editPlayerName, showCharacter, showCharacterOnboarding, finishCharacterOnboarding, closeCharacter, charSpeichern, charNameBearbeiten, charZurSchmiede, showStats, showFriendStats, closeFriendStats, confirmReset, showFeedback, hideFeedback, exportData, importData, showAuth, authToggleMode, authSubmit, authResend, authLogout, authGoogleSignIn, handleLogin, handleLogout, showPasswordReset, submitPasswordReset, showNewPasswordScreen, submitNewPassword, cancelNewPassword, setActiveMode, renderModeContent, openProbetestPicker, toggleProbetestHistory, deleteProbetestEntry, uvFlip, uvInfo, uvWaffenInfo, uvOpenFill, uvTestForge, uvTestForgeRandom, toggleUvTraining, uvTrainOpenCreate, uvTrainDelete, uvTrainToggleDeck, uvTrainChooseForms, uvTrainReset, uvTrainOpenStats, uvTrainRename, onAppResume, resumeNachholen, checkForRemoteChange, softRefresh, softRefreshMoeglich } from './modules/ui.js';
 import { pwaInstall } from './modules/pwa.js';
 import { zeigeWochenkarte } from './modules/lernwoche.js';
 import { renderWochenBanner, fortschrittJahr, schuljahrWechseln, schuljahrEinstellen, startProbetestWeiter, deleteProbetestPause } from './modules/ui.js';
@@ -194,8 +194,6 @@ window.openProbetestPicker = openProbetestPicker;
 window.toggleProbetestHistory = toggleProbetestHistory;
 window.deleteProbetestEntry = deleteProbetestEntry;
 window.uvFlip = uvFlip;
-window.uvSlide = uvSlide;
-window.uvSetForm = uvSetForm;
 window.uvInfo = uvInfo;
 window.uvWaffenInfo = uvWaffenInfo;
 window.uvOpenFill = uvOpenFill;
