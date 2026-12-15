@@ -24,7 +24,7 @@
 // jsonb mit) → Reload mitten im Kampf verliert nichts; nur das aktuelle Wort der
 // Welle wird neu gezogen.
 
-import { scaledEnemy, roundTimeFactor, FORM_BONUS, PERK_DOLCH_DODGE, STORM_BASE_MS, STORM_PER_LETTER_MS, STORM_MISS_DMG, MISS_DMG_ANTEIL, WEAK_TIME_BONUS, WEAK_EMA, METEOR_FALL_MS, METEOR_MIN_MS, METEOR_COUNT, ECHO_TIME_MS, ECHO_CHOICES, TF_PAIRS, TF_TIME_MS, PERK_SPEER_BOSS, PERK_AXT_ELITE, PERK_HAMMER_MULT, PERK_BOGEN_FIGHT, POTION_HEAL, POTION_POWER, POTION_TIME_MS, POTION_TIME_WAVES, BOSS_NOCHMAL_TALER, CF_MIN_ASKED, CF_MASTER, CF_NO_REPEAT, CF_SEEN_MIN, CF_LEARNED_WEIGHT, CF_TOPF_MIX, CF_BOGEN_FRUEH_C, CF_BOGEN_SPAET_C, CF_BOGEN_SPAET_W, CF_STUFE_FENSTER, CF_STUFE_HOCH, CF_STUFE_RUNTER, CF_STUFE_MAX, CF_NEU_OFFEN, CF_ABSTAND, CF_W_FAELLIG, CF_W_NICHT_FAELLIG, CF_W_GEUEBT, CF_GEUEBT_TAGE, VERB_OWN_SEEN_MIN, VERB_BOGEN_BIS, VERB_TIER_SPREAD, VERB_TIER_FLOOR, VERB_FILLED_BONUS } from './campaign-balance.js';
+import { scaledEnemy, roundTimeFactor, FORM_BONUS, PERK_DOLCH_DODGE, STORM_BASE_MS, STORM_PER_LETTER_MS, STORM_MISS_DMG, MISS_DMG_ANTEIL, WEAK_TIME_BONUS, WEAK_EMA, METEOR_FALL_MS, METEOR_MIN_MS, METEOR_COUNT, ECHO_TIME_MS, ECHO_CHOICES, TF_PAIRS, TF_TIME_MS, PERK_SPEER_BOSS, PERK_AXT_ELITE, PERK_HAMMER_MULT, PERK_BOGEN_FIGHT, POTION_HEAL, POTION_POWER, POTION_TIME_MS, POTION_TIME_WAVES, BOSS_NOCHMAL_TALER, CF_MIN_ASKED, CF_MASTER, CF_NO_REPEAT, CF_SEEN_MIN, CF_LEARNED_WEIGHT, CF_TOPF_MIX, CF_TOPF_VOLL, CF_BOGEN_FRUEH_C, CF_BOGEN_SPAET_C, CF_BOGEN_SPAET_W, CF_STUFE_FENSTER, CF_STUFE_HOCH, CF_STUFE_RUNTER, CF_STUFE_MAX, CF_NEU_OFFEN, CF_ABSTAND, CF_W_FAELLIG, CF_W_NICHT_FAELLIG, CF_W_GEUEBT, CF_GEUEBT_TAGE, VERB_OWN_SEEN_MIN, VERB_BOGEN_BIS, VERB_TIER_SPREAD, VERB_TIER_FLOOR, VERB_FILLED_BONUS } from './campaign-balance.js';
 import { startLetterstorm, stormTarget } from './minigame-letterstorm.js';
 import { startMeteors } from './minigame-meteors.js';
 import { startEcho } from './minigame-echo.js';
@@ -49,6 +49,7 @@ import { markDirty } from './sync.js';
 import { zaehleRichtig } from './lernwoche.js';
 import { feuerBonus } from './campaign-feuer.js';
 import { vorleseForm } from './aussprache-pruefen.js';
+import { speakWord } from './speech.js';
 
 // Titel in der Kopfleiste: Kachel in der Farbe der Knotenart + Wort (F.1, F.8, F.11).
 const _TITLE = {
@@ -311,12 +312,20 @@ function _topfMix() {
   else if (phase === 'spaet') { const d = Math.min(a, CF_BOGEN_SPAET_C); a -= d; c += d; }
   return { a, b, c, spaet: phase === 'spaet' };
 }
-// Topf auswürfeln; leere Töpfe geben ihren Anteil an die anderen ab.
-function _waehleTopf(toepfe, mix) {
-  const keys = ['a', 'b', 'c'].filter((k) => toepfe[k].length);
-  if (!keys.length) return [];
-  let r = Math.random() * keys.reduce((sum, k) => sum + mix[k], 0);
-  for (const k of keys) { r -= mix[k]; if (r < 0) return toepfe[k]; }
+// Topf auswürfeln; leere Töpfe geben ihren Anteil an die anderen ab. Ein Topf, in dem
+// gerade wenig dran ist (wenige Wörter oder alle eben erst gefragt), bekommt nur einen
+// Teil seines Anteils (CF_TOPF_VOLL) — sonst kamen sieben eigene Wörter immer wieder.
+function _waehleTopf(toepfe, mix, gewicht) {
+  const voll = CF_TOPF_VOLL * 3 * CF_W_FAELLIG;   // so viel wiegen CF_TOPF_VOLL neue, fällige Wörter
+  const anteil = {};
+  for (const k of ['a', 'b', 'c']) {
+    const masse = toepfe[k].reduce((s, v) => s + (gewicht(v) || 0), 0);
+    anteil[k] = masse > 0 ? mix[k] * Math.min(1, masse / voll) : 0;
+  }
+  const keys = ['a', 'b', 'c'].filter((k) => anteil[k] > 0);
+  if (!keys.length) return toepfe.a.length ? toepfe.a : toepfe.b.length ? toepfe.b : toepfe.c;
+  let r = Math.random() * keys.reduce((sum, k) => sum + anteil[k], 0);
+  for (const k of keys) { r -= anteil[k]; if (r < 0) return toepfe[k]; }
   return toepfe[keys[keys.length - 1]];
 }
 
@@ -890,8 +899,9 @@ function _pickWeighted(list, weightFn) {
 // gezogenen ausgespart (_fresh).
 function _pickItem(stock) {
   const mix = _topfMix();
-  const list = _waehleTopf(stock, mix);
-  const item = _pickWeighted(_fresh(list, _recent), (v) => _weightOf(v, null, mix.spaet));
+  const gewicht = (v) => _weightOf(v, null, mix.spaet);
+  const list = _waehleTopf(stock, mix, (v) => (_recent.includes(v.en) ? 0 : gewicht(v)));
+  const item = _pickWeighted(_fresh(list, _recent), gewicht);
   _remember(_recent, item && item.en);
   return item;
 }
@@ -1034,6 +1044,7 @@ function _startWave() {
   _ctx.waveForm = null;
   _ctx.waveType = type;
   _ctx.cfItem = null;    // Wort dieser Welle — bekommt in _onWave seinen _cf-Eintrag
+  _ctx.loesung = null;   // englische Lösung dieser Welle, wird nach der Antwort vorgelesen
   _ctx.cfSuf = null;
   _ctx.waveMiss = false; // Fehlgriff in dieser Welle? (siehe _onMiss)
   _ctx.angriffe = [];    // Teilangriffe bei Richtig/Falsch (siehe _tfTreffer)
@@ -1068,6 +1079,7 @@ function _startWave() {
     _ctx.cfItem = { de: v.de, en: v.en, _presetId: IRREGULAR_PRESET_ID, _deck: null };
     _ctx.cfSuf = CF_SUF + (which === 'pp' ? '_pp' : '_past');
     const raw = which === 'past' ? v.past : v.pp;   // mit /-Alternativen (Tippen erlaubt beide)
+    _ctx.loesung = vorleseForm(raw);
     const label = which === 'past' ? 'Simple Past' : 'Past Participle';
     const head = frageForm(v.en, which);   // „go → [Simple Past]" (F.8, F.9)
     if (type === 'verbmeteors') {
@@ -1113,16 +1125,19 @@ function _startWave() {
       onRight: (i) => { _tfBuche(i, true); _tfTreffer(pairs.length); }, onResult: _onWave });
   } else if (type === 'meteors') {
     const item = _ctx.cfItem = _pickItem(stock);
+    _ctx.loesung = item.en;
     const answer = _displayEn(item.en);
     const choices = _shuffle([answer, ..._distractors(pool, answer, METEOR_COUNT - 1)]);
     _ctx.mg = startMeteors({ host, de: item.de, answer, choices, fallMs: fallZeit(), onMiss: _onMiss, onResult: _onWave });
   } else if (type === 'echo') {
     const item = _ctx.cfItem = _pickItem(stock);
+    _ctx.loesung = item.en;
     const answer = _displayEn(item.en);
     const choices = _shuffle([answer, ..._distractors(pool, answer, ECHO_CHOICES - 1)]);
     _ctx.mg = startEcho({ host, de: item.de, answer, speakText: answer, choices, timeLimitMs: zeit(ECHO_TIME_MS), onMiss: _onMiss, onResult: _onWave });
   } else {
     const item = _ctx.cfItem = _pickItem(stock);
+    _ctx.loesung = item.en;
     _ctx.mg = startLetterstorm({ host, de: item.de, en: item.en, timeLimitMs: zeit(_timeLimit(item)), guards, onGuardUsed, onMiss: _onMiss, onResult: _onWave });
   }
 }
@@ -1184,6 +1199,7 @@ function _tfBuche(i, ok) {
   const tf = _ctx?.tf;
   const p = tf?.pairs[i];
   if (!p) return;
+  _loesungSagen(tf.items[i].en);
   if (p.ok) _record(tf.items[i], ok, null);
   else if (!ok) _record(tf.items[i], false, null);
 }
@@ -1258,6 +1274,8 @@ function _onWave(success, _rest, offen = 0, gezeigt = -1) {
   // fertig wurde, zählt dabei NICHT als gewusst (waveMiss) — sonst würde jedes Wort
   // als gelernt durchgewinkt, seit ein Fehler die Welle nicht mehr beendet.
   _record(_ctx.cfItem, success && !_ctx.waveMiss, _ctx.cfSuf);
+  if (_ctx.waveType !== 'truefalse') _loesungSagen(_ctx.loesung);   // Richtig/Falsch sagt es je Paar (_tfBuche)
+  _ctx.loesung = null;   // _onWave kann nach den Schlägen ein zweites Mal kommen
   // Verlorene Welle (LU-01): das Minispiel zeigt „Richtig wäre · …"; die nächste
   // Welle wartet, bis der Chip mindestens LOESUNG_MS zu sehen war.
   const loesungBis = Date.now() + LOESUNG_MS;
@@ -1336,6 +1354,13 @@ function _onWave(success, _rest, offen = 0, gezeigt = -1) {
   f.wave++;
   save();
   naechsteWelle(900);
+}
+
+// Die Lösung nach jeder Antwort vorlesen, richtig wie falsch (15.12.2026, Nutzer: „Es muss
+// immer laut ausgesprochen werden, was die Lösung ist“, wie im Vokabel-Üben).
+function _loesungSagen(text) {
+  if (!text) return;
+  try { speakWord(text); } catch (e) {}
 }
 
 const LOESUNG_MS = 1500;   // so lange steht „Richtig wäre · …" mindestens (LU-01)

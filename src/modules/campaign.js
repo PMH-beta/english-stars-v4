@@ -376,8 +376,8 @@ const FEUER_SPIELE = [
     text: 'Tippe, wenn ein Funke die goldene Linie kreuzt.' },
   { name: 'Holzturm', start: startHolzturm, anzahl: HOLZ_ANZAHL, ziel: HOLZ_ZIEL, einheit: 'Scheite gestapelt',
     text: 'Ein Scheit pendelt über dem Feuer. Tippe, wenn es über dem Stapel schwebt.' },
-  { name: 'Glühwürmchen', start: startGluehwuermchen, anzahl: GLUEH_FOLGEN.reduce((a, b) => a + b, 0), ziel: GLUEH_ZIEL, einheit: 'Töne nachgetippt',
-    text: 'Die Glühwürmchen leuchten eine Folge vor. Tippe sie nach.' },
+  { name: 'Glühwürmchen', start: startGluehwuermchen, anzahl: GLUEH_FOLGEN.length, ziel: GLUEH_ZIEL, einheit: 'Muster nachgetippt',
+    text: 'Die Glühwürmchen leuchten ein Muster vor. Tippe es ganz nach.' },
 ];
 
 // 05.12.2026: das Spiel läuft im Vollbild (Kamera aufs Feuer, Nacht, Trommel) —

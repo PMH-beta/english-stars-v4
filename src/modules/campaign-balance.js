@@ -105,10 +105,12 @@ export const HOLZ_TREFFER_PX = 26;
 export const HOLZ_PERFEKT_PX = 9;
 export const HOLZ_PENDEL_MS = [3200, 3100, 3000, 2900, 2800, 2700, 2600, 2500, 2400, 2300];   // eine Schwingung hin und zurück
 export const HOLZ_WARTE_MS = 6000;    // nicht getippt → das Scheit fällt von selbst (daneben)
-// Glühwürmchen: vier Glühwürmchen leuchten eine Folge vor, nachtippen; Folgen 1–4 lang
-// = 10 Töne, jeder richtig nachgetippte zählt.
-export const GLUEH_FOLGEN = [1, 2, 3, 4];
-export const GLUEH_ZIEL = 8;
+// Glühwürmchen: vier Glühwürmchen leuchten ein Muster vor, nachtippen. Ein Punkt nur für
+// ein ganz richtig nachgetipptes Muster (15.12.2026, Nutzer: „Das Muster muss zählen …
+// Man muss alle ausgewählt haben, um einen Punkt zu bekommen“; vorher zählte jeder Ton).
+// Sechs Muster, jedes neu gewürfelt, so viele Töne lang wie hier angegeben.
+export const GLUEH_FOLGEN = [2, 3, 3, 4, 4, 5];
+export const GLUEH_ZIEL = 4;
 export const GLUEH_ZEIGEN_MS = 520;    // je Ton beim Vorspielen
 export const GLUEH_WARTE_MS = 5000;    // so lange wartet ein Ton aufs Nachtippen
 
@@ -174,6 +176,12 @@ export const CF_TOPF_MIX = [
 // Spannungsbogen je Karte: im ersten Drittel der Reihen kommt nur die Hälfte von C
 // (der Rest geht an A), im letzten Drittel bekommt C 10 % von A, und Fälliges und
 // Schwaches wiegt dort CF_BOGEN_SPAET_W-fach.
+// Ein Topf bekommt seinen vollen Anteil nur, wenn darin genug dran ist: gemessen an der
+// Summe der Gewichte seiner Wörter im Vergleich zu CF_TOPF_VOLL neuen, fälligen Wörtern
+// (15.12.2026, Nutzer: „wieso da nur die Zahlen kommen, wo ich auch normale Wörter habe“ —
+// sieben selbst angelegte Wörter bekamen 70 % aller Aufgaben). Weniger → Anteil schrumpft
+// im selben Verhältnis, der Rest geht an die anderen Töpfe.
+export const CF_TOPF_VOLL = 20;
 export const CF_BOGEN_FRUEH_C = 0.5;
 export const CF_BOGEN_SPAET_C = 0.10;
 export const CF_BOGEN_SPAET_W = 1.5;

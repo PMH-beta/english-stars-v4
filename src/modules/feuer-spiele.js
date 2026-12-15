@@ -11,8 +11,9 @@
 // Holzturm: ein Scheit pendelt über dem Feuer; Tippen lässt es fallen. Landet es nah
 // genug über dem Stapel, zählt es (der Stapel wächst, das nächste Ziel ist das neue
 // oberste Scheit); sonst fällt es daneben und verraucht.
-// Glühwürmchen: vier Glühwürmchen, jedes mit eigenem Ton, leuchten eine Folge vor
-// (1, 2, 3, dann 4 lang); das Kind tippt sie nach. Jeder richtige Ton zählt.
+// Glühwürmchen: vier Glühwürmchen, jedes mit eigenem Ton, leuchten ein Muster vor
+// (GLUEH_FOLGEN); das Kind tippt es nach. Nur ein ganz richtiges Muster zählt, beim
+// ersten falschen Ton ist es vorbei und das nächste kommt (15.12.2026).
 
 import { FEUER_ARTEN, feuerChip, feuerTeilchen, feuerFontaene } from './campaign-feuer.js';
 import { iconHTML } from './pixel-icons.js';
@@ -375,10 +376,10 @@ export function startHolzturm(ov, opts = {}) {
 const WURM_FARBEN = ['var(--p-gold)', 'var(--p-mint)', 'var(--p-rosa)', 'var(--p-lila)'];
 
 export function startGluehwuermchen(ov, opts = {}) {
-  const anzahl = GLUEH_FOLGEN.reduce((s, l) => s + l, 0);
+  const anzahl = GLUEH_FOLGEN.length;
   return _rahmen(ov, {
-    ...opts, anzahl, ziel: GLUEH_ZIEL, einheit: 'Töne',
-    hinweis: 'Schau zu und tippe die<br>Glühwürmchen nach!',
+    ...opts, anzahl, ziel: GLUEH_ZIEL, einheit: 'Muster',
+    hinweis: 'Schau zu und tippe das<br>ganze Muster nach!',
     spielen: (api) => {
       const { spiel, W, x0, y0, hudU } = api;
       const oben = hudU + 86, unten = Math.max(oben + 120, y0 - 150);
@@ -395,7 +396,7 @@ export function startGluehwuermchen(ov, opts = {}) {
         spiel.appendChild(w);
         return w;
       });
-      const folge = [];
+      let folge = [];
       let runde = 0, pos = 0, kasten = 0, dran = false, warte = null;
       const leuchte = (i, ms = 380, cls = 'an') => {
         const w = wuermer[i];
@@ -405,6 +406,7 @@ export function startGluehwuermchen(ov, opts = {}) {
       const zeigen = () => {
         if (!api.aktiv()) return;
         if (runde >= GLUEH_FOLGEN.length) { api.spaeter(() => api.ende(), 500); return; }
+        folge = [];   // jedes Muster neu
         while (folge.length < GLUEH_FOLGEN[runde]) {
           let z;
           do { z = Math.floor(Math.random() * 4); } while (folge.length && z === folge[folge.length - 1] && Math.random() < 0.7);
@@ -439,18 +441,18 @@ export function startGluehwuermchen(ov, opts = {}) {
           gluehTon(i);
           const p = lagen[i];
           api.teilchen(p.x, p.y, { n: 9, farben: FUNKEN_FARBEN, weit: 40, groessen: [4, 6] });
+          pos++;
+          if (pos < folge.length) { warteAuf(); return; }
+          api.werte(kasten++, true, false);   // ganzes Muster richtig: ein Punkt
+          api.feuerAuf();
         } else {
           api.spaeter(() => leuchte(soll, 420), 260);   // zeigt das richtige
           api.urteil(i < 0 ? 'Zu spät' : 'Daneben', 'daneben', lagen[soll].x, lagen[soll].y - 40);
+          api.werte(kasten++, false, false);   // ein falscher Ton: das Muster zählt nicht
         }
-        api.werte(kasten++, ok, false, ok);   // richtig: der Ton des Glühwürmchens genügt
-        if (ok) api.feuerAuf();
-        pos++;
-        if (pos >= folge.length) {
-          dran = false;
-          runde++;
-          api.spaeter(zeigen, ok ? 700 : 1000);
-        } else warteAuf();
+        dran = false;
+        runde++;
+        api.spaeter(zeigen, ok ? 800 : 1200);
       };
       api.beiTipp(({ x, y }) => {
         if (!dran) return;
