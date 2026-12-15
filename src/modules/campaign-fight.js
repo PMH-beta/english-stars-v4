@@ -315,10 +315,12 @@ function _topfMix() {
 // Topf auswürfeln; leere Töpfe geben ihren Anteil an die anderen ab. Ein Topf, in dem
 // gerade wenig dran ist (wenige Wörter oder alle eben erst gefragt), bekommt nur einen
 // Teil seines Anteils (CF_TOPF_VOLL) — sonst kamen sieben eigene Wörter immer wieder.
+// Ohne `gewicht` (Verben) zählt wie früher nur, ob ein Topf etwas enthält.
 function _waehleTopf(toepfe, mix, gewicht) {
   const voll = CF_TOPF_VOLL * 3 * CF_W_FAELLIG;   // so viel wiegen CF_TOPF_VOLL neue, fällige Wörter
   const anteil = {};
   for (const k of ['a', 'b', 'c']) {
+    if (!gewicht) { anteil[k] = toepfe[k].length ? mix[k] : 0; continue; }
     const masse = toepfe[k].reduce((s, v) => s + (gewicht(v) || 0), 0);
     anteil[k] = masse > 0 ? mix[k] * Math.min(1, masse / voll) : 0;
   }
