@@ -6,7 +6,7 @@ import { iconHTML } from './pixel-icons.js';
 import { persist } from './storage.js';
 import { markDirty } from './sync.js';
 import { commitDirty } from './dialog.js';
-import { schuljahrJetzt, schuljahrBereinigt, schuljahrVon, schuljahrWaehlen, jahrAktiv, jahrName, jahrGruppen, neuesJahrSteht } from './schuljahr.js';
+import { schuljahrJetzt, schuljahrBereinigt, schuljahrVon, schuljahrWaehlen, jahrAktiv, jahrName, jahrGruppen, jahrZu, neuesJahrSteht } from './schuljahr.js';
 
 const JAHRE_ZURUECK = 12;   // so weit geht es im Fenster zurück (Nachholen)
 
@@ -75,8 +75,9 @@ let _offen = null;   // läuft schon ein Fenster? (doppelt getippt)
 /**
  * Das Fenster. mitRolle: erst „Für die Schule“ / „Einfach so“ (Figur anlegen),
  * sonst nur das Jahr. Gibt es schon Schuljahre, legt es eines an (Knopf in der
- * Kopfzeile): neuer oder älter, bis ein Jahr voraus; das eigene „hast du schon“, ein
- * anderes vorhandenes wird wieder das, in das neue Sammlungen kommen. pflicht: ohne
+ * Kopfzeile, wo früher der Schnellmodus stand): das jetzige oder ein älteres, nie eines
+ * in der Zukunft (Nutzer 15.12.2026: „die Zukunft geht ja nicht“); das eigene „hast du
+ * schon“, ein anderes vorhandenes wird wieder das, in das neue Sammlungen kommen. pflicht: ohne
  * Abbrechen, auch das Zurück des Geräts lässt es offen. Gibt true, wenn gewählt.
  */
 export function schuljahrFenster({ mitRolle = false, pflicht = false } = {}) {
@@ -86,11 +87,12 @@ export function schuljahrFenster({ mitRolle = false, pflicht = false } = {}) {
   const bisher = alt?.starts.length ? jahrAktiv(alt) : null;
   const anlegen = !mitRolle && bisher != null;
   const neu = anlegen && neuesJahrSteht(alt);   // „Neues Schuljahr“ steht an
-  const bis = anlegen ? jetzt + 1 : jetzt;   // ein Jahr voraus nur beim Anlegen
   const vorhanden = new Set(anlegen ? jahrGruppen(alt, _sammlungen()).map((g) => g.jahr) : []);
+  // Ein noch leeres Jahr bleibt beim Wechsel nicht stehen: dann kein „bleibt darunter“.
+  const bisherLeer = anlegen && !_sammlungen().some((d) => jahrZu(alt, d.createdAt) === bisher);
   let rolle = mitRolle ? (alt?.rolle || null) : 'schueler';
   // Vorausgewählt ist das jetzige Schuljahr; wer schon eines hat, sieht seines.
-  let jahr = neu || bisher == null ? jetzt : Math.min(bisher, bis);
+  let jahr = neu || bisher == null ? jetzt : Math.min(bisher, jetzt);
   const n = _sammlungen().length;
 
   const ov = document.createElement('div');
@@ -123,8 +125,8 @@ export function schuljahrFenster({ mitRolle = false, pflicht = false } = {}) {
     }
     if (jahr === bisher) return 'Das hast du schon. Neue Sammlungen kommen hierhin.';
     if (vorhanden.has(jahr)) return `Das hast du schon. Neue Sammlungen kommen dann wieder in ${jahrName(jahr)}.`;
-    if (jahr < bisher) return `Zum Nachholen: Neue Sammlungen kommen in ${jahrName(jahr)}. Alles aus ${jahrName(bisher)} bleibt darunter.`;
-    return `Neue Sammlungen kommen in ${jahrName(jahr)}.${jahr > jetzt ? ` Es beginnt am 1. August ${jahr}.` : ''} Alles aus ${jahrName(bisher)} bleibt zum Aufklappen darunter.`;
+    const bleibt = bisherLeer ? '' : ` Alles aus ${jahrName(bisher)} bleibt zum Aufklappen darunter.`;
+    return `${jahr < bisher ? 'Zum Nachholen: ' : ''}Neue Sammlungen kommen in ${jahrName(jahr)}.${bleibt}`;
   };
   const malen = () => {
     ov.querySelectorAll('.sj-rolle').forEach((b) => {
@@ -135,7 +137,7 @@ export function schuljahrFenster({ mitRolle = false, pflicht = false } = {}) {
     $('.sj-klappe').classList.toggle('is-offen', rolle === 'schueler');
     $('.sj-klappe-innen').inert = rolle !== 'schueler';
     $('.sj-wert-zahl').textContent = jahrName(jahr);
-    $('[data-schritt="1"]').disabled = jahr >= bis;
+    $('[data-schritt="1"]').disabled = jahr >= jetzt;
     $('[data-schritt="-1"]').disabled = jahr <= jetzt - JAHRE_ZURUECK;
     $('.sj-hinweis').textContent = hinweis();
     const ok = $('.sj-ok');
