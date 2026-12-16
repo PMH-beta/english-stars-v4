@@ -478,11 +478,12 @@ export function petLabel(petIdx) {
  * Gefährte als <img>-Tag. `locked` zeigt die graue Silhouette für
  * „noch nicht freigespielt" (Screen 8.10).
  */
-export function petURL(petIdx, colorIdx, { scale = 2, locked = false } = {}) {
+export function petURL(petIdx, colorIdx, { scale = 2, locked = false, farbe = null } = {}) {
+  // farbe: Farbe mit Zubehör am Hals ('#hex|typ:which', gefaehrteFarbe), sonst die Fellfarbe.
   const s = Math.max(1, Math.round(scale));
-  const kind = petKind(petIdx);
-  const k = 'pet:' + kind + ':' + (locked ? 'x' : petColorHex(petIdx, colorIdx)) + ':' + s;
-  return _cache.get(k) || _merken(k, (locked ? renderPetSilhouette(kind, s) : renderPet(kind, petColorHex(petIdx, colorIdx), s)).toDataURL('image/png'));
+  const kind = petKind(petIdx), hex = farbe || petColorHex(petIdx, colorIdx);
+  const k = 'pet:' + kind + ':' + (locked ? 'x' : hex) + ':' + s;
+  return _cache.get(k) || _merken(k, (locked ? renderPetSilhouette(kind, s) : renderPet(kind, hex, s)).toDataURL('image/png'));
 }
 export function petTag(petIdx, colorIdx, opts = {}) {
   return `<img src="${petURL(petIdx, colorIdx, opts)}" alt="" style="image-rendering:pixelated;display:block;flex:none">`;

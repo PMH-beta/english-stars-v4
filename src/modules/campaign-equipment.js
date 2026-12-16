@@ -390,16 +390,22 @@ export function vorschauGearMap(type, which) {
   if (it) g[it.slot] = it;
   return g;
 }
-// Nur die Werte, die sich ändern — Zeilen wie im Profil-Vergleich: der neue Wert in
-// Farbe ← der jetzige (mint = besser, rosa = schlechter). '' = nichts ändert sich.
+// Nur die Werte, die sich beim Anlegen ändern: davor die Änderung als Chip, rechts der
+// jetzige Wert (wie im Profil). '' = nichts ändert sich.
 export function vorschauWerteHTML(type, which) {
   const it = _vorschauItem(type, which);
   if (!it) return '';
   const c = _eq(), cur = _statVals(c.equipment), neu = _statVals(c.equipment, { key: _slotKeyOf(it), it });
-  return _werteBlock(STAT_DEFS.filter((d) => neu[d.key] !== cur[d.key]).map((d) =>
-    `<div class="pf-wert ${neu[d.key] > cur[d.key] ? 'is-plus' : 'is-minus'}">${iconHTML(d.px, 14)}<span class="pf-wert-lbl">${d.label}</span>`
-    + `<span class="p-wachs"></span><span class="pf-wert-vorschau">${d.fmt(neu[d.key])}</span><span class="pf-wert-pfeil">←</span>`
-    + `<span class="pf-wert-zahl">${d.fmt(cur[d.key])}</span></div>`));
+  return _aenderung(cur, neu, cur);
+}
+// Geänderte Werte als Zeilen im Look des getragenen Teils (Nutzer 16.12.2026: „mit diesem
+// grünen … beziehungsweise dann halt rot … den Look and Feel für alles andere übernehmen“):
+// Zeile mint bzw. rosa, davor die Änderung als Chip (grün +, rot −), rechts der Wert aus `wert`.
+function _aenderung(von, nach, wert) {
+  return _werteBlock(STAT_DEFS.filter((d) => nach[d.key] !== von[d.key]).map((d) =>
+    `<div class="pf-wert ${nach[d.key] > von[d.key] ? 'is-plus' : 'is-minus'}">${iconHTML(d.px, 14)}<span class="pf-wert-lbl">${d.label}</span>`
+    + `<span class="p-wachs"></span><span class="pf-wert-beitrag">${_anteil(d.key, nach[d.key] - von[d.key])}</span>`
+    + `<span class="pf-wert-zahl">${d.fmt(wert[d.key])}</span></div>`));
 }
 // Werte-Zeilen als Tabelle; ab 3 Zeilen zwei Tabellen nebeneinander wie im Profil, damit das
 // Teil-Fenster bei jedem Teil gleich hoch bleiben kann. '' ohne Zeilen.
@@ -419,22 +425,20 @@ export function teilWerte(type) {
   const key = it && _wornKeyOf(c, it);
   if (!key) return { kopf: 'Gegenüber jetzt', html: vorschauWerteHTML(type, 'pp') };
   const cur = _statVals(c.equipment), ohne = _statVals({ ...c.equipment, [key]: key === 'weapon' ? 'none' : null });
-  return { kopf: 'Das bringt es dir gerade', html: _werteBlock(STAT_DEFS.filter((d) => cur[d.key] !== ohne[d.key]).map((d) =>
-    `<div class="pf-wert ${cur[d.key] > ohne[d.key] ? 'is-plus' : 'is-minus'}">${iconHTML(d.px, 14)}<span class="pf-wert-lbl">${d.label}</span>`
-    + `<span class="p-wachs"></span><span class="pf-wert-beitrag">${_anteil(d.key, cur[d.key] - ohne[d.key])}</span>`
-    + `<span class="pf-wert-zahl">${d.fmt(cur[d.key])}</span></div>`)) };
+  return { kopf: 'Das bringt es dir gerade', html: _aenderung(ohne, cur, cur) };
 }
 
 // Station fertig geschmiedet (Nutzer 16.12.2026: „dann wird es automatisch angezogen …
 // Das Ding ist jetzt automatisch angelegt“): das neue Teil in sein Fach legen. Gibt die
-// Werte-Zeilen „gegenüber vorher“ zurück (vor dem Anlegen gerechnet), null ohne Teil.
+// Werte-Zeilen „gegenüber vorher“ zurück (Chip = Änderung, rechts der neue Wert), null ohne Teil.
 export function teilAnlegen(idx) {
   const it = _itemById(`f:${idx}:pp`);
   if (!it) return null;
-  const html = vorschauWerteHTML(it.type, 'pp');
-  _equipInto(_eq(), it);
+  const c = _eq(), vorher = _statVals(c.equipment);
+  _equipInto(c, it);
   _save();
-  return { type: it.type, html };
+  const nachher = _statVals(c.equipment);
+  return { type: it.type, html: _aenderung(vorher, nachher, nachher) };
 }
 
 // Angewählter Slot — zu Beginn KEINER: die Startansicht ist nur der Charakter
@@ -455,15 +459,18 @@ const _anzeigeName = (it) => it.name.replace(/\s*✨$/, '');
 
 // Bild eines Teils (Gegenstand aus pixel-world-fine.js, Stahl bzw. Gold).
 // Der goldene Gefährte schillert auch klein (Holo-Fell, F-97).
-const _schillert = (it) => it.slot === 'companion' && it.which === 'pp';
+// Nur der Gefährte selbst schillert — Halsband und Co. sind seit „nur Gold“ (16.12.2026) auch
+// 'pp', das Tier trägt sie aber mit normalem Fell (wie auf der Bühne und im Kampf).
+const _schillert = (it) => it.type === 'gefaehrte' && it.which === 'pp';
 const _teilBild = (it, scale) => _schillert(it) ? itemHoloHTML(it.type, it.which, scale) : itemTag(it.type, it.which, scale);
 
 function _slotTile(c, key) {
   const meta = SLOTS[key];
   const it = _wornItem(c, key);
-  // Im Fach „Gefährte“ steht das eigene Tier des Kindes (8.1), sonst das Teil.
+  // Im Fach „Gefährte“ steht das eigene Tier des Kindes (8.1) mit seinem Zubehör am Hals,
+  // sonst das Teil.
   const inner = !it ? iconHTML(meta.px, 28, { cls: 'pf-fach-leer' })
-    : key === 'companion' ? (_schillert(it) ? petHoloHTML(ensureAvatar(window.SD).pet, ensureAvatar(window.SD).petColor, 1) : petSVG(ensureAvatar(window.SD), { scale: 1 }))
+    : key === 'companion' ? (_schillert(it) ? petHoloHTML(ensureAvatar(window.SD).pet, ensureAvatar(window.SD).petColor, 1) : petSVG(ensureAvatar(window.SD), { scale: 1, comp: it }))
     : _teilBild(it, 1);
   const title = it ? `${_anzeigeName(it)} (${it.parts}/${SLOTS_PER_FORM} Teile)` : `${meta.name}: ${meta.desc}`;
   return `<button class="pf-fach${it ? ' is-voll' : ''}${key === _selSlot ? ' is-aktiv' : ''}" data-slot="${key}" title="${title}">`
@@ -545,16 +552,18 @@ function _werteTabellen(cur, vorschau, vorher, ohne) {
     const w = ohne ? ohne[d.key] : a;
     let cls = '', links = '';
     if (v !== a) {
-      // Vorschau: neuer Wert in Farbe ← aktueller Wert (bleibt, wo er ist).
+      // Vorschau: die Änderung als Chip, der aktuelle Wert bleibt, wo er ist (seit 16.12.2026
+      // im Look des getragenen Teils statt „neu ← jetzt“).
       cls = v > a ? ' is-plus' : ' is-minus';
-      links = `<span class="pf-wert-vorschau">${d.fmt(v)}</span><span class="pf-wert-pfeil">←</span>`;
+      links = `<span class="pf-wert-beitrag">${_anteil(d.key, v - a)}</span>`;
     } else if (w !== a) {
       // Getragenes Teil angewählt: was es beiträgt, als Chip vor dem Wert.
       cls = a > w ? ' is-plus' : ' is-minus';
       links = `<span class="pf-wert-beitrag">${_anteil(d.key, a - w)}</span>`;
     } else if (o !== a) {
-      // Gerade angelegt bzw. abgelegt: die Zeile leuchtet.
+      // Gerade angelegt bzw. abgelegt: die Zeile leuchtet, der Chip zeigt die Änderung.
       cls = a > o ? ' is-plus' : ' is-minus';
+      links = `<span class="pf-wert-beitrag">${_anteil(d.key, a - o)}</span>`;
     }
     return `<div class="pf-wert${cls}">${iconHTML(d.px, 14)}<span class="pf-wert-lbl">${d.label}</span>`
       + `<span class="p-wachs"></span>${links}<span class="pf-wert-zahl">${d.fmt(a)}</span></div>`;

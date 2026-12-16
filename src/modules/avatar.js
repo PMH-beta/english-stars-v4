@@ -182,6 +182,7 @@ export function petSVG(cfg, opts = {}) {
   return petTag(cfg.pet, cfg.petColor, {
     scale: Math.max(1, Math.round(opts.scale ?? 2)),
     locked: !!opts.locked,
+    farbe: opts.comp ? gefaehrteFarbe(petColorHex(cfg.pet, cfg.petColor), opts.comp) : null,
   });
 }
 

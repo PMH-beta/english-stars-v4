@@ -4324,13 +4324,9 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
 .pf-wert.is-minus::before{ background:#FFE5E7; }
 .pf-wert-lbl{ font:800 11px var(--p-font); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
 .pf-wert-zahl{ font:900 12px var(--p-font); white-space:nowrap; flex:none; }
-/* Vergleich (Wunsch des Nutzers 15.10.2026): der aktuelle Wert bleibt rechts, wo er
-   ist; links davon der neue Wert groß ← (Zeile mint = besser, rosa = schlechter).
-   Ohne Pfeile hoch/runter und ohne Animation — die Werte ändern sich einfach. */
-.pf-wert-vorschau{ font:900 14px var(--p-font); white-space:nowrap; flex:none; }
-.pf-wert-pfeil{ font:800 10px var(--p-font); color:var(--p-text-2); flex:none; margin:0 -1px; }
-/* Getragenes Teil angewählt (Nutzer 16.12.2026: „dann sehe ich nicht den Wert, den es
-   verbessert“): die Zeilen, die es verbessert, leuchten mint, davor sein Anteil als Chip. */
+/* Jede Änderung eines Werts (Nutzer 16.12.2026: getragenes Teil „mit diesem grünen …
+   beziehungsweise dann halt rot“, dann „für alles andere übernehmen“): Zeile mint bzw.
+   rosa, davor die Änderung als Chip; der Wert rechts bleibt, wo er ist. */
 .pf-wert-beitrag{
   flex:none; padding:0 5px; border-radius:6px; background:var(--p-richtig); color:var(--p-ink);
   font:900 10px/16px var(--p-font); white-space:nowrap;
