@@ -242,14 +242,14 @@ export function uvTeilMeldung() {
   const fertig = steps.filter((s) => s.lit).length;
   const ob = forgeObject(c.idx, 'pp');
   if (fertig >= steps.length && ob.type === 'gefaehrte') {
-    return { icon: '🐾', title: 'Gefährte freigespielt!', body: `Alle ${steps.length} Teile geschafft! Dein Gefährte wartet jetzt im Profil unter Ausrüstung.`, ok: 'Super!' };
+    return { icon: '🐾', title: 'Gefährte freigespielt!', body: `Alle ${steps.length} Teile geschafft! Dein Gefährte wartet jetzt im Profil unter Ausrüstung.`, ok: 'Super!', fertigIdx: c.idx };
   }
   const name = objektName(ob.type, 'pp');
   const art = _ARTIKEL[ob.type] || 'der', viele = _MEHRZAHL.has(ob.type);
   // Mit Artikel: „der Schillernde Gefährte" (nicht „der Schillernder …").
   const mitArtikel = `${art} ${name.replace(/^Schillernder /, 'Schillernde ')}`;
   if (fertig >= steps.length) {
-    return { icon: '🏆', title: `${name} fertig!`, body: `Alle ${steps.length} Teile geschafft! ${mitArtikel[0].toUpperCase()}${mitArtikel.slice(1)} ${viele ? 'warten' : 'wartet'} jetzt im Profil unter Ausrüstung.`, ok: 'Super!' };
+    return { fertigIdx: c.idx, icon: '🏆', title: `${name} fertig!`, body: `Alle ${steps.length} Teile geschafft! ${mitArtikel[0].toUpperCase()}${mitArtikel.slice(1)} ${viele ? 'warten' : 'wartet'} jetzt im Profil unter Ausrüstung.`, ok: 'Super!' };
   }
   const rest = steps.length - fertig;
   return { icon: '⚒️', title: `Teil ${fertig} von ${steps.length} geschmiedet!`, body: `Noch ${rest} ${rest === 1 ? 'Teil' : 'Teile'}, dann ${viele ? 'kommen' : 'kommt'} ${mitArtikel} ins Profil.`, ok: 'Weiter' };

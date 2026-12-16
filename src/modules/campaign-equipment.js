@@ -62,9 +62,10 @@ export function objectInfoRows(type, which, fertig) {
   if (ob.slot === 'weapon') {
     const dmg = WEAPON_BASE_DMG + SLOTS_PER_FORM + (type === 'schwert' ? PERK_SCHWERT_DMG : 0) + (gold ? WEAPON_GOLD_BONUS : 0);
     const perkPx = { dolch: 'boots', speer: 'crown', axt: 'orb', stab: 'glove', streitkolben: 'helm' }[type] || 'sword';
+    const vt = waffenVorteil(type);   // mit Feld der Karte, wenn der Vorteil nur gegen eine Gegner-Art wirkt
     const rows = [
       { px: 'sword', label: 'Schaden', wert: String(dmg), sub: bald },
-      { px: perkPx, label: 'Eigenschaft', wert: ohneEmoji(WEAPON_PERK[type]?.text) },
+      { px: vt?.px || perkPx, knoten: vt?.knoten, label: 'Eigenschaft', wert: vt?.text || ohneEmoji(WEAPON_PERK[type]?.text) },
     ];
     if (!gold) rows.push({ px: 'coin', label: 'Gold-Fassung', wert: `+${WEAPON_GOLD_BONUS} Schaden`, sub: 'mit dem Past Participle' });
     rows.push({ px: 'glove', label: 'Ohne Waffe (Faust)', wert: String(FIST_DMG) });
@@ -395,11 +396,45 @@ export function vorschauWerteHTML(type, which) {
   const it = _vorschauItem(type, which);
   if (!it) return '';
   const c = _eq(), cur = _statVals(c.equipment), neu = _statVals(c.equipment, { key: _slotKeyOf(it), it });
-  const zeilen = STAT_DEFS.filter((d) => neu[d.key] !== cur[d.key]).map((d) =>
+  return _werteBlock(STAT_DEFS.filter((d) => neu[d.key] !== cur[d.key]).map((d) =>
     `<div class="pf-wert ${neu[d.key] > cur[d.key] ? 'is-plus' : 'is-minus'}">${iconHTML(d.px, 14)}<span class="pf-wert-lbl">${d.label}</span>`
     + `<span class="p-wachs"></span><span class="pf-wert-vorschau">${d.fmt(neu[d.key])}</span><span class="pf-wert-pfeil">←</span>`
-    + `<span class="pf-wert-zahl">${d.fmt(cur[d.key])}</span></div>`).join('');
-  return zeilen ? `<div class="pf-werte p-tv-werte"><div class="pf-werte-tabelle">${zeilen}</div></div>` : '';
+    + `<span class="pf-wert-zahl">${d.fmt(cur[d.key])}</span></div>`));
+}
+// Werte-Zeilen als Tabelle; ab 3 Zeilen zwei Tabellen nebeneinander wie im Profil, damit das
+// Teil-Fenster bei jedem Teil gleich hoch bleiben kann. '' ohne Zeilen.
+function _werteBlock(zeilen) {
+  if (!zeilen.length) return '';
+  if (zeilen.length < 3) return `<div class="pf-werte p-tv-werte"><div class="pf-werte-tabelle">${zeilen.join('')}</div></div>`;
+  const h = Math.ceil(zeilen.length / 2);
+  return `<div class="pf-werte"><div class="pf-werte-tabelle">${zeilen.slice(0, h).join('')}</div><div class="pf-werte-tabelle">${zeilen.slice(h).join('')}</div></div>`;
+}
+
+// Werte-Block fürs Teil-Fenster (16.12.2026): Wird das Teil getragen, steht da, was es
+// gerade bringt (mint, Anteil als Chip); sonst, was sich beim Anlegen ändern würde.
+// { kopf, html } — html '' heißt: nichts ändert sich.
+export function teilWerte(type) {
+  const c = _eq();
+  const it = forgedItems().find((i) => i.type === type);
+  const key = it && _wornKeyOf(c, it);
+  if (!key) return { kopf: 'Gegenüber jetzt', html: vorschauWerteHTML(type, 'pp') };
+  const cur = _statVals(c.equipment), ohne = _statVals({ ...c.equipment, [key]: key === 'weapon' ? 'none' : null });
+  return { kopf: 'Das bringt es dir gerade', html: _werteBlock(STAT_DEFS.filter((d) => cur[d.key] !== ohne[d.key]).map((d) =>
+    `<div class="pf-wert ${cur[d.key] > ohne[d.key] ? 'is-plus' : 'is-minus'}">${iconHTML(d.px, 14)}<span class="pf-wert-lbl">${d.label}</span>`
+    + `<span class="p-wachs"></span><span class="pf-wert-beitrag">${_anteil(d.key, cur[d.key] - ohne[d.key])}</span>`
+    + `<span class="pf-wert-zahl">${d.fmt(cur[d.key])}</span></div>`)) };
+}
+
+// Station fertig geschmiedet (Nutzer 16.12.2026: „dann wird es automatisch angezogen …
+// Das Ding ist jetzt automatisch angelegt“): das neue Teil in sein Fach legen. Gibt die
+// Werte-Zeilen „gegenüber vorher“ zurück (vor dem Anlegen gerechnet), null ohne Teil.
+export function teilAnlegen(idx) {
+  const it = _itemById(`f:${idx}:pp`);
+  if (!it) return null;
+  const html = vorschauWerteHTML(it.type, 'pp');
+  _equipInto(_eq(), it);
+  _save();
+  return { type: it.type, html };
 }
 
 // Angewählter Slot — zu Beginn KEINER: die Startansicht ist nur der Charakter
@@ -490,17 +525,33 @@ function _vorschauWerte(c) {
   return it && !_wornKeyOf(c, it) ? _statVals({ ...c.equipment, [_slotKeyOf(it)]: it.id }) : null;
 }
 
-function _statsHtml(c) { return _werteTabellen(_statVals(c.equipment), _vorschauWerte(c), _vorherWerte); }
-function _werteTabellen(cur, vorschau, vorher) {
+// Werte OHNE das angewählte, getragene Teil (Nutzer 16.12.2026: „wenn ich … meine angelegte
+// Waffe … anklicke, dann sehe ich nicht den Wert, den es verbessert“) — die Tabellen zeigen
+// daraus, was das Teil beiträgt. Eine abgelegte Waffe ist die Faust ('none').
+function _ohneWerte(c) {
+  const it = _selectedItem(), key = it && _wornKeyOf(c, it);
+  return key ? _statVals({ ...c.equipment, [key]: key === 'weapon' ? 'none' : null }) : null;
+}
+// Anteil als Chip: „+6“, „+3 s“, „+10 %“, „+1×“.
+const _EINHEIT = { guards: '×', time: ' s', dodge: ' %', comp: '×' };
+const _anteil = (key, n) => `${n > 0 ? '+' : '−'}${String(Math.round(Math.abs(n) * 10) / 10).replace('.', ',')}${_EINHEIT[key] || ''}`;
+
+function _statsHtml(c) { return _werteTabellen(_statVals(c.equipment), _vorschauWerte(c), _vorherWerte, _ohneWerte(c)); }
+function _werteTabellen(cur, vorschau, vorher, ohne) {
   const tiles = STAT_DEFS.map(d => {
     const a = cur[d.key];
     const o = vorher ? vorher[d.key] : a;
     const v = vorschau ? vorschau[d.key] : a;
+    const w = ohne ? ohne[d.key] : a;
     let cls = '', links = '';
     if (v !== a) {
       // Vorschau: neuer Wert in Farbe ← aktueller Wert (bleibt, wo er ist).
       cls = v > a ? ' is-plus' : ' is-minus';
       links = `<span class="pf-wert-vorschau">${d.fmt(v)}</span><span class="pf-wert-pfeil">←</span>`;
+    } else if (w !== a) {
+      // Getragenes Teil angewählt: was es beiträgt, als Chip vor dem Wert.
+      cls = a > w ? ' is-plus' : ' is-minus';
+      links = `<span class="pf-wert-beitrag">${_anteil(d.key, a - w)}</span>`;
     } else if (o !== a) {
       // Gerade angelegt bzw. abgelegt: die Zeile leuchtet.
       cls = a > o ? ' is-plus' : ' is-minus';
@@ -513,18 +564,33 @@ function _werteTabellen(cur, vorschau, vorher) {
     + `<div class="pf-werte-tabelle">${tiles.slice(half).join('')}</div></div>`;
 }
 
+// Feld der Karte im Kleinen (wie in campaign.js NODE: Farbe und Zeichen) — zeigt bei den
+// Waffen-Vorteilen, gegen welche Gegner sie wirken (Nutzer 16.12.2026: „mit so kleinen
+// Icons … +2 Schaden gegen Bosse oder … an Wortgeistern“).
+const _KNOTEN = { fight: ['sword', 'var(--p-pfirsich)'], irregular: ['portal', 'var(--p-lila)'], boss: ['crown', 'var(--p-lila)'] };
+export const knotenKachel = (k) => `<span class="pf-knoten" style="background:${_KNOTEN[k][1]}">${iconHTML(_KNOTEN[k][0], 14)}</span>`;
+// Bild einer Bonus-Zeile: Feld der Karte oder Pixel-Icon.
+export const bonusBild = (b) => (b.knoten ? knotenKachel(b.knoten) : iconHTML(b.px, 14));
+// Der Vorteil einer Waffe als Zeile (Info, Vorschau, Profil).
+export function waffenVorteil(type) {
+  if (type === 'schwert') return { px: 'sword', text: `+${PERK_SCHWERT_DMG} Schaden` };
+  if (type === 'dolch') return { px: 'boots', text: `+${Math.round(PERK_DOLCH_DODGE * 100)} % Ausweichen` };
+  if (type === 'stab') return { px: 'glove', text: `+${PERK_STAB_MS / 1000} s Zeit pro Minispiel` };
+  if (type === 'streitkolben') return { px: 'helm', text: `+${PERK_KOLBEN_GUARD}× Abwehr` };
+  if (type === 'speer') return { knoten: 'boss', text: `+${PERK_SPEER_BOSS} Schaden gegen Bosse` };
+  if (type === 'axt') return { knoten: 'irregular', text: `+${PERK_AXT_ELITE} Schaden auf Portal-Feldern` };
+  if (type === 'bogen') return { knoten: 'fight', text: `+${PERK_BOGEN_FIGHT} Schaden auf Schwert-Feldern` };
+  if (type === 'hammer') return { px: 'sword', text: `Erste Welle: ${PERK_HAMMER_MULT}× Schaden` };
+  return null;
+}
+
 // ALLE Verbesserungen eines Items als kurze Zahlen-Zeilen, je mit dem
-// Pixel-Icon des passenden Werts (Krone = Bosse wie im Entwurf).
+// Pixel-Icon des passenden Werts bzw. dem Feld der Karte.
 function _itemBonuses(it) {
   if (it.slot === 'weapon') {
     const out = [{ px: 'sword', text: `${it.dmg} Schaden` }];
-    if (it.type === 'dolch') out.push({ px: 'boots', text: `+${Math.round(PERK_DOLCH_DODGE * 100)} % Ausweichen` });
-    if (it.type === 'stab') out.push({ px: 'glove', text: `+${PERK_STAB_MS / 1000} s Zeit` });
-    if (it.type === 'streitkolben') out.push({ px: 'helm', text: `+${PERK_KOLBEN_GUARD}× Abwehr` });
-    if (it.type === 'speer') out.push({ px: 'crown', text: `+${PERK_SPEER_BOSS} Schaden gegen Bosse` });
-    if (it.type === 'axt') out.push({ px: 'orb', text: `+${PERK_AXT_ELITE} Schaden an Elite` });
-    if (it.type === 'bogen') out.push({ px: 'sword', text: `+${PERK_BOGEN_FIGHT} Schaden an Wortgeistern` });
-    if (it.type === 'hammer') out.push({ px: 'sword', text: `1. Welle ×${PERK_HAMMER_MULT} Schaden` });
+    const v = it.type !== 'schwert' && waffenVorteil(it.type);   // Schwert: das +1 steckt schon im Schaden
+    if (v) out.push(v);
     return out;
   }
   if (_teilWirkung(it.type, it.which)) return _wirkZeilen(_teilWirkung(it.type, it.which));
@@ -548,7 +614,7 @@ function _previewHtml(c) {
     <span class="pf-teil-bild">${_teilBild(it, 2)}</span>
     <div class="pf-teil-info">
       <div class="pf-teil-kopf"><span class="pf-teil-name">${_anzeigeName(it)}</span></div>
-      ${_itemBonuses(it).map(b => `<div class="pf-bonus">${iconHTML(b.px, 14)}${b.text}</div>`).join('')}
+      ${_itemBonuses(it).map(b => `<div class="pf-bonus">${bonusBild(b)}${b.text}</div>`).join('')}
     </div>
     <button class="pf-anlegen${wornKey ? '' : ' is-anlegen'}" data-equip="${it.id}">${wornKey ? iconHTML('close', 14) + 'Ablegen' : 'Anlegen'}</button>
   </div>`;

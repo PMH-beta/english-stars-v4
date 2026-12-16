@@ -4329,6 +4329,18 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
    Ohne Pfeile hoch/runter und ohne Animation — die Werte ändern sich einfach. */
 .pf-wert-vorschau{ font:900 14px var(--p-font); white-space:nowrap; flex:none; }
 .pf-wert-pfeil{ font:800 10px var(--p-font); color:var(--p-text-2); flex:none; margin:0 -1px; }
+/* Getragenes Teil angewählt (Nutzer 16.12.2026: „dann sehe ich nicht den Wert, den es
+   verbessert“): die Zeilen, die es verbessert, leuchten mint, davor sein Anteil als Chip. */
+.pf-wert-beitrag{
+  flex:none; padding:0 5px; border-radius:6px; background:var(--p-richtig); color:var(--p-ink);
+  font:900 10px/16px var(--p-font); white-space:nowrap;
+}
+.pf-wert.is-minus .pf-wert-beitrag{ background:var(--p-falsch-stark); }
+/* Vorteil gegen eine Gegner-Art: das Feld der Karte im Kleinen (Farbe und Zeichen wie dort). */
+.pf-knoten{
+  flex:none; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center;
+  border:var(--p-rahmen); border-radius:7px;
+}
 
 /* Tasche: alle Teile des angewählten Fachs, 6 je Zeile. */
 .pf-tasche-kopf{ display:flex; align-items:center; justify-content:space-between; gap:7px; margin-top:14px; }
@@ -4638,21 +4650,22 @@ span.am-haelfte{ cursor:default; }
 .am-tafel-kopf{ display:flex; align-items:center; gap:7px; font:900 12px var(--p-font); color:var(--p-ink); }
 .am-tafel-kopf b{ font:900 14px var(--p-font); }
 .am-tafel .fw-bar{ margin-top:8px; }
-.am-verben{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
-.am-verb{
-  display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 8px;
-  border:var(--p-rahmen); border-radius:10px; background:var(--p-karte-hell);
-  font:800 12px var(--p-font); color:var(--p-ink);
-}
-.am-verb small{ font:900 9px var(--p-font); letter-spacing:.04em; color:var(--p-text-2); }
-.am-verb.is-sitzt{ background:var(--p-gold); }
-.am-verb.is-sitzt small{ color:var(--p-ink); }
 .am-tafel-text{ margin-top:9px; font:700 11px/1.4 var(--p-font); color:var(--p-text-2); }
 .am-tafel-text b{ font-weight:900; color:var(--p-ink); }
 .am-los{ height:52px; background:var(--p-gold); font-size:13px; }
-.fw-formen{ font-weight:700; color:var(--p-text-2); }
-.fw-n{ font-weight:900; color:var(--p-gold-dunkel); }
-.fw-n.done{ color:var(--p-ink); }
+/* Wörter anzeigen (16.12.2026): Tabelle mit Kopfzeile, je Verb das deutsche Wort klein
+   darüber und die drei Formen in drei gleich breiten Spalten. */
+.fw-tabelle{ margin-top:12px; border:var(--p-rahmen); border-radius:16px; background:var(--p-karte-hell); overflow:hidden; text-align:left; }
+.fw-drei{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.fw-drei > *{ min-width:0; overflow-wrap:anywhere; }
+.fw-kopfzeile{ padding:8px 12px; background:var(--p-gold-hell); border-bottom:var(--p-rahmen);
+  font:900 9px var(--p-font); letter-spacing:var(--p-ls-mikro); text-transform:uppercase; color:var(--p-ink); }
+.fw-zeile{ padding:6px 12px 7px; }
+.fw-zeile + .fw-zeile{ border-top:var(--p-zeilentrenner); }
+.fw-zeile:nth-child(odd){ background:var(--p-karte); }
+.fw-de{ font:700 10px var(--p-font); color:var(--p-text-2); }
+.fw-zeile .fw-drei{ margin-top:1px; font:800 13px var(--p-font); color:var(--p-ink); }
+.fw-zeile .fw-drei b{ font-weight:900; }
 
 /* Info zur Waffe (5.2). */
 .p-dlg-grund.p-wi-grund{ padding:18px; background:rgba(31,31,36,.45); }
@@ -4697,6 +4710,22 @@ span.am-haelfte{ cursor:default; }
 .p-tv-werte{ grid-template-columns:1fr; }
 .p-tv-gleich{ margin-top:8px; font:700 12px var(--p-font); color:var(--p-text-2); }
 .p-tv-karte .p-dlg-btn{ gap:6px; }
+/* Ein Fenster für jedes Teil (Nutzer 16.12.2026: „dass jedes Ding, was man öffnet, die gleiche
+   Fensterhöhe hat … nicht in so ein Scroll-Ding“): Vorschau, Info und Glückwunsch sind gleich
+   hoch; die Bühne mit der Figur nimmt den Platz, der übrig bleibt, die Figur steht mittig. */
+/* 672 = das höchste Teil (Kronhelm, Wappenrock … mit 3 Wirkungen und 4 geänderten Werten,
+   gemessen 663) — alle anderen bekommen dieselbe Höhe, die Bühne wird größer. */
+.p-dlg-karte.p-tf-karte{ display:flex; flex-direction:column; height:672px; max-height:calc(100dvh - 36px); }
+.p-tf-karte > *{ flex:none; }
+.p-tf-karte > .p-tf-buehne{ flex:1 1 auto; min-height:0; align-items:center; overflow:hidden; }
+.p-tf-karte > .p-dlg-knoepfe{ margin-top:14px; }
+.p-tf-angelegt{
+  display:inline-flex; align-items:center; gap:5px; margin-top:7px; padding:2px 9px;
+  border:var(--p-rahmen); border-radius:10px; background:var(--p-ok); font:900 11px/16px var(--p-font); color:var(--p-ink);
+}
+.p-tf-buehne{ position:relative; }
+.p-tf-funkeln{ position:absolute; image-rendering:pixelated; }
+.p-tf-karte.is-fertig .p-tf-buehne{ background:radial-gradient(ellipse 70% 62% at 50% 62%, var(--p-gold-hell) 0%, var(--p-gold) 100%); }
 
 /* Die Schmiede (5.13). */
 .p-dlg-grund.p-si-grund{ padding:18px; background:rgba(31,31,36,.45); }

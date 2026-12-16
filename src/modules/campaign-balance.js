@@ -298,10 +298,10 @@ export const WEAPON_PERK = {
   schwert: { text: '+1 Schaden' },
   dolch:   { text: '+10 % Ausweichen' },
   speer:   { text: '+2 Schaden gegen Bosse' },
-  axt:     { text: '+2 Schaden gegen 🌀-Elite' },
+  axt:     { text: '+2 Schaden auf Portal-Feldern' },   // 16.12.2026: wie das Feld der Karte heißt
   hammer:  { text: 'Erste Welle: doppelter Schaden' },
   stab:    { text: '+3 s Zeit pro Minispiel' },
-  bogen:        { text: '+2 Schaden gegen 👾 Wortgeister' },
+  bogen:        { text: '+2 Schaden auf Schwert-Feldern' },
   streitkolben: { text: 'wehrt 1 verlorene Welle pro Kampf ab' },
 };
 export const PERK_SCHWERT_DMG = 1;

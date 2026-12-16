@@ -13,14 +13,14 @@ import { setGrundton, clearGrundton } from './screen-shell.js';
 import { weichUmbauen } from './klapp-anim.js';
 import { iconHTML, paintIcons } from './pixel-icons.js';
 import { namenPrompt, nameErlaubt } from './pruefen.js';
-import { uvMap, uvLernstand, constellationWords, schrittVerben, FORGE_DISC, SLOTS_PER_FORM, uvTrainProgress, uvTrainForms, uvPruneOrphanSlotStats, UV_TRAIN_MIN, migrateUvTrainStats } from './irregular-game.js';
+import { uvMap, uvLernstand, constellationWords, FORGE_DISC, SLOTS_PER_FORM, uvTrainProgress, uvTrainForms, uvPruneOrphanSlotStats, UV_TRAIN_MIN, migrateUvTrainStats } from './irregular-game.js';
 import { raumMalen } from './raum.js';
 import { statistikZahlen, sammlungArchivieren, klappAbschnitt, abschnittOffen, bilanzHTML, kurzWerte, faehigkeitenHTML, probetestZahlenHTML, uvZahlenHTML, statistikBinden, ringHTML, statHTML, zahlHTML, werTexte } from './profil-statistik.js';
 import { renderAvatarInto, renderCharacter, resetCharacterFeature, setCharacterCompanion, stageHTMLFor, charEditorOeffnen, charEditorGeaendert, charEditorUebernehmen, charAenderungenFragen } from './avatar.js';
 import { paintStages, gefaehrteHolo } from './hero.js';
 import { installHinweisEinmal, installMoeglich } from './pwa.js';
 import { IRREGULAR_PRESET_ID, uvAvailableVerbs, CONSTELLATION_SIZE, cefrOf, forgeObject, FORGE_OBJECTS, usedForgeObjects, allVerbsSorted, verbsByEns, UV_TRAIN_SUF, objektName, getConstellations, neuerFill, slotSuffix, verbNutzungen, VERB_MAX_NUTZUNG, IRREGULAR_VERBS } from './irregular-verbs.js';
-import { objectPerkText, renderEquipmentPanel, resetEquipmentSelection, forgedItems, equippedGearMap, objectInfoRows, ohneEmoji, SLOTS, vorschauGearMap, vorschauWerteHTML } from './campaign-equipment.js';
+import { objectPerkText, renderEquipmentPanel, resetEquipmentSelection, forgedItems, equippedGearMap, objectInfoRows, ohneEmoji, SLOTS, vorschauGearMap, teilWerte, teilAnlegen, bonusBild } from './campaign-equipment.js';
 import { renderFriendsSection, refreshFriendBadge, friendProgress, subscribeFriendRealtime, unsubscribeFriendRealtime, friendRealtimeOrt } from './friends.js';
 import { renderCampaign, renderCampaignDemo, updateTalerBadge, refreshClaimedTaler } from './campaign.js';
 import { tourStarten, tourLaeuft, tourZurueck, tourAbbrechen, TOUR_SCHRITTE } from './tour.js';
@@ -1632,12 +1632,15 @@ function _stand(m) {
   return { ob, steps, litN, done, open, nextI, state: done ? 'done' : (open ? 'active' : 'locked'), pct };
 }
 
-// Wortliste einer Station (aufklappbar): alle drei Formen und in wie vielen Teilen das Verb sitzt.
+// Wortliste einer Station (aufklappbar, Nutzer 16.12.2026: „schöner … damit man weiß,
+// welche Wörter überhaupt geübt werden“): eine Tabelle mit Kopfzeile Grundform · Simple
+// Past · Past Participle, je Verb darüber klein das deutsche Wort. Ohne Zahlen dahinter.
 function _forgeWords(m) {
-  const chips = constellationWords(m.c).map((w) => `<span class="forge-word"><b>${window.escHtml(w.en)}</b>`
-    + `<span class="fw-formen">${window.escHtml(w.past)} · ${window.escHtml(w.pp)}</span>`
-    + `<span class="fw-n${w.mastered >= w.total ? ' done' : ''}">${w.mastered}/${w.total}</span></span>`).join('');
-  return `<details class="forge-words"><summary>${iconHTML('book', 14)}Wörter anzeigen</summary><div class="fw-grid">${chips}</div></details>`;
+  const e = window.escHtml;
+  const zeilen = constellationWords(m.c).map((w) => `<div class="fw-zeile"><div class="fw-de">${e(w.de)}</div>`
+    + `<div class="fw-drei"><b>${e(w.en)}</b><span>${e(w.past)}</span><span>${e(w.pp)}</span></div></div>`).join('');
+  return `<details class="forge-words"><summary>${iconHTML('book', 14)}Wörter anzeigen</summary>`
+    + `<div class="fw-tabelle"><div class="fw-drei fw-kopfzeile"><span>Grundform</span><span>Simple Past</span><span>Past Participle</span></div>${zeilen}</div></details>`;
 }
 
 // Die 5 Teile als Weg (nur Gold, 16.12.2026): fertige golden mit Haken, das nächste glüht
@@ -1654,8 +1657,8 @@ function _teileWeg(st) {
   return `<div class="am-weg">${steine}</div>`;
 }
 
-// Tafel des aktuellen Teils: Übung, %, Balken und die 10 Verben — jedes mit der Form, die
-// dieses Teil fragt (gemischt Past / PP), golden mit Haken, sobald es sitzt.
+// Tafel des aktuellen Teils: Übung, % und Balken (Nutzer 16.12.2026: Verben und Text
+// raus, „nur diese Progress Bar“ — die Wörter stehen unter „Wörter anzeigen“).
 function _schrittTafel(m, st) {
   if (st.done) {
     return `<div class="am-tafel is-fertig"><div class="am-tafel-kopf">${iconHTML('crown', 14)}<span>Fertig geschmiedet</span></div>`
@@ -1663,15 +1666,9 @@ function _schrittTafel(m, st) {
   }
   if (st.nextI < 0) return '';
   const s = st.steps[st.nextI], fs = FORGE_DISC[s.discipline] || { name: s.discipline };
-  const verben = schrittVerben(m.c, st.nextI);
-  const sitzen = verben.filter((v) => v.sitzt).length;
-  const chips = verben.map((v) => `<span class="am-verb${v.sitzt ? ' is-sitzt' : ''}">`
-    + (v.sitzt ? iconHTML('check', 14) : '') + `<b>${window.escHtml(v.en)}</b><small>${v.which === 'past' ? 'Past' : 'PP'}</small></span>`).join('');
   return `<div class="am-tafel">
       <div class="am-tafel-kopf">${iconHTML(DISZ_ICON[s.discipline] || 'hammer', 14)}<span>Teil ${st.nextI + 1} · ${fs.name}</span><span class="p-wachs"></span><b>${st.pct} %</b></div>
       <div class="fw-bar"><div class="fw-bar-fill pp" style="width:${st.pct}%"></div></div>
-      <div class="am-verben">${chips}</div>
-      <div class="am-tafel-text"><b>${sitzen} von ${verben.length}</b> Verben sitzen<br>Past = Simple Past · PP = Past Participle</div>
     </div>`;
 }
 
@@ -1767,58 +1764,86 @@ function _inventarHTML({ stationen, frei }) {
   }).join('');
 }
 
-// Formen ×3 (Nutzer 16.12.2026): ein noch nicht begonnenes Teil unten antippen zeigt erst
-// dieses Fenster — Bild, die Figur damit, die Wirkung und was sich gegenüber jetzt ändert
-// (seit 16.12.2026 nur Gold). Erst „Starten“ legt es oben auf den Amboss.
-function _teilVorschau(type) {
+// Ein Fenster für jedes Teil (Nutzer 16.12.2026: „das gleiche Pop-up-Fenster, wo man die
+// Figur sieht, das immer die gleiche Höhe hat“): oben Bild, Fach und Name, darunter die Figur
+// mit dem Teil, seine Wirkung und was es an deinen Werten ändert. Drei Arten:
+//  'vorschau' – noch nicht begonnen, unten antippen: Abbrechen / Starten (legt es auf den Amboss)
+//  'info'     – „i“ am Amboss: Teile-Stand, Verstanden
+//  'fertig'   – letztes Teil geschmiedet: Glückwunsch, das Teil ist schon angelegt, Super!
+// Die Karte ist immer gleich hoch; die Bühne mit der Figur nimmt den Platz, der übrig ist.
+function _teilFenster(type, { art = 'vorschau', fertig = 0, werte = null } = {}) {
   const ob = FORGE_OBJECTS.find((o) => o.type === type);
-  if (!ob) return;
-  const art = _artVon(ob);
-  const figur = ob.slot !== 'ring' && ob.slot !== 'talisman';   // Ring und Talisman sieht man an der Figur nicht
-  const which = 'pp';
-  const inhalt = () => {
-    const zeilen = objectInfoRows(type, which, SLOTS_PER_FORM).filter((z) => z.px !== 'coin' && !z.label.startsWith('Ohne Waffe'))
-      .map((z) => `<div class="p-wi-zeile">${iconHTML(z.px, 14)}<span class="p-wi-label">${z.label}</span><span class="p-wachs"></span>`
-        + `<span class="p-wi-wert"><span>${window.escHtml(z.wert)}</span></span></div>`).join('');
-    return `<div class="p-dlg-karte p-wi-karte p-tv-karte">
+  if (!ob) return Promise.resolve(false);
+  const which = 'pp', e = window.escHtml;
+  const zeilen = objectInfoRows(type, which, SLOTS_PER_FORM).filter((z) => z.px !== 'coin' && !z.label.startsWith('Ohne Waffe'))
+    .map((z) => `<div class="p-wi-zeile">${bonusBild(z)}<span class="p-wi-label">${z.label}</span><span class="p-wachs"></span>`
+      + `<span class="p-wi-wert"><span>${e(z.wert)}</span></span></div>`).join('');
+  const w = werte || teilWerte(type);
+  const kicker = art === 'fertig' ? 'Fertig geschmiedet!' : art === 'vorschau' ? 'Noch nicht begonnen' : 'Gold';
+  const teile = Array.from({ length: SLOTS_PER_FORM }, (_, i) => `<span${i < fertig ? ' class="is-pp"' : ''}></span>`).join('');
+  const stand = art === 'fertig'
+    ? `<div class="p-tf-angelegt">${iconHTML('check', 14)}Automatisch angelegt</div>`
+    : art === 'info'
+      ? `<div class="p-wi-teile">${teile}</div><div class="p-wi-stand">${fertig} von ${SLOTS_PER_FORM} Teilen geschmiedet</div>`
+      : `<div class="p-wi-stand">${SLOTS_PER_FORM} Teile · Simple Past und Past Participle gemischt</div>`;
+  const knoepfe = art === 'vorschau'
+    ? `<button type="button" class="p-dlg-btn p-dlg-btn--ab" data-tf="zu">Abbrechen</button>
+       <button type="button" class="p-dlg-btn p-dlg-btn--ok" data-tf="los">${iconHTML('hammer', 14)}Starten</button>`
+    : `<button type="button" class="p-dlg-btn p-dlg-btn--ok" data-tf="zu">${art === 'fertig' ? 'Super!' : 'Verstanden'}</button>`;
+  // Glückwunsch: Funkel-Sterne um die Figur (wie am Rundenende, Takt aus ui-anim).
+  const funkeln = art !== 'fertig' ? '' : [['10%', '14%', 0, 21], ['82%', '10%', 6, 21], ['16%', '68%', 11, 14], ['86%', '60%', 3, 14]]
+    .map(([l, t, d, g]) => `<canvas data-ui="sparkle" data-d="${d}" width="7" height="7" class="p-tf-funkeln" style="left:${l};top:${t};width:${g}px;height:${g}px"></canvas>`).join('');
+  const buehne = (scale) => stageHTMLFor(window.SD, vorschauGearMap(type, which), scale) + funkeln;
+  const ov = document.createElement('div');
+  ov.className = 'p-dlg-grund p-wi-grund';
+  ov.innerHTML = `<div class="p-dlg-karte p-wi-karte p-tv-karte p-tf-karte${art === 'fertig' ? ' is-fertig' : ''}" role="dialog" aria-label="${e(objektName(type, which))}">
       <div class="p-wi-kopf">
         <span class="p-wi-bild">${itemTag(type, which, 2)}</span>
         <div class="p-wi-text">
-          <div class="p-wi-kicker">${art} · Noch nicht begonnen</div>
-          <div class="p-wi-name">${window.escHtml(objektName(type, which))}</div>
-          <div class="p-wi-stand">${SLOTS_PER_FORM} Teile · Simple Past und Past Participle gemischt</div>
+          <div class="p-wi-kicker">${_artVon(ob)} · ${kicker}</div>
+          <div class="p-wi-name">${e(objektName(type, which))}</div>
+          ${stand}
         </div>
       </div>
-      ${figur ? `<div class="p-tv-figur">${stageHTMLFor(window.SD, vorschauGearMap(type, which), 2)}</div>` : ''}
+      <div class="p-tv-figur p-tf-buehne">${buehne(2)}</div>
       <div class="p-wi-zeilen">${zeilen}</div>
-      <div class="p-tv-kopf">Gegenüber jetzt</div>
-      ${vorschauWerteHTML(type, which) || '<div class="p-tv-gleich">Deine Werte bleiben gleich.</div>'}
-      <div class="p-dlg-knoepfe">
-        <button type="button" class="p-dlg-btn p-dlg-btn--ab" data-tv="ab">Abbrechen</button>
-        <button type="button" class="p-dlg-btn p-dlg-btn--ok" data-tv="los">${iconHTML('hammer', 14)}Starten</button>
-      </div>
+      <div class="p-tv-kopf">${art === 'fertig' ? 'Gegenüber vorher' : w.kopf}</div>
+      ${w.html || '<div class="p-tv-gleich">Deine Werte bleiben gleich.</div>'}
+      <div class="p-dlg-knoepfe">${knoepfe}</div>
     </div>`;
-  };
-  const ov = document.createElement('div');
-  ov.className = 'p-dlg-grund p-wi-grund';
-  const zeichnen = () => {
-    const y = ov.querySelector('.p-dlg-karte')?.scrollTop || 0;
-    ov.innerHTML = inhalt();
-    paintIcons(ov);
-    paintStages(ov);
-    ov.querySelector('.p-dlg-karte').scrollTop = y;
-  };
-  ov.addEventListener('click', (e) => {
-    if (e.target === ov || e.target.closest('[data-tv="ab"]')) { ov.remove(); return; }
-    if (e.target.closest('[data-tv="los"]')) {
-      ov.remove();
-      _ambossWahl = 'frei:' + type;
-      _ambossVonHand = true;
-      _ambossZeichnen(true);
-    }
-  });
+  paintIcons(ov);
+  paintStages(ov);
   document.body.appendChild(ov);
-  zeichnen();
+  // Kleines Handy: passt die Figur in 2× nicht mehr auf die Bühne, steht sie in 1× da
+  // (ganzzahlig, nie abgeschnitten).
+  const bu = ov.querySelector('.p-tf-buehne');
+  if (bu && bu.clientHeight < bu.scrollHeight - 2) {
+    bu.innerHTML = buehne(1);
+    paintStages(bu);
+  }
+  return new Promise((fertigt) => {
+    ov.addEventListener('click', (ev) => {
+      const los = ev.target.closest('[data-tf="los"]');
+      if (ev.target === ov || ev.target.closest('[data-tf="zu"]') || los) { ov.remove(); fertigt(!!los); }
+    });
+  });
+}
+
+// Ein noch nicht begonnenes Teil unten antippen: erst das Fenster, „Starten“ legt es oben auf den Amboss.
+function _teilVorschau(type) {
+  _teilFenster(type, { art: 'vorschau' }).then((los) => {
+    if (!los) return;
+    _ambossWahl = 'frei:' + type;
+    _ambossVonHand = true;
+    _ambossZeichnen(true);
+  });
+}
+
+// Letztes Teil einer Station geschmiedet (game.js am Rundenende): anlegen, dann Glückwunsch.
+export function uvTeilFertig(idx) {
+  const an = teilAnlegen(idx);
+  if (!an) return Promise.resolve(false);
+  return _teilFenster(an.type, { art: 'fertig', fertig: SLOTS_PER_FORM, werte: { html: an.html } });
 }
 
 // Amboss neu zeichnen (Fach oder Form gewählt), ohne die ganze Schmiede neu zu bauen.
@@ -1893,43 +1918,18 @@ function renderStudentUV() {
   startForgeAnim();  // 4-fps-Takt fuer das gluehende Teil der Werkstuecke
 }
 
-// Info zur Waffe (5.2, F-09): Bild, Teile-Stand und die Werte genau dieses Objekts.
-// Seit 16.12.2026 nur Gold; noch nicht begonnen: 0 Teile.
+// Info zur Waffe (5.2, F-09), seit 16.12.2026 dasselbe Fenster wie die Vorschau: Bild, Figur,
+// Wirkung, Werte und der Teile-Stand der Station (noch nicht begonnen: 0 Teile).
 export function uvWaffenInfo(idx, type) {
-  const which = 'pp';
   let ob = null, fertig = 0;
   if (idx != null) {
-    ob = forgeObject(idx, which);
+    ob = forgeObject(idx, 'pp');
     const r = uvLernstand().rows.find((x) => x.idx === idx);
     fertig = r ? r.lit : 0;
   } else {
     ob = FORGE_OBJECTS.find((o) => o.type === type);
   }
-  if (!ob) return;
-  const art = _artVon(ob);
-  const teile = Array.from({ length: SLOTS_PER_FORM }, (_, i) =>
-    `<span${i < fertig ? ` class="is-fertig is-${which}"` : ''}></span>`).join('');
-  const zeilen = objectInfoRows(ob.type, which, fertig).map((z) => `<div class="p-wi-zeile">${iconHTML(z.px, 14)}
-      <span class="p-wi-label">${z.label}</span><span class="p-wachs"></span>
-      <span class="p-wi-wert"><span>${window.escHtml(z.wert)}</span>${z.sub ? `<span class="p-wi-sub">${z.sub}</span>` : ''}</span></div>`).join('');
-  const ov = document.createElement('div');
-  ov.className = 'p-dlg-grund p-wi-grund';
-  ov.innerHTML = `<div class="p-dlg-karte p-wi-karte">
-    <div class="p-wi-kopf">
-      <span class="p-wi-bild">${itemTag(ob.type, which, 2)}</span>
-      <div class="p-wi-text">
-        <div class="p-wi-kicker">${art} · Gold</div>
-        <div class="p-wi-name">${window.escHtml(objektName(ob.type, which))}</div>
-        <div class="p-wi-teile">${teile}</div>
-        <div class="p-wi-stand">${fertig} von ${SLOTS_PER_FORM} Teilen geschmiedet</div>
-      </div>
-    </div>
-    <div class="p-wi-zeilen">${zeilen}</div>
-    <button class="p-btn p-btn--primaer p-wi-ok">Verstanden</button>
-  </div>`;
-  ov.querySelector('.p-wi-ok').addEventListener('click', () => ov.remove());
-  ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
-  document.body.appendChild(ov);
+  if (ob) _teilFenster(ob.type, { art: 'info', fertig });
 }
 
 // Flip-Karte umdrehen (Vorderseite Sternbild ↔ Rückseite Wörter).

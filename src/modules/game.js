@@ -1635,6 +1635,8 @@ function showEnd() {
     // Modus-Meldung, die nach jedem Teil wie „Werkstück fertig“ klang.
     const teil = window.isUV && window._uvTeilMeldung ? window._uvTeilMeldung() : null;
     setTimeout(()=>{
+      // Letztes Teil (16.12.2026): Glückwunsch-Fenster, das Teil ist automatisch angelegt.
+      if(teil && teil.fertigIdx!=null && window.uvTeilFertig){ window.uvTeilFertig(teil.fertigIdx).then(()=>showMenu()); return; }
       const msg = teil
         || { icon:'🏆', title:'100% erreicht!', body:'Du hast den Modus "'+(mp.title||window.mode)+'" gemeistert!', ok:'Weiter' };
       window.esAlert(msg).then(()=>showMenu());

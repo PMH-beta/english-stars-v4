@@ -205,9 +205,10 @@ export function renderAvatarInto(elId, sd, opts = {}) {
 
 // Profilbild: der gewählte Raum als Hintergrund, genau der Ausschnitt hinter Kopf
 // und Schultern (unten bündig wie das Brustbild). Im Profilkopf liegt das Bild in
-// einem größeren Rahmen — dann bekommt der Rahmen den Raum.
+// einem größeren Rahmen — dann bekommt der Rahmen den Raum. In der Freundesliste ebenso
+// der ganze Rahmen (Nutzer 16.12.2026: „nicht ganz ausgefüllt mit dem Hintergrund“).
 function _raumHinterBueste(el, raum, s) {
-  const ziel = el.closest('.pf-bild-innen') || el;
+  const ziel = el.closest('.pf-bild-innen, .fr-bild') || el;
   const cw = Math.ceil((ziel.clientWidth || MASSE.bust[0] * s) / s), ch = Math.ceil((ziel.clientHeight || MASSE.bust[1] * s) / s);
   ziel.style.backgroundImage = `url(${raumBuesteURL(raum, cw, ch, s)})`;
   ziel.style.backgroundSize = `${cw * s}px auto`;
