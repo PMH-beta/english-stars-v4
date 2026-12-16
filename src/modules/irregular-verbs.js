@@ -291,6 +291,41 @@ function _fillObj(entry) {
   return (entry && !Array.isArray(entry) && entry.obj) ? entry.obj : null;
 }
 
+// ── Formen ×3 (16.12.2026): ein Verb steckt in bis zu 3 Stationen, jede übt neu ──
+// Die wievielte Nutzung eines Verbs eine Station ist, steht im Eintrag als
+// nr: { en: 2 | 3 } (fehlt = 1. Nutzung, so bleiben alle alten Einträge gültig).
+// Die 2. und 3. Nutzung haben eigene Schmiede-Stände: Suffix _past_s0_n2 usw.
+export const VERB_MAX_NUTZUNG = 3;
+function _fillNr(entry, en) {
+  const n = entry && !Array.isArray(entry) && entry.nr ? entry.nr[en] : 0;
+  return n === 2 || n === 3 ? n : 1;
+}
+// Stat-Suffix eines Schmiede-Teils für genau diese Nutzung des Verbs (v aus getConstellations).
+export function slotSuffix(v, suf) { return v && (v.nr === 2 || v.nr === 3) ? `${suf}_n${v.nr}` : suf; }
+// Belegte Nutzungen je Verb (en → [1, 2, …]).
+export function verbNutzungen() {
+  const m = new Map();
+  for (const entry of _fills()) for (const en of _fillEns(entry)) {
+    if (!m.has(en)) m.set(en, []);
+    m.get(en).push(_fillNr(entry, en));
+  }
+  return m;
+}
+// Nummer für die nächste Nutzung: die kleinste noch freie (1–3), sonst 0.
+export function naechsteNutzung(en, belegt = verbNutzungen()) {
+  const b = belegt.get(en) || [];
+  for (let n = 1; n <= VERB_MAX_NUTZUNG; n++) if (!b.includes(n)) return n;
+  return 0;
+}
+// Neuer Fill-Eintrag: nr nur, wenn ein Verb schon woanders steckt.
+export function neuerFill(ens, obj) {
+  const belegt = verbNutzungen(), nr = {};
+  for (const en of ens) { const n = naechsteNutzung(en, belegt); if (n > 1) nr[en] = n; }
+  const e = obj ? { ens: ens.slice(), obj } : ens.slice();
+  if (obj && Object.keys(nr).length) e.nr = nr;
+  return e;
+}
+
 // Bereits gewählte Objekt-Typen (Einmal-Wahl: jedes Objekt nur für EINE Station).
 // Legacy-Stationen ohne Objekt-Wahl zählen nicht mit.
 export function usedForgeObjects() {
@@ -304,7 +339,10 @@ export function fillObjectType(idx) { return _fillObj(_fills()[idx]) || null; }
 // Sternbild-Liste aus den Befüllungen aufbauen (KEIN Cache — hängt am Spielstand).
 export function getConstellations() {
   return _fills().map((entry, idx) => {
-    const verbs = _fillEns(entry).map((en) => _byEn.get(en)).filter(Boolean);
+    const verbs = _fillEns(entry).map((en) => {
+      const v = _byEn.get(en), n = _fillNr(entry, en);
+      return v && n > 1 ? { ...v, nr: n } : v;   // 2./3. Nutzung: Kopie mit Nummer
+    }).filter(Boolean);
     const tiers = verbs.map((v) => v.tier);
     const lo = tiers.length ? Math.min(...tiers) : 1;
     const hi = tiers.length ? Math.max(...tiers) : 1;
@@ -319,12 +357,12 @@ export function getConstellations() {
   });
 }
 
-// Noch nicht vergebene Verben, nach Wichtigkeit/Stufe sortiert (häufigste zuerst).
+// Noch wählbare Verben (weniger als 3 Nutzungen), nach Wichtigkeit/Stufe sortiert (häufigste zuerst).
 export function uvAvailableVerbs() {
-  const used = new Set(_fills().flatMap(_fillEns));
+  const belegt = verbNutzungen();
   return IRREGULAR_VERBS
     .map((v, i) => [v, i])
-    .filter(([v]) => !used.has(v.en))
+    .filter(([v]) => (belegt.get(v.en) || []).length < VERB_MAX_NUTZUNG)
     .sort((a, b) => (a[0].tier - b[0].tier) || (a[1] - b[1]))
     .map(([v]) => v);
 }
@@ -359,6 +397,7 @@ export function irregularAsVocab(v) {
     tier: v.tier,
     tricky: !!v.tricky,
     _presetId: IRREGULAR_PRESET_ID,
+    ...(v.nr ? { nr: v.nr } : {}),   // Formen ×3: Nutzung in dieser Station (slotSuffix)
   };
 }
 

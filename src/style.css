@@ -3651,6 +3651,14 @@ body{ text-wrap-style:pretty; }
 .uv-fill-cefr{ border-radius:11px; padding:3px 9px; font:800 10px var(--p-font); background:var(--p-rosa); flex:none; }
 .uv-fill-cefr[data-stufe="A1"]{ background:var(--p-ok); }
 .uv-fill-cefr[data-stufe="A2"]{ background:var(--p-pfirsich); }
+/* Formen ×3 (16.12.2026): drei abgerundete Kästchen je Verb = in wie vielen Stationen es steckt;
+   das nächste füllt sich golden, sobald das Verb gewählt ist. 3 von 3 = nicht mehr wählbar. */
+.uv-fill-nutz{ display:flex; gap:3px; flex:none; }
+.uv-fill-nutz i{ width:9px; height:15px; border:2px solid var(--p-ink); border-radius:4px; background:var(--p-karte-hell); }
+.uv-fill-nutz i.is-voll{ background:var(--p-lila); }
+.uv-fill-row.sel .uv-fill-nutz i.is-neu{ background:var(--p-gold); }
+.uv-fill-row.is-aus{ background:var(--p-inaktiv); cursor:default; }
+.uv-fill-row.is-aus .uv-fill-de, .uv-fill-row.is-aus .uv-fill-en{ color:var(--p-grau); }
 .uv-fill-foot{ gap:10px; padding:0; margin-top:14px; border-top:0; flex:none; }
 .uv-fill-cancel, .uv-fill-ok{ height:58px; border-radius:18px; font:900 14px var(--p-font); }
 #uv-fill-back{ background:var(--p-karte); }

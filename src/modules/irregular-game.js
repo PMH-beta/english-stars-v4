@@ -13,7 +13,7 @@
 import { startGame } from './game.js';
 import { effectivePct, statKeyFor } from './stats.js';
 import { UV_MASTERY_MIN_ATTEMPTS, MASTERY_THRESHOLD } from './config.js';
-import { irregularAsVocab, getConstellations, IRREGULAR_PRESET_ID, UV_TRAIN_SUF, verbsByEns, forgeObject, objektName } from './irregular-verbs.js';
+import { irregularAsVocab, getConstellations, IRREGULAR_PRESET_ID, UV_TRAIN_SUF, verbsByEns, forgeObject, objektName, slotSuffix, VERB_MAX_NUTZUNG } from './irregular-verbs.js';
 
 export const SLOTS_PER_FORM = 5;
 // Die drei Disziplinen (Icon + Name) — von ui.js/game.js für Label/% genutzt.
@@ -25,6 +25,9 @@ export const FORGE_DISC = {
 
 function _ws() { return window.SD?.globalPresetStats?.wordStats || {}; }
 function _slotSuf(which, i) { return `_${which}_s${i}`; }   // which = 'past' | 'pp'
+// Stat-Schlüssel eines Verbs in einem Schmiede-Teil — mit der Nutzung dieser Station (Formen ×3:
+// 2./3. Nutzung _n2/_n3). Trainings-Verben haben keine Nummer, ihr Suffix bleibt unverändert.
+const _key = (v, suf) => statKeyFor(v.de, v.en, slotSuffix(v, suf), IRREGULAR_PRESET_ID);
 
 // Kleiner deterministischer PRNG → stabile, aber je Waffe unterschiedliche Anordnung.
 function _seeded(seed) {
@@ -67,11 +70,11 @@ function _uvMastered(s) {
 // Ein Slot „leuchtet", wenn jedes Verb der Gruppe in diesem Slot-Suffix sitzt.
 export function starLit(verbs, suf) {
   const ws = _ws();
-  return verbs.length > 0 && verbs.every((v) => _uvMastered(ws[statKeyFor(v.de, v.en, suf, IRREGULAR_PRESET_ID)]));
+  return verbs.length > 0 && verbs.every((v) => _uvMastered(ws[_key(v, suf)]));
 }
 export function starProgress(verbs, suf) {
   const ws = _ws(); let m = 0;
-  verbs.forEach((v) => { if (_uvMastered(ws[statKeyFor(v.de, v.en, suf, IRREGULAR_PRESET_ID)])) m++; });
+  verbs.forEach((v) => { if (_uvMastered(ws[_key(v, suf)])) m++; });
   return { mastered: m, total: verbs.length };
 }
 
@@ -80,8 +83,8 @@ export function starProgress(verbs, suf) {
 // damit der Kampf Wiederholung bleibt und keine Erstbegegnung ist.
 export function uvFormPracticed(v, which, minAsked = 2) {
   const ws = _ws();
-  for (let i = 0; i < SLOTS_PER_FORM; i++) {
-    const s = ws[statKeyFor(v.de, v.en, _slotSuf(which, i), IRREGULAR_PRESET_ID)];
+  for (let n = 1; n <= VERB_MAX_NUTZUNG; n++) for (let i = 0; i < SLOTS_PER_FORM; i++) {   // jede Nutzung zählt
+    const s = ws[_key({ de: v.de, en: v.en, nr: n }, _slotSuf(which, i))];
     if (s && Math.floor(s.asked || 0) >= minAsked) return true;
   }
   // Trainingsplatz: der Stand liegt je Deck (deck.wordStats).
@@ -111,7 +114,7 @@ function _itemScore(s) {
 function _slotScore(verbs, suf, ws = _ws()) {
   let score = 0, mastered = 0;
   for (const v of verbs) {
-    const r = _itemScore(ws[statKeyFor(v.de, v.en, suf, IRREGULAR_PRESET_ID)]);
+    const r = _itemScore(ws[_key(v, suf)]);
     score += r.score; if (r.mastered) mastered++;
   }
   return { score, mastered, total: verbs.length };
@@ -373,7 +376,7 @@ export function constellationWords(c) {
   const ws = _ws();
   const cnt = (v, which) => {
     let m = 0;
-    for (let i = 0; i < SLOTS_PER_FORM; i++) if (_uvMastered(ws[statKeyFor(v.de, v.en, _slotSuf(which, i), IRREGULAR_PRESET_ID)])) m++;
+    for (let i = 0; i < SLOTS_PER_FORM; i++) if (_uvMastered(ws[_key(v, _slotSuf(which, i))])) m++;
     return m;
   };
   return c.verbs.map((v) => {
@@ -404,9 +407,9 @@ export function uvPruneOrphanSlotStats() {
     for (const v of c.verbs)
       for (const which of ['past', 'pp'])
         for (let i = 0; i < SLOTS_PER_FORM; i++)
-          valid.add(statKeyFor(v.de, v.en, _slotSuf(which, i), IRREGULAR_PRESET_ID));
-  const slotSuffix = new RegExp('\\|' + IRREGULAR_PRESET_ID + '_(past|pp)_s\\d+$');
-  const orphans = Object.keys(ws).filter((k) => slotSuffix.test(k) && !valid.has(k));
+          valid.add(_key(v, _slotSuf(which, i)));
+  const slotMuster = new RegExp('\\|' + IRREGULAR_PRESET_ID + '_(past|pp)_s\\d+(_n\\d+)?$');   // auch 2./3. Nutzung
+  const orphans = Object.keys(ws).filter((k) => slotMuster.test(k) && !valid.has(k));
   for (const k of orphans) delete ws[k];
   return orphans;
 }

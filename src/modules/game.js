@@ -8,7 +8,7 @@ import { persist } from './storage.js';
 import { pauseLesen, pauseMerken, pauseLoeschen } from './test-pause.js';
 import { markDirty, saveExam, saveProbetest } from './sync.js';
 import { commitDirty } from './dialog.js';
-import { IRREGULAR_PRESET_ID, IRREGULAR_VERBS, formDistractors, UV_TRAIN_SUF } from './irregular-verbs.js';
+import { IRREGULAR_PRESET_ID, IRREGULAR_VERBS, formDistractors, UV_TRAIN_SUF, slotSuffix } from './irregular-verbs.js';
 import { iconHTML } from './pixel-icons.js';
 import { setGrundton } from './screen-shell.js';
 import { zaehleRichtig, wochenStand, wochenChipHTML, frischGeschafftAbholen } from './lernwoche.js';
@@ -463,7 +463,7 @@ function buildUVPool(m, limit){
   // gemeisterte Verben weg → die Runde fokussiert die noch offenen.
   if(m==='uvslot' && window._uvStar && window._uvStar.suf){
     const {which, discipline, suf}=window._uvStar;
-    window.VOCAB.forEach(v=>{ if(v.forms) all.push(bDisc(v, which, discipline, suf)); });
+    window.VOCAB.forEach(v=>{ if(v.forms) all.push(bDisc(v, which, discipline, slotSuffix(v, suf))); });   // 2./3. Nutzung: eigener Stand (Formen ×3)
     const getS=q=>window.SD?.globalPresetStats?.wordStats?.[q.statKey];
     return weightedPickUnique(all, getS, _ziehung(limit));
   }

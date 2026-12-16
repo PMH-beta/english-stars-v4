@@ -19,7 +19,7 @@ import { statistikZahlen, sammlungArchivieren, klappAbschnitt, abschnittOffen, b
 import { renderAvatarInto, renderCharacter, resetCharacterFeature, setCharacterCompanion, stageHTMLFor, charEditorOeffnen, charEditorGeaendert, charEditorUebernehmen, charAenderungenFragen } from './avatar.js';
 import { paintStages, gefaehrteHolo } from './hero.js';
 import { installHinweisEinmal, installMoeglich } from './pwa.js';
-import { IRREGULAR_PRESET_ID, uvAvailableVerbs, CONSTELLATION_SIZE, cefrOf, forgeObject, FORGE_OBJECTS, usedForgeObjects, allVerbsSorted, verbsByEns, UV_TRAIN_SUF, objektName } from './irregular-verbs.js';
+import { IRREGULAR_PRESET_ID, uvAvailableVerbs, CONSTELLATION_SIZE, cefrOf, forgeObject, FORGE_OBJECTS, usedForgeObjects, allVerbsSorted, verbsByEns, UV_TRAIN_SUF, objektName, getConstellations, neuerFill, slotSuffix, verbNutzungen, VERB_MAX_NUTZUNG, IRREGULAR_VERBS } from './irregular-verbs.js';
 import { objectPerkText, renderEquipmentPanel, resetEquipmentSelection, forgedItems, equippedGearMap, objectInfoRows, ohneEmoji, SLOTS } from './campaign-equipment.js';
 import { renderFriendsSection, refreshFriendBadge, friendProgress, subscribeFriendRealtime, unsubscribeFriendRealtime, friendRealtimeOrt } from './friends.js';
 import { renderCampaign, renderCampaignDemo, updateTalerBadge, refreshClaimedTaler } from './campaign.js';
@@ -1391,7 +1391,7 @@ function _uvEnsureInit() {
 function _uvFill(ens, obj) {
   if (!window.SD || !Array.isArray(ens) || ens.length !== CONSTELLATION_SIZE) return;
   if (!Array.isArray(window.SD.uvFills)) window.SD.uvFills = [];
-  window.SD.uvFills.push(obj ? { ens: ens.slice(), obj } : ens.slice());
+  window.SD.uvFills.push(neuerFill(ens, obj));   // Formen ×3: 2./3. Nutzung eines Verbs bekommt ihre Nummer
   persist(window.SD);
   if (window.currentUser) { markDirty('profile'); commitDirty(); }
   renderStudentUV();
@@ -1416,9 +1416,10 @@ export function uvTestForge(n = 4, want) {
   for (const obj of objs) {
     const ten = uvAvailableVerbs().slice(0, CONSTELLATION_SIZE);
     if (ten.length < CONSTELLATION_SIZE) break;
-    SD.uvFills.push({ ens: ten.map((v) => v.en), obj });
-    for (const v of ten) for (const w of ['past', 'pp']) for (let i = 0; i < SLOTS_PER_FORM; i++) {
-      ws[statKeyFor(v.de, v.en, `_${w}_s${i}`, IRREGULAR_PRESET_ID)] = { asked: 5, correct: 5, wrong: 0, recent: '11111' };
+    SD.uvFills.push(neuerFill(ten.map((v) => v.en), obj));
+    const station = getConstellations()[SD.uvFills.length - 1].verbs;   // mit Nutzungs-Nummer
+    for (const v of station) for (const w of ['past', 'pp']) for (let i = 0; i < SLOTS_PER_FORM; i++) {
+      ws[statKeyFor(v.de, v.en, slotSuffix(v, `_${w}_s${i}`), IRREGULAR_PRESET_ID)] = { asked: 5, correct: 5, wrong: 0, recent: '11111' };
     }
     done.push(obj);
   }
@@ -1447,21 +1448,22 @@ export function uvTestForgeRandom(n = 3) {
   for (const obj of objs) {
     const ten = uvAvailableVerbs().slice(0, CONSTELLATION_SIZE);
     if (ten.length < CONSTELLATION_SIZE) break;
-    SD.uvFills.push({ ens: ten.map((v) => v.en), obj });
+    SD.uvFills.push(neuerFill(ten.map((v) => v.en), obj));
+    const station = getConstellations()[SD.uvFills.length - 1].verbs;   // mit Nutzungs-Nummer
     for (const w of ['past', 'pp']) {
       const fertig = Math.floor(Math.random() * SLOTS_PER_FORM);   // 0..4 fertige Schritte
-      for (let i = 0; i < fertig; i++) for (const v of ten) {
-        ws[statKeyFor(v.de, v.en, `_${w}_s${i}`, IRREGULAR_PRESET_ID)] = { asked: 5, correct: 5, wrong: 0, recent: '11111' };
+      for (let i = 0; i < fertig; i++) for (const v of station) {
+        ws[statKeyFor(v.de, v.en, slotSuffix(v, `_${w}_s${i}`), IRREGULAR_PRESET_ID)] = { asked: 5, correct: 5, wrong: 0, recent: '11111' };
       }
       // Der angefangene Schritt: je Verb zufällig ungeübt / angefangen / gemeistert
       // (Schritte dahinter bleiben leer — passt zur gestaffelten Freischaltung).
-      for (const v of ten) {
+      for (const v of station) {
         const r = Math.random();
         if (r < 0.35) continue;
         const s = r < 0.75
           ? { asked: 2, correct: 1, wrong: 1, recent: '01' }
           : { asked: 4, correct: 4, wrong: 0, recent: '1111' };
-        ws[statKeyFor(v.de, v.en, `_${w}_s${fertig}`, IRREGULAR_PRESET_ID)] = s;
+        ws[statKeyFor(v.de, v.en, slotSuffix(v, `_${w}_s${fertig}`), IRREGULAR_PRESET_ID)] = s;
       }
     }
     done.push(obj);
@@ -1488,6 +1490,13 @@ export function uvOpenFill(objType) {
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
   const chosenObj = objType;
   const sel = new Set();
+  // Formen ×3 (Nutzer 16.12.2026): jedes Verb einmal gelistet, drei abgerundete Kästchen
+  // zeigen, in wie vielen Stationen es schon steckt; bei 3 von 3 nicht mehr wählbar.
+  const belegt = verbNutzungen();
+  const nutz = (en) => (belegt.get(en) || []).length;
+  const voll = IRREGULAR_VERBS.filter((v) => nutz(v.en) >= VERB_MAX_NUTZUNG);
+  const kaestchen = (k) => `<span class="uv-fill-nutz" aria-label="schon in ${k} von ${VERB_MAX_NUTZUNG} Stationen">`
+    + Array.from({ length: VERB_MAX_NUTZUNG }, (_, i) => `<i class="${i < k ? 'is-voll' : i === k ? 'is-neu' : ''}"></i>`).join('') + '</span>';
 
   function showWordStep() {
     const ob = FORGE_OBJECTS.find((o) => o.type === chosenObj);
@@ -1507,6 +1516,15 @@ export function uvOpenFill(objType) {
           <span class="uv-fill-haken">${iconHTML('checkLight', 14)}</span>
           <span class="uv-fill-de">${window.escHtml(v.de)}</span>
           <span class="uv-fill-en">${window.escHtml(v.en)}</span>
+          ${kaestchen(nutz(v.en))}
+          <span class="uv-fill-cefr" data-stufe="${cefrOf(v)}">${cefrOf(v)}</span>
+        </label>`).join('')}
+        ${voll.map((v) => `<label class="uv-fill-row is-aus" data-en="${window.escHtml(v.en)}">
+          <input type="checkbox" class="uv-fill-cb" disabled/>
+          <span class="uv-fill-haken">${iconHTML('checkLight', 14)}</span>
+          <span class="uv-fill-de">${window.escHtml(v.de)}</span>
+          <span class="uv-fill-en">${window.escHtml(v.en)}</span>
+          ${kaestchen(VERB_MAX_NUTZUNG)}
           <span class="uv-fill-cefr" data-stufe="${cefrOf(v)}">${cefrOf(v)}</span>
         </label>`).join('')}
       </div>
@@ -1519,7 +1537,7 @@ export function uvOpenFill(objType) {
     const okBtn = overlay.querySelector('#uv-fill-ok');
     startForgeAnim();   // glühendes Teil in der Kachel (4 fps)
     overlay.querySelector('#uv-fill-back').addEventListener('click', close);
-    overlay.querySelectorAll('.uv-fill-row').forEach((row) => {
+    overlay.querySelectorAll('.uv-fill-row:not(.is-aus)').forEach((row) => {
       const cb = row.querySelector('.uv-fill-cb');
       const en = row.getAttribute('data-en');
       cb.addEventListener('change', () => {
@@ -1769,12 +1787,15 @@ function renderStudentUV() {
   if (!host) return;
   _uvEnsureInit();                       // beim ersten Mal: UV-Reset + leer starten
   const listen = _schmiedeListen();
-  const remaining = uvAvailableVerbs().length;
-
   const L = uvLernstand();
   // Gezählt wird gegen das Maximum (F-62): jedes Objekt ist eine Station, je
   // Station 2 × 5 Schritte. Alt-Stände mit mehr Aufträgen zählen voll mit.
   const maxSt = Math.max(FORGE_OBJECTS.length, L.total);
+  // Noch frei (Formen ×3): Plätze für Verben, die es noch gibt — jedes Verb bis zu 3-mal,
+  // höchstens so viele, wie in die noch freien Stationen passen.
+  let vergeben = 0;
+  for (const k of verbNutzungen().values()) vergeben += k.length;
+  const remaining = Math.max(0, Math.min(IRREGULAR_VERBS.length * VERB_MAX_NUTZUNG - vergeben, (maxSt - L.total) * CONSTELLATION_SIZE));
   host.style.textAlign = 'center';
   host.style.padding = '0';
   // Kopf wie im Entwurf: Hammer, Name, Info-Kreis in einer Zeile; darunter die
@@ -1862,6 +1883,7 @@ export function uvInfo() {
     ['var(--p-pfirsich)', 'Eine Waffe hat <strong>5 Teile</strong>. Jeder geschaffte Schritt schmiedet ein Teil.'],
     ['var(--p-ok)', 'Geübt wird in <strong>drei Disziplinen</strong>: Erkennen, Schmieden und Verzaubern.'],
     ['var(--p-lila)', '<strong>Verzaubern</strong> ist eines der 5 Teile und kommt nie vor dem dritten.'],
+    ['var(--p-gold)', 'Jedes Verb kannst du in <strong>bis zu 3 Stationen</strong> üben, jedes Mal neu. Die Kästchen beim Befüllen zeigen, wie oft es schon dran ist.'],
   ];
   const ov = document.createElement('div');
   ov.className = 'p-dlg-grund p-si-grund';
