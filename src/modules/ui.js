@@ -17,7 +17,7 @@ import { uvMap, uvLernstand, constellationWords, FORGE_DISC, SLOTS_PER_FORM, uvT
 import { raumMalen } from './raum.js';
 import { statistikZahlen, sammlungArchivieren, klappAbschnitt, abschnittOffen, bilanzHTML, kurzWerte, faehigkeitenHTML, probetestZahlenHTML, uvZahlenHTML, statistikBinden, ringHTML, statHTML, zahlHTML, werTexte } from './profil-statistik.js';
 import { renderAvatarInto, renderCharacter, resetCharacterFeature, setCharacterCompanion, stageHTMLFor, charEditorOeffnen, charEditorGeaendert, charEditorUebernehmen, charAenderungenFragen } from './avatar.js';
-import { paintStages } from './hero.js';
+import { paintStages, gefaehrteHolo } from './hero.js';
 import { installHinweisEinmal, installMoeglich } from './pwa.js';
 import { IRREGULAR_PRESET_ID, uvAvailableVerbs, CONSTELLATION_SIZE, cefrOf, forgeObject, FORGE_OBJECTS, usedForgeObjects, allVerbsSorted, verbsByEns, UV_TRAIN_SUF, objektName } from './irregular-verbs.js';
 import { objectPerkText, renderEquipmentPanel, resetEquipmentSelection, forgedItems, equippedGearMap, objectInfoRows, ohneEmoji, SLOTS } from './campaign-equipment.js';
@@ -2002,7 +2002,7 @@ export function showCharacter() {
   const pets = forgedItems().filter((i) => i.slot === 'companion');
   const gear = equippedGearMap();
   const pet = gear.companion || pets.find((p) => p.which === 'pp') || pets[0] || null;
-  setCharacterCompanion({ available: !!pet, which: pet ? pet.which : null, holo: !!(gear.companion && gear.companion.which === 'pp') });
+  setCharacterCompanion({ available: !!pet, which: pet ? pet.which : null, holo: gefaehrteHolo(gear.companion) });
   charEditorOeffnen('profil');
   showScreen('character-screen');
   renderCharacter();

@@ -19,6 +19,8 @@ import {
 } from './pixel-world-fine.js';
 import { holoHTML, holoBild } from './hero.js';
 import { goldSchmuck } from './schmuck-gold.js';
+// Formen ×3 (16.12.2026): überarbeiteter Helm + 30 neue Teile, trägt sich in ITEMS/PART_MAPS/PART_NAMES ein.
+import './pixel-ruestung.js';
 
 export { PART_NAMES, PART_ANIM, FORGE_PANEL, CAMPFIRE_FRAMES, CAMPFIRE_FPS, partStates };
 

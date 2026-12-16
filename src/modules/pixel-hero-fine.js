@@ -182,13 +182,26 @@ const PRE=[
  {skin:0,hair:10,hairC:7,eyes:3,iris:3,mouth:4,top:1,topC:4,pants:2,pantsC:0,build:0}];
 const GEAR={none:{},schwert:{weapon:{type:'schwert',which:'past'}},speer:{weapon:{type:'speer',which:'past'},head:'past'},voll:{weapon:{type:'speer',which:'past'},head:'past',body:'pp',legs:'past',arms:'past'},goldspeer:{weapon:{type:'speer',which:'pp'},head:'past'}};
 
+// Schmiede-Teile (16.12.2026, Formen ×3): gear.head/body/arms/legs = 'past' | 'pp' (Grundform: Helm, Rüstung, Handschuhe, Stiefel)
+// oder { type, which } für die weiteren Formen. m = Metall (Stahl/Gold), a = Akzent im jeweils anderen Metall (Kamm, Hornringe, Stulpen).
+const gearOf=(g,k)=>{const v=g&&g[k];if(!v)return null;const o=typeof v==='object'?v:{which:v},gold=o.which==='pp';return {t:o.type||null,m:gold?'gold':'steel',a:gold?'steel':'gold'};};
+// Muster der Körperteile (16.12.2026): Kettenhemd = versetzte Ringreihen, Schuppenpanzer = Schuppenbögen (Ton -1 an den Kanten, +1 als Glanz).
+const MUSTER={kettenhemd:(x,y)=>(y%2===0&&(x+(y>>1))%2===0)?-1:0,schuppenpanzer:(x,y)=>{const r=Math.floor(y/3),u=((x+(r%2)*2)%4+4)%4,v=y%3;return v===2&&u!==0?-1:u===0&&v<2?-1:(v===0&&u===2?1:0);}};
 function hero(c){
  c=Object.assign({skin:1,hair:0,hairC:1,eyes:0,iris:0,mouth:0,top:0,topC:0,top2C:7,pants:0,pantsC:6,build:1,shoes:0,shoesC:0,blush:true,gear:{}},c);
- R.skin=ramp(SKIN[c.skin]);R.hair=ramp(HAIR[c.hairC]);R.top=ramp(CLOTH[c.topC]);R.top2=ramp(CLOTH[c.top2C]);R.pants=ramp(CLOTH[c.pantsC]);R.iris=ramp(IRIS[c.iris]);R.boots=R.leather;R.shoe=c.shoesC>0?ramp(CLOTH[(c.shoesC-1)%CLOTH.length]):R.leather;R.blush=ramp('#ef8f8f');
- const fc=c.face||0,g=c.gear||{},A=g.body?(g.body==='pp'?'gold':'steel'):null,S=Sprite(c.W||54,81).style('soft'),bw=[9.5,10.5,12][c.build],cx=27,H=HAIRS[c.hair],T=TOPS[c.top],P=PANTS[c.pants];
+ R.skin=ramp(SKIN[c.skin]);R.hair=ramp(HAIR[c.hairC]);R.top=ramp(CLOTH[c.topC]);R.top2=ramp(CLOTH[c.top2C]);R.pants=ramp(CLOTH[c.pantsC]);R.iris=ramp(IRIS[c.iris]);R.boots=R.leather;R.shoe=c.shoesC>0?ramp(CLOTH[(c.shoesC-1)%CLOTH.length]):R.leather;R.blush=ramp('#ef8f8f');R.wappen=ramp('#4f78d4');
+ const fc=c.face||0,g=c.gear||{},GH=gearOf(g,'head'),GB=gearOf(g,'body'),GA=gearOf(g,'arms'),GL=gearOf(g,'legs'),A=GB&&GB.m,S=Sprite(c.W||54,81).style('soft'),bw=[9.5,10.5,12][c.build],cx=27,H=HAIRS[c.hair],T=TOPS[c.top],P=PANTS[c.pants];
  const PO=c.pose||{},PX=(PO.hx||0)*(fc||1),PY=PO.hy||0,LX=(PO.lx||0)*(fc||1),LY=PO.ly||0;let BOW=null;
  // Kampfansicht (fc ≠ 0): Hinterhaar rückt 2 px zum Hinterkopf (bk). Bei diesen Frisuren wandern die Haarteile der abgewandten Seite (Schläfe, Strähne, Zopf) hinter den Kopf.
- const bk=fc?-2*fc:0,BX=Q=>Q.map(p=>[p[0]+bk,p[1]]),FAR=!!fc&&['lang','dutt','iro','bob','zoepfe','afro','halblang','wellen','langlocken','ponylang','hochzopf'].includes(H),FX=x=>cx+fc*(x-cx)+bk;let MK='body';const mk=k=>{MK=k;S.mark(k);};mk('hairB');
+ const bk=fc?-2*fc:0,BX=Q=>Q.map(p=>[p[0]+bk,p[1]]),FAR=!!fc&&['lang','dutt','iro','bob','zoepfe','afro','halblang','wellen','langlocken','ponylang','hochzopf'].includes(H),FX=x=>cx+fc*(x-cx)+bk;let MK='body';const mk=k=>{MK=k;S.mark(k);};
+ // Umhangrüstung (16.12.2026): Umhang ganz hinten, an den Schultern befestigt; von vorn schaut er neben den Armen hervor,
+ // in der Kampfansicht weht er nach hinten (b = Richtung Rücken).
+ if(GB&&GB.t==='umhangruestung'&&!PO.lie){mk('torso');const b=fc?-Math.sign(fc):1,U=(u,v)=>[cx+b*u,v];
+  if(!fc){S.poly([[cx-bw-1,37.5],[cx+bw+1,37.5],[cx+bw+6.5,46],[cx+bw+9,71],[cx+3,69.6],[cx,71.2],[cx-3,69.6],[cx-bw-9,71],[cx-bw-6.5,46]],'red',{nw:true,round:.5});
+   S.lineIn(cx-bw-5,56,cx-bw-7,69,'red:2','red').lineIn(cx+bw+5,56,cx+bw+7,69,'red:2','red').lineIn(cx-bw-5,48,cx-bw-6,54,'red:4','red').lineIn(cx+bw+5,48,cx+bw+6,54,'red:4','red');}
+  else{S.poly([U(-bw-1,37.5),U(bw+1,37.5),U(bw+7,47),U(bw+12,70.5),U(bw+6,72),U(2,70.5),U(-bw-2,70),U(-bw-2,48)],'red',{nw:true,round:.5});
+   const L=(u0,v0,u1,v1,c)=>{const p=U(u0,v0),q=U(u1,v1);S.lineIn(Math.round(p[0]),v0,Math.round(q[0]),v1,c,'red');};L(bw+5,52,bw+9,69,'red:2');L(bw+2,55,bw+4,70,'red:2');L(bw+5,46,bw+7,52,'red:4');}}
+ mk('hairB');
  // Haar natürlicher (30.11.2026, Nutzer: „wie Schaumstoff/Playmobil“): flache Grundschattierung statt Kugel-Licht (R), Strähnen-Rillen von der Krone aus,
  // unterbrochenes Glanzband und weicher Hautschatten unter dem Pony (soft) statt dunkler Linie. Eigene Werte eines Teils (z. B. tex bei Stoppel) gehen vor.
  {const KX=cx+bk,KY=-6,hs=k=>{const v=Math.sin(k*12.9898)*43758.5453;return v-Math.floor(v);},HTX=(x,y)=>{const dx=x+.5-KX,dy=y+.5-KY,r=Math.hypot(dx,dy),u=(Math.atan2(dx,dy)+.035*Math.sin(r*.55))/.3,k=Math.floor(u),f=u-k,h=hs(k+40);
@@ -219,7 +232,7 @@ function hero(c){
  if(FAR&&H==='zoepfe'&&!PO.lie){S.cap(FX(39),17,FX(40.4),27,1.8,2,'hair');for(let k=0;k<4;k++)S.ell(FX(40.4),28+k*4,2.4,2.3,'hair');S.ell(FX(40.4),44,1.6,1.4,'red');}
  mk('torso');if(T==='mantel')S.poly([[cx-bw-1,36],[cx+bw+1,36],[cx+bw+6,73],[cx-bw-6,73]],'top',{round:.5});
  const skirt=['rock','faltenrock','tuellrock','jeansrock','glockenrock','wickelrock','punkterock'].includes(P),short=P==='shorts',half=P==='capri'||P==='radler',baggy=P==='pluder',thin=P==='leggings',lr=thin?3:baggy?4.6:P==='jogging'?4.2:3.8,legM=(skirt||short||half)?'skin':'pants';
- const bm=g.legs?(g.legs==='pp'?'gold':'steel'):'boots',fs=fc?Math.sign(fc):1,FB=o=>Object.assign({},o||{},{bias:((o&&o.bias)||0)-.3});
+ const bm=GL?GL.m:'boots',fs=fc?Math.sign(fc):1,FB=o=>Object.assign({},o||{},{bias:((o&&o.bias)||0)-.3});
  // Schuhe (10.12.2026): Stiefel = bisherige Form und Farbe; Beinschienen aus der Schmiede gehen vor.
  const SH=g.legs?'stiefel':SHOES[c.shoes|0]||'stiefel',SB=g.legs?bm:(c.shoesC?'shoe':'boots');
  const SCHUH=(x1,fx,rx,dy,q)=>{const X=Math.round(x1),F0=Math.round(fx-rx+1),F1=Math.round(fx+rx-1);
@@ -244,7 +257,19 @@ function hero(c){
   if(P==='karo'){[61,65,69].forEach(y=>S.lineIn(x1-3,y+dy,x1+3,y+dy,'pants:1','pants'));S.lineIn(x1,59,x1,72+dy,'pants:4','pants');}
   if(P==='flicken')S.rect(x1-1.7,(s<0?64:60)+dy,x1+1.5,(s<0?67:63)+dy,'top2',q({bias:.1}));
   if(P==='kniebund'){S.cap(x1,67+dy,x1,72+dy,lr-.2,lr-.5,'eyeW',q());S.rect(x1-lr+.6,66+dy,x1+lr-.6,66.8+dy,'gold',q());}
-  SCHUH(x1,(s<0?21:33)+d+1.8*fc,4.8+.6*Math.abs(fc),dy,q);
+  const FX=(s<0?21:33)+d+1.8*fc;SCHUH(x1,FX,4.8+.6*Math.abs(fc),dy,q);
+  // Flügelstiefel (16.12.2026): Stulpe im Akzentmetall, Flügel an der Außenseite (Kampfansicht: nach hinten).
+  if(GL){const LT=GL.t||'stiefel',o=fc?-fs:s,la=GL.a;
+   // Stiefel (überarbeitet 16.12.2026): Stulpe im Akzentmetall und Riemen über dem Spann.
+   if(LT==='stiefel'||LT==='spornstiefel'||LT==='stachelstiefel'){S.rect(x1-3.9,67.6+dy,x1+3.9,68.8+dy,la,q());S.lineIn(Math.round(x1-3),73+dy,Math.round(x1+3),73+dy,bm+':1',bm);}
+   // Beinschienen (16.12.2026): Schienbeinplatte und Kniebuckel über der Hose.
+   if(LT==='beinschienen'){S.cap(x1,62.6+dy,x1,69.4+dy,3.9,3.6,bm,q());S.ell(x1,62.8+dy,3.5,2.8,la,q());S.ell(x1,62.8+dy,1.2,1.1,bm,q());S.rect(x1-3.9,69.4+dy,x1+3.9,70.4+dy,la,q());}
+   // Spornstiefel (16.12.2026): Sporn mit Zackenrad an der Ferse (vorn: außen, Kampf: hinten).
+   if(LT==='spornstiefel'){const hx=x1+o*4.2;S.lineIn(Math.round(x1+o*2.6),75+dy,Math.round(hx),75+dy,la+':2',bm);S.ell(hx+o*.8,75+dy,1.6,1.6,la,q());}
+   // Stachelstiefel (16.12.2026): Stacheln an der Stulpe und Zehenkappe im Akzentmetall.
+   if(LT==='stachelstiefel'){[-2.4,0,2.4].forEach(d=>S.poly([[x1+d-1.1,67.8+dy],[x1+d,64.6+dy],[x1+d+1.1,67.8+dy]],la,q()));}}
+  if(GL&&GL.t==='fluegelstiefel'){const o=fc?-fs:s,X=u=>x1+o*u;S.rect(x1-3.9,67.6+dy,x1+3.9,68.8+dy,GL.a,q());
+   S.poly([[3,68.6],[9.6,62.8],[8.8,65.8],[10.6,66.2],[8.6,68.8],[9.8,69.6],[7.6,71.8],[3.2,72.8]].map(([u,v])=>[X(u),v+dy]),'eyeW',q());S.lineIn(Math.round(X(4.6)),68+dy,Math.round(X(8.2)),65+dy,'eyeW:2','eyeW').lineIn(Math.round(X(4.6)),70+dy,Math.round(X(8)),69+dy,'eyeW:2','eyeW');}
   if(P==='schlag')S.poly([[x1-lr+.4,66+dy],[x1+lr-.4,66+dy],[x1+lr+1.8,74.5+dy],[x1-lr-1.8,74.5+dy]],'pants',q());};
  if(fc){leg(fs,true);leg(-fs,false);}else{leg(-1,false);leg(1,false);}mk('torso');
  if(short||half)S.rect(17,57,37,60,'pants',{g:'sh'});
@@ -256,9 +281,24 @@ function hero(c){
  if(P==='wickelrock'){S.poly([[17,55],[37,55],[40.5,67],[30,65.8],[13.5,65]],'pants',{round:.4});S.lineIn(33,56,26,65,'pants:1','pants');S.px('top2:4',[[34,56],[35,56],[35,57]]);}
  if(P==='punkterock'){S.poly([[17,55],[37,55],[40,66],[14,66]],'pants',{round:.5});[[20,58],[26,58],[32,58],[17,61],[23,61],[29,61],[35,61],[20,64],[26,64],[32,64],[38,64]].forEach(([x,y])=>S.lineIn(x,y,x,y,'eyeW:5','pants'));}
  if(P==='glockenrock'){S.poly([[17,55],[37,55],[42.5,71],[11.5,71]],'pants',{round:.5});S.rect(17,55,37,57,'top2');S.lineIn(12,69,42,69,'pants:4','pants');S.px('pants:1',[[21,62],[27,65],[33,62]]);}
- const sm=['weste','mantel','latz','raglan','traegerkleid'].includes(T)?'top2':'top',shortS=['shirt','kleid','latz','polo','sport','bluse','rueschen','sommerkleid','punkte','stern','streifenkleid','traegerkleid'].includes(T),am=g.arms?(g.arms==='pp'?'gold':'steel'):null;
- const arm=(s,far)=>{const q=far?FB:(o=>o),d=far?-s*1.8:0,x0=cx+s*(bw+.5)+d,x1=cx+s*(bw+3.5)+d+(s===1?PX:LX),y1=54+(s===1?PY:LY);if(shortS){S.cap(x0,39,x0+s*1.6,46,3.4,3.2,sm,q());S.cap(x0+s*1.6,46,x1,y1,2.6,2.4,'skin',q());}else S.cap(x0,39,x1,y1,3.4,3,sm,q());if(am)S.cap(x0+s*1.2,46,x1,y1-1,3.3,3.1,am,q());if(A)S.ell(x0,38.5,4.6,3.6,A,q());};
- const hand=(s,far)=>S.ell(cx+s*(bw+4.2)+(far?-s*1.8:0)+(s===1?PX:LX),56.3+(s===1?PY:LY),2.8,2.8,'skin',far?{bias:-.3}:undefined);
+ const sm=['weste','mantel','latz','raglan','traegerkleid'].includes(T)?'top2':'top',shortS=['shirt','kleid','latz','polo','sport','bluse','rueschen','sommerkleid','punkte','stern','streifenkleid','traegerkleid'].includes(T),am=GA&&GA.m;
+ const arm=(s,far)=>{const q=far?FB:(o=>o),d=far?-s*1.8:0,x0=cx+s*(bw+.5)+d,x1=cx+s*(bw+3.5)+d+(s===1?PX:LX),y1=54+(s===1?PY:LY);if(shortS){S.cap(x0,39,x0+s*1.6,46,3.4,3.2,sm,q());S.cap(x0+s*1.6,46,x1,y1,2.6,2.4,'skin',q());}else S.cap(x0,39,x1,y1,3.4,3,sm,q());if(am){const AT=GA.t||'handschuhe',ha=GA.a,L=t=>[x0+s*1.2+(x1-x0-s*1.2)*t,46+(y1-1-46)*t];
+   // Handschuhe (überarbeitet 16.12.2026): Stulpe mit Rand im Akzentmetall, die Hand selbst aus Metall (siehe hand).
+   if(AT==='handschuhe'||AT==='krallenhandschuhe'||AT==='faustschild'){S.cap(x0+s*1.2,46,x1,y1-1,3.3,3.1,am,q());const r=L(.12);S.ell(r[0],r[1],3.7,1.5,ha,q());}
+   // Armschienen (16.12.2026): kurze Schiene am Unterarm mit zwei Bändern, Hände frei.
+   if(AT==='armschienen'){const a=L(.3),b=L(.9);S.cap(a[0],a[1],b[0],b[1],3.4,3.2,am,q());S.ell(a[0],a[1]+.6,3.6,1.3,ha,q()).ell(b[0],b[1]-.4,3.4,1.3,ha,q());}
+   // Runenarmbänder (16.12.2026): breite Bänder am Handgelenk mit leuchtenden Runen.
+   if(AT==='runenarmbaender'){const a=L(.62),b=L(.98);S.cap(a[0],a[1],b[0],b[1],3.5,3.4,ha,q());const m=L(.8);S.px((am==='gold'?'glowV':'glowC')+':4',[[Math.round(m[0]),Math.round(m[1])-1],[Math.round(m[0]),Math.round(m[1])+1]]).px((am==='gold'?'glowV':'glowC')+':5',[[Math.round(m[0]),Math.round(m[1])]]);}
+   // Faustschild (16.12.2026): runder Schild am Unterarm der freien Hand, Rand und Buckel im Akzentmetall.
+   if(AT==='faustschild'&&s===-1){const m=L(.55);S.ell(m[0]+s*1.4,m[1],5.6,6,ha,q());S.ell(m[0]+s*1.4,m[1],4.4,4.8,am,q());S.ell(m[0]+s*1.4,m[1],1.8,1.8,ha,q());S.px(am+':5',[[Math.round(m[0]+s*1.4)-2,Math.round(m[1])-3]]);}}if(A){const BT=GB.t||'ruestung';
+  if(BT==='kettenhemd'||BT==='wappenrock')S.cap(x0,39,x0+s*1.4,47,3.6,3.3,A,q({tex:MUSTER.kettenhemd}));
+  else{if(BT==='umhangruestung')S.ell(x0+s*.8,41.4,4.1,2.8,A,q());S.ell(x0,38.5,4.6,3.6,A,q(BT==='schuppenpanzer'?{tex:MUSTER.schuppenpanzer}:undefined));
+   if(BT==='ruestung')S.lineIn(Math.round(x0-3),41,Math.round(x0+3),41,A+':1',A);
+   if(BT==='stachelpanzer')S.poly([[x0-1.6+s*.6,36],[x0+s*1.8,30.8],[x0+1.6+s*.6,36]],GB.a,q()).poly([[x0+s*2.4,36.6],[x0+s*7,34],[x0+s*3.8,39.4]],GB.a,q());}}};
+ const HG=GA&&['handschuhe','krallenhandschuhe','faustschild'].includes(GA.t||'handschuhe');
+ const hand=(s,far)=>{const hx=cx+s*(bw+4.2)+(far?-s*1.8:0)+(s===1?PX:LX),hy=56.3+(s===1?PY:LY);S.ell(hx,hy,2.8,2.8,HG?GA.m:'skin',far?{bias:-.3}:undefined);
+  // Krallenhandschuhe (16.12.2026): drei Krallen im Akzentmetall unter der Hand.
+  if(HG&&GA.t==='krallenhandschuhe')[-1.6,0,1.6].forEach(d=>S.cap(hx+d,hy+2,hx+d*1.3,hy+5.2,.9,.4,GA.a,far?{bias:-.3}:undefined));};
  const hr=cx+bw+4.2+(fc>0?-1.8:0)+PX;
  const WT=g.weapon?g.weapon.type:null,TILT={speer:.16,stab:.12,bogen:0,dolch:.45},REST_F={axt:.05,hammer:.15,streitkolben:.2},RAD={speer:54,stab:56,axt:36,hammer:36,streitkolben:36,dolch:20},FW=fc<0?-1:1;
  const weapon=()=>{const pm=MK;mk('weapon');weaponX();mk(pm);};const weaponX=()=>{if(g.weapon){const wm=g.weapon.which==='pp'?'gold':'steel',T=WT,F=FW,base=(fc>0&&!c.pose&&REST_F[T]!==undefined)?REST_F[T]:(TILT[T]!==undefined?TILT[T]:.34);
@@ -308,7 +348,20 @@ function hero(c){
  if(T==='traegerkleid'){S.poly([[cx-bw,50],[cx+bw,50],[cx+bw+6,69],[cx-bw-6,69]],'top',{g:'tk',round:.5});S.rect(cx-6,43,cx+6,52,'top',{g:'tk'});S.cap(cx-6,43,cx-8,37.5,1,1,'top').cap(cx+6,43,cx+8,37.5,1,1,'top');S.px('gold:4',[[cx-5,44],[cx+5,44]]);}
  if(T==='tunika'||T==='kleid'||T==='mantel')S.rect(cx-bw-1,54,cx+bw+1,56,'leather').rect(cx-1.5,53.5,cx+1.5,56.5,'gold');
  if(T==='mantel')S.ell(cx,37.8,2,2,'gold');
- if(A){S.poly([[cx-bw+1,39],[cx+bw-1,39],[cx+bw-1.5,55],[cx-bw+1.5,55]],A,{round:.6});S.lineIn(cx,40,cx,54,A+':1',A);S.rect(cx-bw,54,cx+bw,56,'leather');}
+ if(A){const BT=GB.t||'ruestung',ha=GB.a,KM=BT==='kettenhemd'||BT==='wappenrock',SCH=(x,y)=>S.rect(x-1.4,y-.6,x+1.4,y+2.6,ha);
+  // Kettenhemd und Wappenrock: Ringgeflecht bis unter den Gürtel.
+  if(KM)S.poly([[cx-bw-.5,55],[cx+bw+.5,55],[cx+bw+1.5,61.5],[cx-bw-1.5,61.5]],A,{tex:MUSTER.kettenhemd,round:.3});
+  S.poly([[cx-bw+1,39],[cx+bw-1,39],[cx+bw-1.5,55],[cx-bw+1.5,55]],A,{round:.6,tex:KM?MUSTER.kettenhemd:MUSTER[BT]});
+  if(!KM&&BT!=='schuppenpanzer')S.lineIn(cx,40,cx,54,A+':1',A);S.rect(cx-bw,54,cx+bw,56,'leather');
+  // Rüstung (überarbeitet 16.12.2026): Bauchschienen, Raute im Akzentmetall, Gürtelschnalle.
+  if(BT==='ruestung'){S.lineIn(cx-bw+2,50,cx+bw-2,50,A+':1',A).lineIn(cx-bw+2,51,cx+bw-2,51,A+':4',A);S.poly([[cx,41.4],[cx+2.6,44.2],[cx,47],[cx-2.6,44.2]],ha);S.px(ha+':5',[[cx-1,43]]);SCH(cx,54);}
+  if(BT==='umhangruestung'){S.ell(cx,46,3,3.4,ha);S.ell(cx,46,1.3,1.5,A==='gold'?'glowC':'glowR',{emit:true});S.ell(cx-5,39.8,1.5,1.5,ha).ell(cx+5,39.8,1.5,1.5,ha);SCH(cx,54);}
+  if(BT==='schuppenpanzer'){S.rect(cx-bw+1,38.6,cx+bw-1,40,ha);SCH(cx,54);}
+  // Stachelpanzer (16.12.2026): Brustbuckel mit Dorn, Stacheln auf den Schultern (siehe arm).
+  if(BT==='stachelpanzer'){S.lineIn(cx-bw+2,50,cx+bw-2,50,A+':1',A);S.ell(cx,45.4,3,3,ha);S.poly([[cx-1.5,44.6],[cx,40.4],[cx+1.5,44.6]],ha);S.px(ha+':5',[[cx-1,44]]);SCH(cx,54);}
+  // Wappenrock (16.12.2026): blauer Rock über dem Kettenhemd mit Wappenschild im Akzentmetall.
+  if(BT==='wappenrock'){S.poly([[cx-6.4,39.4],[cx+6.4,39.4],[cx+7,63.4],[cx,61.6],[cx-7,63.4]],'wappen',{round:.4});S.rect(cx-bw,54,cx+bw,56,'leather');
+   S.poly([[cx-3,42.4],[cx+3,42.4],[cx+3,46.4],[cx,49.6],[cx-3,46.4]],ha);S.lineIn(cx,43,cx,48,ha+':1',ha).lineIn(cx-2,45,cx+2,45,ha+':1',ha);SCH(cx,54);}}
  if(fc>=0){bowFront();mk('armN');arm(-1);hand(-1);mk('torso');}
  S.rect(24,31,30,36,'skin',{bias:-.35});
  if(['shirt','ringel','kleid','latz','sport','rueschen','sommerkleid','punkte','stern','streifenkleid','traegerkleid'].includes(T))S.poly([[cx-3.5,36.5],[cx+3.5,36.5],[cx,40.5]],'skin',{bias:-.2});
@@ -407,7 +460,36 @@ function hero(c){
  if(H==='tolle'){top(7);hp([[15,13],[15.2,9.5],[18,6],[21.5,2.6],[27,0.8],[33,1.2],[36.8,3.4],[39.2,7.5],[39.6,12.5],[36,10],[31,8.6],[26,9.2],[21,11.2],[17.6,13.4]]);S.lineIn(19,9,25,3,'hair:2','hair').lineIn(23,9,30,2,'hair:2','hair').lineIn(29,8,35,4,'hair:2','hair').lineIn(24,3,28,2,'hair:5','hair');}
  // Seitenansicht: Haar deckt Schläfe, den Bereich über dem Ohr und den Hinterkopf bis zum Nacken (Ohr bleibt frei, keine Hautlücke zwischen Haar und Ohr).
  if(fc&&!['glatze','iro','afro','undercut'].includes(H)){const N=Q=>Q.map(([x,y])=>[cx-fc*(cx-x),y]);S.poly(N([[13.8,12],[22.4,12],[22.2,15.2],[21.4,17.4],[20.4,19.1],[16.4,19.3],[16.1,24.8],[15.2,27.4],[13.4,25.5]]),'hair',{g:'hf',nw:true});}
- if(g.head){const hm=g.head==='pp'?'gold':'steel';S.ell(cx,15,13.4,10.2,hm,{g:'hm',clip:(x,y)=>y<=18}).rect(13.8,16,40.2,18.5,hm,{g:'hm'});if(!PO.lie)S.rect(cx-1,18,cx+1,23,hm);S.bez([[cx,7],[cx+4,1.2],[cx+10,3]],1.8,1,'red');S.px(hm+':5',[[20,9],[21,8]]);}
+ if(GH){const hm=GH.m,ha=GH.a,HT=GH.t||'helm',HM=Q=>Q.map(([x,y])=>[54-x,y]),NASE=()=>{if(!PO.lie)S.poly([[cx-1.6,18],[cx+1.6,18],[cx+1.1,24],[cx,25.2],[cx-1.1,24]],hm);},
+   NIETEN=()=>S.px(hm+':5',[[17,17],[22,17],[32,17],[37,17]]).px(hm+':1',[[17,18],[22,18],[32,18],[37,18]]);
+  // Helm (überarbeitet 16.12.2026): Federbusch hinter der Kuppel, Kamm im Akzentmetall, Stirnband mit Nieten, Wangenschalen über den Ohren.
+  if(HT==='helm'){S.bez([[cx-1,8],[cx+3,2.8],[cx+10,2.6],[cx+14.5,8.6]],2.6,1.1,'red');
+   S.ell(cx,15,13.4,10.2,hm,{g:'hm',clip:(x,y)=>y<=18});S.cap(cx,5.6,cx,16,1.2,1.4,ha);
+   const WG=[[13.8,18],[18,18],[17.8,24.6],[16.4,27.4],[14.2,26.4],[13.4,22.6]];if(fc>=0)S.poly(WG,hm);if(fc<=0)S.poly(HM(WG),hm);
+   S.rect(13.8,16,40.2,18.5,hm);NASE();NIETEN();S.px(hm+':5',[[19,9],[20,8]]);S.lineIn(cx+4,4,cx+10,4,'red:5','red');}
+  // Hörnerhelm (16.12.2026): zwei geschwungene Hörner, Ringe im Akzentmetall, Nasenschutz, ohne Wangenschalen.
+  if(HT==='hoernerhelm'){const HL=[[17,10.6],[11.4,10.2],[8.6,5.8],[10.8,3.6]];S.bez(HL,2.8,.8,'horn').bez(HM(HL),2.8,.8,'horn');
+   S.ell(cx,15,13.4,10.2,hm,{g:'hm',clip:(x,y)=>y<=18});S.ell(15.6,10.8,1.6,2.6,ha).ell(38.4,10.8,1.6,2.6,ha);
+   S.rect(13.8,16,40.2,18.5,hm);NASE();NIETEN();S.px(hm+':5',[[20,8],[21,7]]).px('horn:5',[[10,5],[43,5]]);S.lineIn(cx,6,cx,15,hm+':2',hm);}
+  // Flügelhelm (16.12.2026): weiße Flügel an den Seiten, nach oben und außen gespreizt.
+  if(HT==='fluegelhelm'){const FW=[[15.6,14],[13.4,6.6],[10.4,2.8],[11,6],[8,5],[9.8,8.6],[6.8,9.2],[10.6,12.2],[13,15]];S.poly(FW,'eyeW').poly(HM(FW),'eyeW');
+   S.lineIn(13,9,11,5,'eyeW:2','eyeW').lineIn(12,12,9,9,'eyeW:2','eyeW').lineIn(41,9,43,5,'eyeW:2','eyeW').lineIn(42,12,45,9,'eyeW:2','eyeW');
+   S.ell(cx,15,13.4,10.2,hm,{g:'hm',clip:(x,y)=>y<=18});S.rect(13.8,16,40.2,18.5,hm);NASE();NIETEN();S.ell(cx,10.4,1.6,1.6,ha);S.px(hm+':5',[[20,8],[21,7]]);}
+  // Kronhelm (16.12.2026): Krone im Akzentmetall mit fünf Zacken und Steinen auf der Kuppel, ohne Nasenschutz.
+  if(HT==='kronhelm'){S.ell(cx,15,13.4,10.2,hm,{g:'hm',clip:(x,y)=>y<=18});S.rect(13.8,16,40.2,18.5,hm);NIETEN();
+   const Z=[[18.6,6.4],[22.8,4.4],[27,3.2],[31.2,4.4],[35.4,6.4]];Z.forEach(([x,y])=>S.poly([[x-2.2,10],[x,y+1],[x+2.2,10]],ha));S.poly([[16.6,9.2],[37.4,9.2],[38,12.6],[16,12.6]],ha);
+   Z.forEach(([x,y])=>S.ell(x,y,1,1,ha));S.px('glowR:4',[[27,10],[27,11]]).px('glowC:4',[[21,10],[21,11],[33,10],[33,11]]).px(ha+':5',[[18,6],[22,4],[26,3],[30,4],[34,6]]);}
+  // Drachenhelm (16.12.2026): rote Drachenflossen an den Seiten, Kamm aus Zacken, Zahnreihe am Rand, glühende schräge Augen.
+  if(HT==='drachenhelm'){const FL=[[16.6,14.6],[14.4,8.6],[13.6,2.8],[12,7.6],[8.6,4.2],[10.4,9.6],[6.4,9.4],[12,14.6],[14.6,16.8]];S.poly(FL,'scaleR').poly(HM(FL),'scaleR');
+   S.lineIn(14,13,13,6,'scaleR:4','scaleR').lineIn(40,13,41,6,'scaleR:4','scaleR').lineIn(12,13,10,8,'scaleR:2','scaleR').lineIn(42,13,44,8,'scaleR:2','scaleR');
+   S.poly([[cx-3,8],[cx-1.4,2.6],[cx,5.6],[cx+1.8,3],[cx+2.8,6.6],[cx+5,5.4],[cx+5,9]],ha);
+   S.ell(cx,15,13.4,10.2,hm,{g:'hm',clip:(x,y)=>y<=18});S.rect(13.8,16,40.2,18.5,hm);NASE();
+   [16.6,20.2,33.8,37.4].forEach(x=>S.poly([[x-1.5,18.6],[x+1.5,18.6],[x,21.2]],ha));
+   S.poly([[17.6,12.6],[22,13.6],[21.2,15],[18,14.2]],'glowR',{flat:3}).poly([[36.4,12.6],[32,13.6],[32.8,15],[36,14.2]],'glowR',{flat:3});S.px('void:1',[[20,14],[33,14]]).px('glowR:5',[[19,13],[34,13]]);
+   S.px(hm+':5',[[20,8],[21,7]]);}
+  // Stirnreif (16.12.2026): schmaler Reif über der Stirn mit Edelstein, das Haar bleibt sichtbar.
+  if(HT==='stirnreif'){S.bez([[15.2,16.4],[20,11.6],[34,11.6],[38.8,16.4]],1,1,hm);S.ell(cx,12.4,2.2,2.4,ha);S.ell(cx,12.4,1.1,1.3,hm==='gold'?'glowC':'glowV',{emit:true});
+   S.ell(20.4,13.2,1,1,ha).ell(33.6,13.2,1,1,ha);}}
  if(fc<=0){mk(fc?'armN':'armF');arm(1);weapon();bowFront();hand(1);}
  LATE.forEach(f=>f());
  return S;}
@@ -424,7 +506,27 @@ function fitSprite(S,f){if(!f)return S;const k=f.k||1,dx=f.dx||0,dy=f.dy||0,cx=2
  P.eraseEll=(x,y,rx,ry)=>{S.eraseEll(X(x),y+dy,rx*k,ry);return P;};P.px=(c,l)=>{S.px(c,l.map(p=>[Math.floor(X(p[0]+.5)),p[1]+dy]));return P;};
  P.line=(a,b,c,d,col)=>{S.line(Math.round(X(a)),b+dy,Math.round(X(c)),d+dy,col);return P;};P.lineIn=(a,b,c,d,col,m)=>{S.lineIn(Math.round(X(a)),b+dy,Math.round(X(c)),d+dy,col,m);return P;};
  P.dot=(x,y,rx,ry,c)=>{S.dot(X(x),y+dy,rx*k,ry,c);return P;};P.render=()=>S.render();return P;}
-function pet(kind,col){R.pf=ramp(col);const S=fitSprite(Sprite(40,40),PET_FIT[kind]).style('fur'),F='pf',DK={bias:-.32};
+// Gefährten-Zubehör (16.12.2026): je Tierart der Hals als Bogen [hinten/links, Mitte, vorn/rechts] und der Punkt, an dem das Zubehör hängt.
+const PET_HALS={
+ wolf:[[23.4,18.6],[24.6,21.8],[26.6,24.6],[27.2,25.8]],fuchs:[[23.4,18.6],[24.6,21.8],[26.6,24.6],[27.2,25.8]],drache:[[23.4,19.4],[24.6,22.2],[26.6,24.8],[27.2,26]],
+ katze:[[23.2,20],[24.4,22.8],[26,25.4],[26.6,26.6]],hase:[[21.6,21.8],[22.6,24.6],[24.4,26.8],[25,28]],maus:[[22.6,25.6],[23.2,29.2],[24.2,32.4],[24.8,33.6]],
+ axolotl:[[22.6,22.4],[23.2,26.6],[24.4,30.6],[25,31.6]],biene:[[24,20],[24.2,24.4],[24.6,28.6],[25,29.6]],schildkroete:[[31,23.4],[31.2,27.2],[31.6,30.8],[32.4,31.6]],
+ igel:[[24.8,27.6],[25,31.4],[25.6,35.2],[27,35.4]],schlange:[[24,19.6],[26.6,20.4],[29.4,19.2],[28.8,20.6]],adler:[[17.4,18.2],[22.2,20],[27.2,19],[26.4,20.6]],
+ papagei:[[15,18.6],[20.8,20.6],[26.6,19.4],[25.6,20.8]],eule:[[12.4,27],[20,30.2],[27.6,27],[20,29.6]],krake:[[11.4,25],[20,29.2],[28.6,25],[20,28.6]],
+ frosch:[[11,28.6],[20,32.2],[29,28.6],[20,31.4]],pinguin:[[12,24],[20,27.2],[28,24],[20,26.6]],baer:[[12.6,23.4],[20,26.6],[27.4,23.4],[20,26]],
+ fledermaus:[[13.4,28.6],[20,31.8],[26.6,28.6],[20,31.2]],schleim:[[9.6,31.4],[20,38.4],[30.4,31.4],[20,35.8]]};
+function petZubehoer(S,kind,zub){const N=PET_HALS[kind];if(!N)return;const [zt,zw]=zub.split(':'),m=zw==='pp'?'gold':'steel',[a,c,b,h]=N,[hx,hy]=h;
+ // Halsband: breites rotes Lederband mit Nieten und rundem Anhänger.
+ if(zt==='halsband'){S.bez([a,c,b],1.3,1.3,'red');const P=t=>[(1-t)*(1-t)*a[0]+2*t*(1-t)*c[0]+t*t*b[0],(1-t)*(1-t)*a[1]+2*t*(1-t)*c[1]+t*t*b[1]];
+  S.px(m+':4',[.25,.55,.85].map(t=>P(t).map(Math.round)));S.ell(hx,hy+1.4,1.7,1.7,m);S.px(m+':5',[[Math.round(hx)-1,Math.round(hy)+1]]);return;}
+ S.bez([a,c,b],.8,.8,zt==='gloeckchen'?'red':'leather');
+ // Glöckchen: Glocke mit Schlitz und Klöppel.
+ if(zt==='gloeckchen'){S.ell(hx,hy+2,2.2,2.3,m).rect(hx-2.6,hy+3,hx+2.6,hy+3.8,m);S.px('void:1',[[Math.round(hx),Math.round(hy+2)]]).px(m+':5',[[Math.round(hx)-1,Math.round(hy)+1]]);}
+ // Pfeife: kleines waagerechtes Rohr mit Mundstück und Loch.
+ if(zt==='pfeife'){S.cap(hx-2.6,hy+1.8,hx+2.4,hy+1.8,1.2,1.2,m).rect(hx+2,hy+1,hx+3.4,hy+2.6,m);S.px('void:1',[[Math.round(hx)-1,Math.round(hy+1)]]);}
+ // Futterbeutel: kleiner Lederbeutel mit Metallschließe.
+ if(zt==='futterbeutel'){S.ell(hx,hy+2.6,2.4,2.4,'leather').rect(hx-1.6,hy+.4,hx+1.6,hy+1.4,'leather');S.rect(hx-.6,hy+1.6,hx+.6,hy+2.6,m);}}
+function pet(kind,col){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp(col);const S=fitSprite(Sprite(40,40),PET_FIT[kind]).style('fur'),F='pf',DK={bias:-.32};
  const quadFar=(hx,fx,r)=>{S.cap(hx+3.2,31,hx+3,35.8,r-.2,r-.5,F,DK).ell(hx+3.4,36.6,r+.1,1.1,F,DK);S.cap(fx+3,31,fx+3.3,35.8,r-.2,r-.5,F,DK).ell(fx+3.8,36.6,r+.1,1.1,F,DK);};
  const quadNear=(hx,fx,r,toe)=>{S.ell(hx+1.6,30.6,r+2,r+2.3,F);S.cap(hx,32.5,hx-.3,36.6,r,r-.3,F).ell(hx+.2,37.5,r+.4,1.2,F);S.cap(fx,32,fx+.2,36.6,r,r-.3,F).ell(fx+.8,37.5,r+.4,1.2,F);S.px(toe||F+':5',[[Math.round(hx+1),37],[Math.round(fx+1.6),37]]);};
  if(kind==='wolf'||kind==='fuchs'){const fox=kind==='fuchs';
@@ -567,6 +669,7 @@ function pet(kind,col){R.pf=ramp(col);const S=fitSprite(Sprite(40,40),PET_FIT[ki
   S.dot(13.5,25,1.3,2.6,F+':5');S.px('#ffffff',[[13,23]]);
   S.dot(16.5,28,1.4,2,'void:1').dot(23.5,28,1.4,2,'void:1');S.px('#ffffff',[[16,27],[23,27]]);
   S.px(F+':0',[[19,32],[20,33],[21,32]]);S.px('pink:3',[[13,31],[14,31],[26,31],[27,31]]);S.dot(28,35,1.2,1,F+':4');}
+ if(zub)petZubehoer(S,kind,zub);
  return S;}
 
 function crop(img,x0,y0,w,h){const col=new Array(w*h).fill(null);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=x+x0,Y=y+y0;if(X>=0&&Y>=0&&X<img.w&&Y<img.h)col[y*w+x]=img.col[Y*img.w+X];}return {w,h,col};}
@@ -947,7 +1050,7 @@ const LIE_W={schwert:{x:52,a:.05},dolch:{x:60,a:.08},speer:{x:48,a:-.03,y:-4},st
 function heroLie(cfg,opt){opt=opt||{};const HD=opt.deg||8;
  const c=Object.assign({skin:1,hair:0,hairC:1,eyes:0,iris:0,mouth:0,top:0,topC:0,top2C:7,pants:0,pantsC:6,build:1,shoes:0,shoesC:0,blush:true,gear:{}},cfg);
  const g=c.gear||{},H=HAIRS[c.hair],T=TOPS[c.top],P=PANTS[c.pants],W=LIE.W,LH=LIE.H,GY=LIE.GY,OX=LIE.OX;
- const A=g.body?(g.body==='pp'?'gold':'steel'):null,am=g.arms?(g.arms==='pp'?'gold':'steel'):null,bm=g.legs?(g.legs==='pp'?'gold':'steel'):'boots';
+ const GB=gearOf(g,'body'),GA=gearOf(g,'arms'),GL=gearOf(g,'legs'),A=GB&&GB.m,am=GA&&GA.m,bm=GL?GL.m:'boots';
  const D=[11.5,12.5,14][c.build],XL=OX+30,XR=OX+58,TOP=GY-D,bw=[9.5,10.5,12][c.build];
  const skirt=['rock','faltenrock','tuellrock','jeansrock','glockenrock','wickelrock','punkterock'].includes(P),short=P==='shorts',half=P==='capri'||P==='radler',baggy=P==='pluder',thin=P==='leggings',lr=thin?3:baggy?4.6:P==='jogging'?4.2:3.8,legM=(skirt||short||half)?'skin':'pants';
  const sm=['weste','mantel','latz','raglan','traegerkleid'].includes(T)?'top2':'top',shortS=['shirt','kleid','latz','polo','sport','bluse','rueschen','sommerkleid','punkte','stern','streifenkleid','traegerkleid'].includes(T);
@@ -967,6 +1070,8 @@ function heroLie(cfg,opt){opt=opt||{};const HD=opt.deg||8;
   if(H==='zoepfe'){for(let k=0;k<4;k++)S.ell(OX+6-k*3.8,GY-7.5+k*.4,2.4,2.2,'hair');S.ell(OX-9.5,GY-6,1.6,1.4,'red');for(let k=0;k<4;k++)S.ell(OX+8-k*3.8,GY-2,2.4,2.2,'hair');S.ell(OX-7.5,GY-2,1.6,1.4,'red');}
   // Mantel-Schöße am Boden
   if(T==='mantel')S.poly([[XR-9,TOP+3],[XR+6,GY-7],[XR+14,GY-4],[XR+16,GY],[XR-9,GY]],'top',{round:.5});
+  // Umhang am Boden unter dem Körper (16.12.2026)
+  if(GB&&GB.t==='umhangruestung'){S.poly([[XL-2,GY-4],[XL+2,TOP+2],[XR-9,TOP+3],[XR+2,GY-12],[XR+9,GY-13],[XR+14,GY-9],[XR+24,GY-5.5],[XR+31,GY-2.5],[XR+29,GY],[XL-3,GY]],'red',{round:.5});S.lineIn(XR+24,GY-4,XR+29,GY-2,'red:2','red').lineIn(XR+5,GY-11,XR+9,GY-10,'red:4','red');}
   // Beine: fernes gestreckt (Zehen oben), nahes mit Knie oben (Fuß flach am Boden)
   const leg=near=>{const q=near?(o=>o||{}):FB,hip=near?[XR+1,GY-6.5]:[XR,GY-5],kn=near?[XR+8,GY-15.5]:[XR+10,GY-4.4],an=near?[XR+14.5,GY-3.6]:[XR+20,GY-4.8];
    S.cap(hip[0],hip[1],kn[0],kn[1],lr,lr-.2,legM,q());S.cap(kn[0],kn[1],an[0],an[1],lr-.2,lr-.5,legM,q());
@@ -985,8 +1090,10 @@ function heroLie(cfg,opt){opt=opt||{};const HD=opt.deg||8;
    // Schuhe (10.12.2026), siehe stehend
    const SH=g.legs?'stiefel':SHOES[c.shoes|0]||'stiefel',FM=g.legs?bm:SH==='stiefel'?(c.shoesC?'shoe':'boots'):SH==='sandalen'?'skin':'shoe',KM=(SH==='stiefel'||SH==='gummistiefel')?FM:(SH==='sandalen'||SH==='ballerinas')?'skin':'shoe',RD=Math.round;
    if(SH==='gummistiefel')S.cap(...L(kn,an,.55),an[0],an[1],lr+.2,lr,FM,q());
+   if(GL&&GL.t==='beinschienen'){S.cap(...L(kn,an,.12),...L(kn,an,.78),3.9,3.6,bm,q());S.ell(kn[0],kn[1],3.4,2.9,GL.a,q());}
    if(near){S.cap(an[0],an[1],an[0]+1,an[1]+1.2,3.7,3.7,KM,q());S.ell(an[0]+3.2,GY-1.3,4.9,2.7,FM,q());
-    if(SH==='turnschuhe')S.lineIn(RD(an[0]-1),RD(GY),RD(an[0]+8),RD(GY),'eyeW:4','shoe');if(SH==='sandalen')S.lineIn(RD(an[0]+1),RD(GY-3),RD(an[0]+5),RD(GY-3),'shoe:3','skin').lineIn(RD(an[0]-1),RD(GY),RD(an[0]+8),RD(GY),'shoe:2','skin');}
+    if(SH==='turnschuhe')S.lineIn(RD(an[0]-1),RD(GY),RD(an[0]+8),RD(GY),'eyeW:4','shoe');if(SH==='sandalen')S.lineIn(RD(an[0]+1),RD(GY-3),RD(an[0]+5),RD(GY-3),'shoe:3','skin').lineIn(RD(an[0]-1),RD(GY),RD(an[0]+8),RD(GY),'shoe:2','skin');
+    if(GL&&GL.t==='fluegelstiefel')S.poly([[3,68.6],[9.6,62.8],[8.8,65.8],[10.6,66.2],[8.6,68.8],[9.8,69.6],[7.6,71.8],[3.2,72.8]].map(([u,v])=>[an[0]-u,an[1]-1+v-70]),'eyeW');}
    else{S.cap(an[0],an[1],an[0]+1.6,an[1],3.7,3.7,KM,q());S.ell(an[0]+3.8,GY-6.8,2.8,4.6,FM,q());
     if(SH==='turnschuhe')S.lineIn(RD(an[0]+6),RD(GY-11),RD(an[0]+6),RD(GY-3),'eyeW:4','shoe');if(SH==='sandalen')S.lineIn(RD(an[0]+6),RD(GY-11),RD(an[0]+6),RD(GY-3),'shoe:2','skin').lineIn(RD(an[0]+3),RD(GY-9),RD(an[0]+3),RD(GY-5),'shoe:3','skin');}};
   leg(false);
@@ -1014,7 +1121,11 @@ function heroLie(cfg,opt){opt=opt||{};const HD=opt.deg||8;
   if(T==='tunika'||T==='kleid'||T==='mantel'){S.rect(XR-6,TOP+2,XR-4,GY,'leather');S.rect(XR-6.5,TOP+1.5,XR-3.5,TOP+4.5,'gold');}
   if(T==='tunika')S.poly([[XR-4,TOP+2],[XR+5,TOP+4.5],[XR+6,GY],[XR-4,GY]],'top');
   if(T==='mantel')S.ell(XL+5,TOP+.8,1.8,1.8,'gold');
-  if(A){S.poly([[XL+5,TOP+1],[XR-6,TOP+2],[XR-6,GY-3],[XL+5,GY-3]],A,{round:.6});S.lineIn(XL+7,TOP+1.5,XR-7,TOP+2.2,A+':5',A);S.rect(XR-6,TOP+2,XR-4,GY,'leather');}
+  if(A){const BT=GB.t||'ruestung',KM=BT==='kettenhemd'||BT==='wappenrock';R.wappen=ramp('#4f78d4');
+   S.poly([[XL+5,TOP+1],[XR-6,TOP+2],[XR-6,GY-3],[XL+5,GY-3]],A,{round:.6,tex:KM?MUSTER.kettenhemd:MUSTER[BT]});if(!KM&&BT!=='schuppenpanzer')S.lineIn(XL+7,TOP+1.5,XR-7,TOP+2.2,A+':5',A);
+   if(BT==='wappenrock')S.poly([[XL+9,TOP+.6],[XR-6,TOP+1.6],[XR-5,GY-5],[XL+9,GY-5]],'wappen',{round:.4});
+   if(BT==='ruestung'||BT==='stachelpanzer'||BT==='umhangruestung')S.ell(XL+15,TOP+2.4,2.4,1.6,GB.a);
+   S.rect(XR-6,TOP+2,XR-4,GY,'leather');}
   leg(true);
   // Rock / Kleid fällt über die Hüfte und den hochgestellten Oberschenkel
   const sk=dress?'top':skirt?'pants':null;
@@ -1034,9 +1145,15 @@ function heroLie(cfg,opt){opt=opt||{};const HD=opt.deg||8;
   const sh=[XL+6,TOP+6],el=[XL+12.5,GY-1.4],hd=[XL+20.5,GY-.6],e2=L(sh,el,.55);
   if(shortS){S.cap(sh[0],sh[1],e2[0],e2[1],3.4,3.2,sm);S.cap(e2[0],e2[1],el[0],el[1],2.6,2.5,'skin');S.cap(el[0],el[1],hd[0],hd[1],2.5,2.4,'skin');}
   else{S.cap(sh[0],sh[1],el[0],el[1],3.4,3.2,sm);S.cap(el[0],el[1],hd[0],hd[1],3.2,3,sm);}
-  if(am)S.cap(el[0]+.6,el[1],hd[0]-1,hd[1],3.3,3.1,am);
-  S.ell(hd[0]+1.8,hd[1]-.5,2.8,2.6,'skin');
-  if(A)S.ell(sh[0]-.5,sh[1]-1.2,4.6,3.6,A);
+  const AT=GA&&(GA.t||'handschuhe'),HG=['handschuhe','krallenhandschuhe','faustschild'].includes(AT),LA=t=>L(el,hd,t);
+  if(am&&AT==='faustschild')S.ell(hd[0]-5,GY-5.4,6,5.4,GA.a).ell(hd[0]-5,GY-5.4,4.8,4.2,am).ell(hd[0]-5,GY-5.4,1.8,1.6,GA.a);
+  if(HG)S.cap(el[0]+.6,el[1],hd[0]-1,hd[1],3.3,3.1,am);
+  if(AT==='armschienen'){const a=LA(.3),b=LA(.9);S.cap(a[0],a[1],b[0],b[1],3.4,3.2,am);}
+  if(AT==='runenarmbaender'){const a=LA(.62),b=LA(.98);S.cap(a[0],a[1],b[0],b[1],3.5,3.4,GA.a);}
+  S.ell(hd[0]+1.8,hd[1]-.5,2.8,2.6,HG?am:'skin');
+  if(AT==='krallenhandschuhe')[-1.4,.2,1.8].forEach(d=>S.cap(hd[0]+3.6,hd[1]-.5+d,hd[0]+6.6,hd[1]-.2+d*1.2,.9,.4,GA.a));
+  if(A&&GB.t!=='kettenhemd'&&GB.t!=='wappenrock'){S.ell(sh[0]-.5,sh[1]-1.2,4.6,3.6,A,GB.t==='schuppenpanzer'?{tex:MUSTER.schuppenpanzer}:undefined);
+   if(GB.t==='stachelpanzer')S.poly([[sh[0]-2.6,sh[1]-3.6],[sh[0]-1,sh[1]-9],[sh[0]+.8,sh[1]-3.8]],GB.a).poly([[sh[0]+1,sh[1]-3.4],[sh[0]+4.6,sh[1]-7.6],[sh[0]+3.6,sh[1]-2]],GB.a);}
  };
  // Waffe: liegt vor dem Körper am Boden (erst Umriss messen, dann passend setzen)
  let WP=[];

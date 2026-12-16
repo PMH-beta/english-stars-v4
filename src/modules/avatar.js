@@ -13,7 +13,7 @@ import { persist } from './storage.js';
 import { markDirty } from './sync.js';
 import { commitDirty } from './dialog.js';
 // Paletten der NEUEN Figur — nur für die Migration (nächstliegender Farbton).
-import { imgTag, petTag, petURL, gearFor, fitScale, MASSE, ausschnitt, stageHTML, petKind, petColorHex, editorFigurHTML, editorPetHTML, kachelURL, paintStages } from './hero.js';
+import { imgTag, petTag, petURL, gearFor, fitScale, MASSE, ausschnitt, stageHTML, petKind, petColorHex, gefaehrteFarbe, gefaehrteHolo, editorFigurHTML, editorPetHTML, kachelURL, paintStages } from './hero.js';
 import { SKIN as NEU_SKIN, HAIR as NEU_HAIR, CLOTH as NEU_CLOTH, IRIS as NEU_IRIS, HAIR_N as NEU_HAIR_N, EYES_N as NEU_EYES_N, MOUTH_N as NEU_MOUTH_N, TOPS_N as NEU_TOPS_N, PANTS_N as NEU_PANTS_N, SHOES_N as NEU_SHOES_N, PETS as NEU_PETS } from './pixel-hero-fine.js';
 import { iconHTML } from './pixel-icons.js';
 import { RAUM_NAMEN, raumMalen, raumKachelURL, raumBuesteURL } from './raum.js';
@@ -224,7 +224,7 @@ function _raumHinterBueste(el, raum, s) {
 export function stageHTMLFor(sd, gearMap, scale = 2) {
   const cfg = ensureAvatar(sd);
   const gefaehrte = gearMap && gearMap.companion
-    ? { kind: petKind(cfg.pet), color: petColorHex(cfg.pet, cfg.petColor), ...(gearMap.companion.which === 'pp' ? { holo: true } : {}) } : null;
+    ? { kind: petKind(cfg.pet), color: gefaehrteFarbe(petColorHex(cfg.pet, cfg.petColor), gearMap.companion), ...(gefaehrteHolo(gearMap.companion) ? { holo: true } : {}) } : null;
   // Der goldene (Schillernde) Gefährte hat Holo-Fell (F-97).
   return stageHTML(cfg, { gear: gearFor(gearMap), gefaehrte, scale });
 }

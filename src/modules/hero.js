@@ -36,11 +36,28 @@ const BUST_X = 11, BUST_Y = 6;
 // und ihr Fach im Profil bleiben, die Figur trägt sie nur nicht mehr sichtbar.
 // Der Gefährte ist kein Verlust — er steht als eigene Figur daneben (heroWithPet).
 const _mat = (it) => (it && it.which === 'pp' ? 'pp' : 'past');
+const _GRUNDTEIL = { head: 'helm', body: 'ruestung', arms: 'handschuhe', legs: 'stiefel' };
+
+/**
+ * Farbe des Gefährten mit seinem Zubehör (Formen ×3, 16.12.2026): Halsband, Glöckchen, Pfeife
+ * oder Futterbeutel hängt am Hals des Tiers ('#hex|typ:which', pixel-hero-fine.js petZubehoer).
+ * Holo-Fell trägt nur der Schillernde Gefährte selbst (gefaehrte in Gold).
+ */
+export function gefaehrteFarbe(hex, comp) {
+  return comp && comp.type && comp.type !== 'gefaehrte' ? `${hex}|${comp.type}:${_mat(comp)}` : hex;
+}
+export function gefaehrteHolo(comp) {
+  return !!comp && (!comp.type || comp.type === 'gefaehrte') && comp.which === 'pp';
+}
 
 export function gearFor(map) {
   if (!map) return undefined;
   const g = {};
-  for (const teil of ['head', 'body', 'arms', 'legs']) if (map[teil]) g[teil] = _mat(map[teil]);
+  // Grundteile als 'past'|'pp' wie bisher, die Teile von Formen ×3 (16.12.2026) mit ihrer Art.
+  for (const teil of ['head', 'body', 'arms', 'legs']) {
+    const it = map[teil];
+    if (it) g[teil] = it.type && it.type !== _GRUNDTEIL[teil] ? { type: it.type, which: _mat(it) } : _mat(it);
+  }
   if (map.weapon && map.weapon.type) g.weapon = { type: map.weapon.type, which: _mat(map.weapon) };
   return Object.keys(g).length ? g : undefined;
 }

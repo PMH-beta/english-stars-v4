@@ -60,6 +60,8 @@ const PRECACHE = [
   './src/modules/pixel-world-fine.js', './src/modules/world.js', './src/modules/pixel-anim.js',
   // Stärkere Gold-Bilder für Talisman und Ring (F-99) — world.js importiert sie statisch.
   './src/modules/schmuck-gold.js', './src/modules/raum.js',
+  // Rüstungsteile von Formen ×3 (16.12.2026) — world.js importiert sie statisch.
+  './src/modules/pixel-ruestung.js',
   // UI-Animationen (Phase 7): Modul aus dem Handoff + gemeinsamer Takt.
   './src/modules/ui-anim.js', './src/modules/ui-takt.js',
   './src/modules/klapp-anim.js', './src/modules/unschaerfe.js', './src/modules/bilder-wache.js',
