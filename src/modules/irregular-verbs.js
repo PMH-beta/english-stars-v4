@@ -218,6 +218,38 @@ export const FORGE_OBJECTS = [
   { type: 'talisman',   name: 'Talisman',     icon: '🧿', slot: 'talisman' },
   { type: 'ring',       name: 'Ring',         icon: '💍', slot: 'ring' },
   { type: 'gefaehrte',  name: 'Gefährte',     icon: '🐾', slot: 'companion' },
+  // Formen ×3 (16.12.2026): 30 weitere Teile, gezeichnet in pixel-ruestung.js (Schmiede) und
+  // pixel-hero-fine.js (Figur bzw. Gefährte), Wirkung in campaign-balance.js TEIL_WIRKUNG.
+  { type: 'hoernerhelm',       name: 'Hörnerhelm',       icon: '🪖', slot: 'head' },
+  { type: 'fluegelhelm',       name: 'Flügelhelm',       icon: '🪖', slot: 'head' },
+  { type: 'kronhelm',          name: 'Kronhelm',         icon: '🪖', slot: 'head' },
+  { type: 'drachenhelm',       name: 'Drachenhelm',      icon: '🪖', slot: 'head' },
+  { type: 'stirnreif',         name: 'Stirnreif',        icon: '🪖', slot: 'head' },
+  { type: 'umhangruestung',    name: 'Umhangrüstung',    icon: '🛡️', slot: 'body' },
+  { type: 'kettenhemd',        name: 'Kettenhemd',       icon: '🛡️', slot: 'body' },
+  { type: 'schuppenpanzer',    name: 'Schuppenpanzer',   icon: '🛡️', slot: 'body' },
+  { type: 'stachelpanzer',     name: 'Stachelpanzer',    icon: '🛡️', slot: 'body' },
+  { type: 'wappenrock',        name: 'Wappenrock',       icon: '🛡️', slot: 'body' },
+  { type: 'armschienen',       name: 'Armschienen',      icon: '🧤', slot: 'arms' },
+  { type: 'krallenhandschuhe', name: 'Krallenhandschuhe', icon: '🧤', slot: 'arms' },
+  { type: 'faustschild',       name: 'Faustschild',      icon: '🧤', slot: 'arms' },
+  { type: 'runenarmbaender',   name: 'Runenarmbänder',   icon: '🧤', slot: 'arms' },
+  { type: 'fluegelstiefel',    name: 'Flügelstiefel',    icon: '🥾', slot: 'legs' },
+  { type: 'beinschienen',      name: 'Beinschienen',     icon: '🥾', slot: 'legs' },
+  { type: 'spornstiefel',      name: 'Spornstiefel',     icon: '🥾', slot: 'legs' },
+  { type: 'stachelstiefel',    name: 'Stachelstiefel',   icon: '🥾', slot: 'legs' },
+  { type: 'doppelring',        name: 'Doppelring',       icon: '💍', slot: 'ring' },
+  { type: 'siegelring',        name: 'Siegelring',       icon: '💍', slot: 'ring' },
+  { type: 'schlangenring',     name: 'Schlangenring',    icon: '💍', slot: 'ring' },
+  { type: 'sternring',         name: 'Sternring',        icon: '💍', slot: 'ring' },
+  { type: 'mondamulett',       name: 'Mondamulett',      icon: '🧿', slot: 'talisman' },
+  { type: 'sonnenscheibe',     name: 'Sonnenscheibe',    icon: '🧿', slot: 'talisman' },
+  { type: 'wolfszahnkette',    name: 'Wolfszahnkette',   icon: '🧿', slot: 'talisman' },
+  { type: 'kristallherz',      name: 'Kristallherz',     icon: '🧿', slot: 'talisman' },
+  { type: 'halsband',          name: 'Halsband',         icon: '🐾', slot: 'companion' },
+  { type: 'gloeckchen',        name: 'Glöckchen',        icon: '🐾', slot: 'companion' },
+  { type: 'pfeife',            name: 'Pfeife',           icon: '🐾', slot: 'companion' },
+  { type: 'futterbeutel',      name: 'Futterbeutel',     icon: '🐾', slot: 'companion' },
 ];
 // Anzeigename eines Objekts in einer Form (Stahl = Simple Past, Gold = Past
 // Participle). Wo „Stahl" nicht passt, eigene Namen (Wunsch des Nutzers
@@ -231,7 +263,9 @@ const _OBJEKT_NAMEN = {
 };
 export function objektName(type, which) {
   const o = FORGE_OBJECTS.find((x) => x.type === type);
-  return _OBJEKT_NAMEN[type]?.[which] || `${which === 'pp' ? 'Gold' : 'Stahl'}-${o ? o.name : type}`;
+  // Schmuck heißt in Stahl „Silber“ (wie Silber-Ring, Silber-Talisman).
+  const stahl = o && (o.slot === 'ring' || o.slot === 'talisman') ? 'Silber' : 'Stahl';
+  return _OBJEKT_NAMEN[type]?.[which] || `${which === 'pp' ? 'Gold' : stahl}-${o ? o.name : type}`;
 }
 // Legacy-Zyklus bleibt auf die 6 Ur-Waffen eingefroren — neue Objekte (Bogen,
 // Streitkolben) dürfen die Zuteilung alter Stationen ohne Objekt-Wahl nicht ändern.

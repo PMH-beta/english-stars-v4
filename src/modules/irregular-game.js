@@ -198,15 +198,20 @@ export function startConstellationForm(cIdx, which) {
 // Vorher stand nach JEDEM Teil „100 % erreicht! … gemeistert“ — bei 4 von 5 hielt
 // man das Werkstück für fertig. null = keine Stations-Runde oder Wiederholung.
 // Artikel und Mehrzahl je Objekt, damit der Satz stimmt.
-const _ARTIKEL = { schwert: 'das', axt: 'die', ruestung: 'die', handschuhe: 'die', stiefel: 'die' };
-const _MEHRZAHL = new Set(['handschuhe', 'stiefel']);
+const _ARTIKEL = { schwert: 'das', axt: 'die', ruestung: 'die', handschuhe: 'die', stiefel: 'die',
+  // Formen ×3 (16.12.2026)
+  umhangruestung: 'die', kettenhemd: 'das', armschienen: 'die', krallenhandschuhe: 'die', runenarmbaender: 'die',
+  fluegelstiefel: 'die', beinschienen: 'die', spornstiefel: 'die', stachelstiefel: 'die',
+  mondamulett: 'das', sonnenscheibe: 'die', wolfszahnkette: 'die', kristallherz: 'das',
+  halsband: 'das', gloeckchen: 'das', pfeife: 'die' };
+const _MEHRZAHL = new Set(['handschuhe', 'stiefel', 'armschienen', 'krallenhandschuhe', 'runenarmbaender', 'fluegelstiefel', 'beinschienen', 'spornstiefel', 'stachelstiefel']);
 export function uvTeilMeldung() {
   const star = window._uvStar, c = window._uvConstellation;
   if (!star || !c || window._uvTrain || star.wdh) return null;
   const steps = constellationStars(c).filter((s) => s.which === star.which);
   const fertig = steps.filter((s) => s.lit).length;
   const ob = forgeObject(c.idx, star.which);
-  if (fertig >= steps.length && ob.slot === 'companion') {
+  if (fertig >= steps.length && ob.type === 'gefaehrte') {
     return { icon: '🐾', title: 'Gefährte freigespielt!', body: `Alle ${steps.length} Teile geschafft! Dein Gefährte wartet jetzt im Profil unter Ausrüstung.`, ok: 'Super!' };
   }
   const name = objektName(ob.type, star.which);

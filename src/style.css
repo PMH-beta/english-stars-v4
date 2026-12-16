@@ -4635,6 +4635,20 @@ span.am-haelfte{ cursor:default; }
 .p-wi-wert > span:first-child{ font:900 14px var(--p-font); }
 .p-wi-sub{ display:block; font:700 10px var(--p-font); color:var(--p-text-2); }
 .p-wi-ok{ height:56px; margin-top:14px; }
+/* Formen ×3 (16.12.2026): Vorschau eines noch nicht begonnenen Teils — wie „Info zur Waffe“,
+   dazu Stahl/Gold, die Figur damit, die Werte gegenüber jetzt (wie im Profil) und Starten. */
+.p-tv-karte .am-umschalter{ margin-top:14px; }
+.p-tv-figur{
+  display:flex; justify-content:center; margin-top:12px; padding:10px 0;
+  border:var(--p-rahmen); border-radius:16px; background:var(--p-karte);
+}
+.p-tv-kopf{
+  margin-top:14px; font:900 10px var(--p-font); text-transform:uppercase; letter-spacing:.14em; color:var(--p-text-2);
+}
+.p-tv-karte .pf-werte{ margin-top:8px; }
+.p-tv-werte{ grid-template-columns:1fr; }
+.p-tv-gleich{ margin-top:8px; font:700 12px var(--p-font); color:var(--p-text-2); }
+.p-tv-karte .p-dlg-btn{ gap:6px; }
 
 /* Die Schmiede (5.13). */
 .p-dlg-grund.p-si-grund{ padding:18px; background:rgba(31,31,36,.45); }

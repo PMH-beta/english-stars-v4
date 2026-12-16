@@ -20,7 +20,7 @@ import { renderAvatarInto, renderCharacter, resetCharacterFeature, setCharacterC
 import { paintStages, gefaehrteHolo } from './hero.js';
 import { installHinweisEinmal, installMoeglich } from './pwa.js';
 import { IRREGULAR_PRESET_ID, uvAvailableVerbs, CONSTELLATION_SIZE, cefrOf, forgeObject, FORGE_OBJECTS, usedForgeObjects, allVerbsSorted, verbsByEns, UV_TRAIN_SUF, objektName, getConstellations, neuerFill, slotSuffix, verbNutzungen, VERB_MAX_NUTZUNG, IRREGULAR_VERBS } from './irregular-verbs.js';
-import { objectPerkText, renderEquipmentPanel, resetEquipmentSelection, forgedItems, equippedGearMap, objectInfoRows, ohneEmoji, SLOTS } from './campaign-equipment.js';
+import { objectPerkText, renderEquipmentPanel, resetEquipmentSelection, forgedItems, equippedGearMap, objectInfoRows, ohneEmoji, SLOTS, vorschauGearMap, vorschauWerteHTML } from './campaign-equipment.js';
 import { renderFriendsSection, refreshFriendBadge, friendProgress, subscribeFriendRealtime, unsubscribeFriendRealtime, friendRealtimeOrt } from './friends.js';
 import { renderCampaign, renderCampaignDemo, updateTalerBadge, refreshClaimedTaler } from './campaign.js';
 import { tourStarten, tourLaeuft, tourZurueck, tourAbbrechen, TOUR_SCHRITTE } from './tour.js';
@@ -1730,22 +1730,98 @@ function _ambossHTML({ stationen, frei }) {
 }
 
 // Das Inventar: ein Fach je Station, gold mit Krone, wenn fertig; die noch nicht
-// begonnenen gestrichelt mit Plus und Namen.
+// begonnenen gestrichelt mit Plus und Namen. Formen ×3 (Nutzer 16.12.2026): nach
+// Regionen sortiert — je Region erst die begonnenen (neueste zuerst), dann die freien.
+// Lange Namen dürfen an der Wortfuge umbrechen („Umhang-rüstung“), nicht mitten im Wort.
+const _trenn = (name) => String(name).replace(/^(.{3,}?)(rüstung|handschuhe|armbänder|panzer|stiefel|schienen|kette|herz|ring|beutel|amulett|scheibe|hammer|kolben|helm|hemd|rock|reif|schild|stab)$/, '$1\u00AD$2');
+// Art im Kopf der Fenster: Grundteile wie bisher (Helm, Rüstung …), neue Teile nach ihrer Region.
+const _GRUNDTEILE = new Set(['helm', 'ruestung', 'handschuhe', 'stiefel', 'talisman', 'ring', 'gefaehrte']);
+const _REGION_WORT = { head: 'Kopf', body: 'Körper', arms: 'Hände', legs: 'Füße', ring: 'Ring', talisman: 'Talisman', companion: 'Gefährte' };
+const _artVon = (ob) => ob.slot === 'weapon' ? 'Waffe'
+  : _GRUNDTEILE.has(ob.type) ? (SLOTS[ob.slot === 'ring' ? 'ring1' : ob.slot]?.name || ob.name) : (_REGION_WORT[ob.slot] || ob.name);
+const _REGIONEN = [
+  { name: 'Waffen', slots: ['weapon'] }, { name: 'Kopf', slots: ['head'] }, { name: 'Körper', slots: ['body'] },
+  { name: 'Hände', slots: ['arms'] }, { name: 'Füße', slots: ['legs'] },
+  { name: 'Schmuck', slots: ['ring', 'talisman'] }, { name: 'Gefährte', slots: ['companion'] },
+];
 function _inventarHTML({ stationen, frei }) {
   const fach = (wahl, cls, label, inhalt) => `<button type="button" class="am-fach${cls}${wahl === _ambossWahl ? ' is-an' : ''}" data-wahl="${wahl}"`
     + ` aria-pressed="${wahl === _ambossWahl}" aria-label="${label}">${inhalt}</button>`;
-  const st = stationen.map((m) => {
+  const stFach = (m) => {
     const p = _formStand(m, 'past'), g = _formStand(m, 'pp'), w = m.complete ? 'pp' : 'past', n = w === 'pp' ? g.litN : p.litN;
     return fach('st:' + m.c.idx, m.complete ? ' is-fertig' : '', `${window.escHtml(objektName(p.ob.type, 'past'))}, ${p.litN + g.litN} von ${2 * SLOTS_PER_FORM} Teilen`,
       (m.complete ? `<span class="am-ecke">${iconHTML('crown', 14)}</span>` : '')
       + `<span class="am-fach-bild"><span class="fw-werk" data-werk="${p.ob.type}:${w}:${n}:1">${forgeTag(p.ob.type, w, n, _forgeBild, 1)}</span></span>`
       + `<span class="am-mini"><i class="am-mini--past" style="width:${p.litN * 10}%"></i><i class="am-mini--pp" style="width:${g.litN * 10}%"></i></span>`);
-  }).join('');
-  const fr = frei.map((o) => fach('frei:' + o.type, ' is-frei', `${window.escHtml(o.name)}, noch nicht begonnen`,
+  };
+  const frFach = (o) => fach('frei:' + o.type, ' is-frei', `${window.escHtml(o.name)}, noch nicht begonnen`,
     `<span class="am-ecke">${iconHTML('plus', 14)}</span><span class="am-fach-bild">${forgeGrauTag(o.type, 1)}</span>`
-    + `<span class="am-fach-name">${window.escHtml(o.name)}</span>`)).join('');
-  if (!st && !fr) return '';
-  return `<div class="forge-raster-kopf"><span>Deine Stationen</span><span class="forge-raster-linie"></span></div><div class="am-inv">${st}${fr}</div>`;
+    + `<span class="am-fach-name">${_trenn(window.escHtml(o.name))}</span>`);
+  const slotVon = (m) => forgeObject(m.c.idx, 'past')?.slot || 'weapon';
+  return _REGIONEN.map((r) => {
+    const st = r.slots.flatMap((s) => stationen.filter((m) => slotVon(m) === s)).map(stFach).join('');
+    const fr = r.slots.flatMap((s) => frei.filter((o) => o.slot === s)).map(frFach).join('');
+    if (!st && !fr) return '';
+    return `<div class="forge-raster-kopf"><span>${r.name}</span><span class="forge-raster-linie"></span></div><div class="am-inv">${st}${fr}</div>`;
+  }).join('');
+}
+
+// Formen ×3 (Nutzer 16.12.2026): ein noch nicht begonnenes Teil unten antippen zeigt erst
+// dieses Fenster — Bild, die Figur damit, die Wirkung und was sich gegenüber jetzt ändert
+// (Stahl oder Gold umschaltbar). Erst „Starten“ legt es oben auf den Amboss.
+function _teilVorschau(type) {
+  const ob = FORGE_OBJECTS.find((o) => o.type === type);
+  if (!ob) return;
+  const art = _artVon(ob);
+  const figur = ob.slot !== 'ring' && ob.slot !== 'talisman';   // Ring und Talisman sieht man an der Figur nicht
+  let which = 'past';
+  const inhalt = () => {
+    const zeilen = objectInfoRows(type, which, SLOTS_PER_FORM).filter((z) => z.px !== 'coin' && !z.label.startsWith('Ohne Waffe'))
+      .map((z) => `<div class="p-wi-zeile">${iconHTML(z.px, 14)}<span class="p-wi-label">${z.label}</span><span class="p-wachs"></span>`
+        + `<span class="p-wi-wert"><span>${window.escHtml(z.wert)}</span></span></div>`).join('');
+    const knopf = (w, icon, name) => `<button type="button" data-tv-form="${w}" aria-pressed="${w === which}"${w === which ? ' class="is-an"' : ''}>${iconHTML(icon, 14)}${name}</button>`;
+    return `<div class="p-dlg-karte p-wi-karte p-tv-karte">
+      <div class="p-wi-kopf">
+        <span class="p-wi-bild">${itemTag(type, which, 2)}</span>
+        <div class="p-wi-text">
+          <div class="p-wi-kicker">${art} · Noch nicht begonnen</div>
+          <div class="p-wi-name">${window.escHtml(objektName(type, which))}</div>
+          <div class="p-wi-stand">${which === 'past' ? 'Simple Past' : 'Past Participle'} · ${SLOTS_PER_FORM} Teile</div>
+        </div>
+      </div>
+      <div class="am-umschalter" role="group" aria-label="Form">${knopf('past', 'hourglass', 'Stahl')}${knopf('pp', 'check', 'Gold')}</div>
+      ${figur ? `<div class="p-tv-figur">${stageHTMLFor(window.SD, vorschauGearMap(type, which), 2)}</div>` : ''}
+      <div class="p-wi-zeilen">${zeilen}</div>
+      <div class="p-tv-kopf">Gegenüber jetzt</div>
+      ${vorschauWerteHTML(type, which) || '<div class="p-tv-gleich">Deine Werte bleiben gleich.</div>'}
+      <div class="p-dlg-knoepfe">
+        <button type="button" class="p-dlg-btn p-dlg-btn--ab" data-tv="ab">Abbrechen</button>
+        <button type="button" class="p-dlg-btn p-dlg-btn--ok" data-tv="los">${iconHTML('hammer', 14)}Starten</button>
+      </div>
+    </div>`;
+  };
+  const ov = document.createElement('div');
+  ov.className = 'p-dlg-grund p-wi-grund';
+  const zeichnen = () => {
+    const y = ov.querySelector('.p-dlg-karte')?.scrollTop || 0;
+    ov.innerHTML = inhalt();
+    paintIcons(ov);
+    paintStages(ov);
+    ov.querySelector('.p-dlg-karte').scrollTop = y;
+  };
+  ov.addEventListener('click', (e) => {
+    if (e.target === ov || e.target.closest('[data-tv="ab"]')) { ov.remove(); return; }
+    const f = e.target.closest('[data-tv-form]');
+    if (f) { if (f.dataset.tvForm !== which) { which = f.dataset.tvForm; zeichnen(); } return; }
+    if (e.target.closest('[data-tv="los"]')) {
+      ov.remove();
+      _ambossWahl = 'frei:' + type;
+      _ambossVonHand = true;
+      _ambossZeichnen(true);
+    }
+  });
+  document.body.appendChild(ov);
+  zeichnen();
 }
 
 // Amboss neu zeichnen (Fach oder Form gewählt), ohne die ganze Schmiede neu zu bauen.
@@ -1778,6 +1854,7 @@ function _schmiedeBinden(host) {
       return;
     }
     const fach = e.target.closest('.am-fach[data-wahl]');
+    if (fach && fach.dataset.wahl.startsWith('frei:')) { _teilVorschau(fach.dataset.wahl.slice(5)); return; }   // Formen ×3: erst das Fenster
     if (fach && fach.dataset.wahl !== _ambossWahl) { _ambossWahl = fach.dataset.wahl; _ambossVonHand = true; _ambossZeichnen(true); }
   });
 }
@@ -1842,8 +1919,7 @@ export function uvWaffenInfo(idx, type, form) {
     ob = FORGE_OBJECTS.find((o) => o.type === type);
   }
   if (!ob) return;
-  const slotKey = ob.slot === 'ring' ? 'ring1' : ob.slot;
-  const art = ob.slot === 'weapon' ? 'Waffe' : (SLOTS[slotKey]?.name || ob.name);
+  const art = _artVon(ob);
   const teile = Array.from({ length: SLOTS_PER_FORM }, (_, i) =>
     `<span${i < fertig ? ` class="is-fertig is-${which}"` : ''}></span>`).join('');
   const zeilen = objectInfoRows(ob.type, which, fertig).map((z) => `<div class="p-wi-zeile">${iconHTML(z.px, 14)}

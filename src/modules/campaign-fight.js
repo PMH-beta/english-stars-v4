@@ -742,6 +742,14 @@ function _damagePop(overId, html, color, text = false, wucht = false) {
 
 // Schutz-Meldung über der Figur (Fragment 6.8, N41): Karte mit Symbol, Titel und
 // Grund, kurz eingeblendet. Ersetzt die frühere Textzeile „Block!".
+// Formen ×3: welches Teil hat gegriffen? quellen = [[Name, Anteil], …], wert = Wurf
+// (Ausweichen) bzw. Zahl der schon genutzten Abwehr; ohne Liste der alte Name.
+function _quelle(quellen, wert, sonst) {
+  let summe = 0;
+  for (const [name, n] of quellen || []) { summe += n; if (wert < summe) return name; }
+  return sonst;
+}
+
 function _schutzMeldung(icon, titel, grund, ton) {
   const buehne = document.querySelector('.cf-buehne');
   if (!buehne) return;
@@ -1321,16 +1329,16 @@ function _onWave(success, _rest, offen = 0, gezeigt = -1) {
     try { playSfx('click'); } catch (e) {}
   } else if (eff.dodge && (wurf = Math.random()) < eff.dodge) {
     // 🥾 Stiefel / 🗡️ Dolch: der verlorenen Welle ausgewichen — kein HP-Verlust.
-    // Die Chance ist die Summe aus beiden; derselbe Wurf sagt nur noch, welcher
-    // Teil gegriffen hat (unterer Teil Stiefel, oberer Dolch) — für die Meldung.
-    const dolch = weapon.type === 'dolch' ? PERK_DOLCH_DODGE : 0;
-    const ausDolch = dolch > 0 && wurf >= eff.dodge - dolch;
-    _schutzMeldung(ausDolch ? 'sword' : 'boots', 'Ausgewichen!', ausDolch ? 'Dolch' : 'Stiefel', 'var(--p-pfirsich)');
+    // Die Chance ist die Summe aller Teile; derselbe Wurf sagt nur noch, welches
+    // Teil gegriffen hat (Stiefel unten, Dolch oben, Formen ×3 dazwischen) — für die Meldung.
+    const q = _quelle(eff.ausweichQuellen, wurf, 'Stiefel');
+    _schutzMeldung(q === 'Dolch' ? 'sword' : 'boots', 'Ausgewichen!', q, 'var(--p-pfirsich)');
     try { playSfx('click'); } catch (e) {}
   } else if ((f.headUsed || 0) < (eff.headGuards || 0)) {
     // 🪖 Helm: wehrt verlorene Wellen ab (Anzahl je Stufe).
+    const q = _quelle(eff.abwehrQuellen, f.headUsed || 0, 'Helm');   // Formen ×3: auch Schuppenpanzer, Stirnreif …
     f.headUsed = (f.headUsed || 0) + 1;
-    _schutzMeldung('helm', 'Helm blockt!', 'Kein Schaden', 'var(--p-stahl)');
+    _schutzMeldung('helm', `${q} blockt!`, 'Kein Schaden', 'var(--p-stahl)');
     try { playSfx('click'); } catch (e) {}
   } else if (_ctx.waveType === 'truefalse') {
     // Zeit abgelaufen: der Gegner schlägt für jedes offene Paar einmal zu.

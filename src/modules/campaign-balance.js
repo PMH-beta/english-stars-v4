@@ -243,6 +243,56 @@ export const RING_GOLD_NEHMEN = 2;         // Kronenring: so viele Tränke nimmt
 // 🐾 gefangene Fehlgriffe pro Kampf — nach Material (Gold besser als Stahl).
 export const COMPANION_GUARDS = { stahl: 1, gold: 2 };
 
+// Formen ×3 (Nutzer 16.12.2026: „Gleich stark, anderer Schwerpunkt“): Wirkung der neuen Teile,
+// fertig geschmiedet, je Material. Die Grundteile (Helm, Rüstung, Handschuhe, Stiefel, Ring,
+// Talisman, Gefährte) wirken wie oben. Ein neues Teil hat die Hauptwirkung seines Fachs, wo es
+// geht etwas kleiner, dazu eine Nebenwirkung; Gold ist in jedem Wert mindestens so stark wie Stahl.
+// Wo die Hauptwirkung nicht kleiner geht (1 Abwehr, 1 Trank, Gefährte), ist die Nebenwirkung klein.
+// „trank“ nur beim Ring: es gibt 4 Tränke, ab +1 sieht man schon alle — ein zweites +1 wäre wertlos.
+// Schlüssel: leben (max. Leben), schutz (weniger Schaden je Treffer), zeit (ms je Minispiel),
+// ausweichen (Anteil), abwehr (abgewehrte Wellen), formen (Schaden in Formen-Wellen),
+// trank (+1 Trank zur Wahl am Schatz), fang (Fehlgriffe, die der Gefährte abfängt).
+// Richtwerte aus bugs/formen-x3/werte.mjs (Siegquote je Wirkung, Simulation 14.12.).
+export const TEIL_WIRKUNG = {
+  // Kopf — Hauptwirkung Abwehr (Helm: 1 / 2)
+  hoernerhelm:     { stahl: { abwehr: 1, leben: 1 },              gold: { abwehr: 1, leben: 3 } },
+  fluegelhelm:     { stahl: { abwehr: 1, ausweichen: 0.05 },      gold: { abwehr: 1, ausweichen: 0.15 } },
+  kronhelm:        { stahl: { abwehr: 1, leben: 1, zeit: 500 },   gold: { abwehr: 1, leben: 2, zeit: 1000 } },
+  drachenhelm:     { stahl: { abwehr: 1, formen: 1 },             gold: { abwehr: 1, formen: 2 } },
+  stirnreif:       { stahl: { abwehr: 1, zeit: 1000 },            gold: { abwehr: 1, zeit: 2000 } },
+  // Körper — Hauptwirkung Leben + Schutz (Rüstung: 6 + 2 / 9 + 3)
+  umhangruestung:  { stahl: { leben: 3, schutz: 2, ausweichen: 0.10 }, gold: { leben: 6, schutz: 3, ausweichen: 0.15 } },
+  kettenhemd:      { stahl: { leben: 3, schutz: 2, zeit: 500 },        gold: { leben: 6, schutz: 3, zeit: 500 } },
+  schuppenpanzer:  { stahl: { leben: 1, schutz: 1, abwehr: 1 },        gold: { leben: 2, schutz: 2, abwehr: 1 } },
+  stachelpanzer:   { stahl: { leben: 3, schutz: 2, formen: 1 },        gold: { leben: 6, schutz: 3, formen: 2 } },
+  wappenrock:      { stahl: { leben: 3, schutz: 2, zeit: 500, ausweichen: 0.05 }, gold: { leben: 6, schutz: 3, zeit: 500, ausweichen: 0.05 } },
+  // Hände — Hauptwirkung Zeit (Handschuhe: 4 s / 5 s)
+  armschienen:     { stahl: { zeit: 3000, leben: 2 },             gold: { zeit: 4000, leben: 3 } },
+  krallenhandschuhe: { stahl: { zeit: 3000, formen: 1 },          gold: { zeit: 4000, formen: 2 } },
+  faustschild:     { stahl: { zeit: 3000, ausweichen: 0.10 },     gold: { zeit: 4000, ausweichen: 0.15 } },
+  runenarmbaender: { stahl: { zeit: 3000, leben: 1, ausweichen: 0.05 }, gold: { zeit: 4000, leben: 2, ausweichen: 0.05 } },
+  // Füße — Hauptwirkung Ausweichen (Stiefel: 15 % / 25 %)
+  fluegelstiefel:  { stahl: { ausweichen: 0.10, zeit: 500 },      gold: { ausweichen: 0.18, zeit: 1000 } },
+  beinschienen:    { stahl: { ausweichen: 0.10, leben: 1 },       gold: { ausweichen: 0.18, leben: 2 } },
+  spornstiefel:    { stahl: { ausweichen: 0.10, leben: 1, zeit: 500 }, gold: { ausweichen: 0.18, leben: 1, zeit: 500 } },
+  stachelstiefel:  { stahl: { ausweichen: 0.10, formen: 1 },      gold: { ausweichen: 0.18, formen: 1 } },
+  // Ring — Hauptwirkung Trank-Wahl (Ring: +1 / +1 und 2 nehmen)
+  doppelring:      { stahl: { trank: 1, leben: 2 },               gold: { trank: 1, leben: 5 } },
+  siegelring:      { stahl: { trank: 1, formen: 1 },              gold: { trank: 1, formen: 3 } },
+  schlangenring:   { stahl: { trank: 1, ausweichen: 0.05 },       gold: { trank: 1, ausweichen: 0.20 } },
+  sternring:       { stahl: { trank: 1, zeit: 500 },              gold: { trank: 1, zeit: 1000 } },
+  // Talisman — Hauptwirkung Formen-Schaden (Talisman: 3 / 5)
+  mondamulett:     { stahl: { formen: 2, ausweichen: 0.05 },      gold: { formen: 4, ausweichen: 0.10 } },
+  sonnenscheibe:   { stahl: { formen: 2, zeit: 500 },             gold: { formen: 3, zeit: 1000 } },
+  wolfszahnkette:  { stahl: { formen: 2, zeit: 500, ausweichen: 0.05 }, gold: { formen: 3, zeit: 500, ausweichen: 0.10 } },
+  kristallherz:    { stahl: { formen: 2, leben: 2 },              gold: { formen: 3, leben: 5 } },
+  // Gefährte — Hauptwirkung Fang (Gefährte: 1 / 2)
+  halsband:        { stahl: { fang: 1, leben: 2 },                gold: { fang: 2, leben: 2 } },
+  gloeckchen:      { stahl: { fang: 1, ausweichen: 0.05 },        gold: { fang: 2, ausweichen: 0.05 } },
+  pfeife:          { stahl: { fang: 1, zeit: 500 },               gold: { fang: 2, zeit: 500 } },
+  futterbeutel:    { stahl: { fang: 1, formen: 1 },               gold: { fang: 2, formen: 1 } },
+};
+
 // Waffen-Typ-Vorteile (Objekt-Wahl in der Schmiede zeigt den Text an).
 export const WEAPON_PERK = {
   schwert: { text: '+1 Schaden' },

@@ -10,8 +10,8 @@
 // Tränke (💎 Schatz): 3 zufällige zur Wahl, run-gebunden (run.potions), im
 // Kampf spielbar — Definitionen hier, Kampf-Logik in campaign-fight.js.
 
-import { HP_MAX, FIST_DMG, WEAPON_BASE_DMG, WEAPON_GOLD_BONUS, EQUIP_EFFECT, RUESTUNG_SCHUTZ, TALISMAN_BONUS, RING_POTION_BONUS, RING_POTION_BONUS_GOLD, RING_GOLD_NEHMEN, COMPANION_GUARDS, WEAPON_PERK, PERK_SCHWERT_DMG, PERK_DOLCH_DODGE, PERK_SPEER_BOSS, PERK_AXT_ELITE, PERK_HAMMER_MULT, PERK_STAB_MS, PERK_BOGEN_FIGHT, PERK_KOLBEN_GUARD, POTION_CHOICES, POTION_HEAL, POTION_POWER, POTION_TIME_MS, POTION_TIME_WAVES } from './campaign-balance.js';
-import { getConstellations, forgeObject, objektName } from './irregular-verbs.js';
+import { HP_MAX, FIST_DMG, WEAPON_BASE_DMG, WEAPON_GOLD_BONUS, EQUIP_EFFECT, RUESTUNG_SCHUTZ, TALISMAN_BONUS, RING_POTION_BONUS, RING_POTION_BONUS_GOLD, RING_GOLD_NEHMEN, COMPANION_GUARDS, WEAPON_PERK, PERK_SCHWERT_DMG, PERK_DOLCH_DODGE, PERK_SPEER_BOSS, PERK_AXT_ELITE, PERK_HAMMER_MULT, PERK_STAB_MS, PERK_BOGEN_FIGHT, PERK_KOLBEN_GUARD, POTION_CHOICES, POTION_HEAL, POTION_POWER, POTION_TIME_MS, POTION_TIME_WAVES, TEIL_WIRKUNG } from './campaign-balance.js';
+import { getConstellations, forgeObject, objektName, FORGE_OBJECTS } from './irregular-verbs.js';
 import { starLit, SLOTS_PER_FORM } from './irregular-game.js';
 import { stageHTMLFor, petSVG, ensureAvatar } from './avatar.js';
 import { paintStages, petHoloHTML } from './hero.js';
@@ -40,6 +40,12 @@ const SLOT_TYPE = { ring1: 'ring' };   // sonst = Slot-Key selbst
 // Vorteil-Text eines Objekts (Objekt-Wahl in der Schmiede + Picker hier).
 export function objectPerkText(ob) {
   if (ob.slot === 'weapon') return WEAPON_PERK[ob.type]?.text || '';
+  const tw = TEIL_WIRKUNG[ob.type]?.stahl;
+  if (tw) {   // Formen ×3: Wirkung des Fachs, dazu die Nebenwirkung
+    const haupt = ob.slot === 'talisman' ? 'mehr Schaden in Formen-Wellen' : SLOTS[ob.slot === 'ring' ? 'ring1' : ob.slot]?.desc;
+    const neben = Object.keys(tw).filter((k) => !_HAUPT[ob.slot]?.includes(k)).map((k) => _WIRK[k].kurz);
+    return neben.length ? `${haupt}, dazu ${neben.join(' und ')}` : haupt;
+  }
   const slotKey = ob.slot === 'ring' ? 'ring1' : ob.slot === 'companion' ? 'companion' : ob.slot;
   return SLOTS[slotKey]?.desc || '';
 }
@@ -64,6 +70,11 @@ export function objectInfoRows(type, which, fertig) {
     rows.push({ px: 'glove', label: 'Ohne Waffe (Faust)', wert: String(FIST_DMG) });
     return rows;
   }
+  if (TEIL_WIRKUNG[type]) {   // Formen ×3: eigene Wirkung, erste Zeile = Hauptwirkung
+    const rows = _wirkZeilen(_teilWirkung(type, which)).map((z, i) => ({ px: z.px, label: i ? 'Dazu' : 'Wirkung', wert: z.text, sub: i ? '' : bald }));
+    if (!gold) rows.push({ px: 'coin', label: 'Gold-Fassung', wert: _wirkZeilen(_teilWirkung(type, 'pp')).map((z) => z.text).join(', '), sub: 'mit dem Past Participle' });
+    return rows;
+  }
   const slotKey = ob.slot === 'ring' ? 'ring1' : ob.slot;
   const wert = (w) => {
     const it = { which: w, tier: 'verzaubert' };
@@ -82,7 +93,7 @@ export function objectInfoRows(type, which, fertig) {
 }
 // Fach eines Objekt-Typs (Waffe oder Rüstungsteil) — wie forgeObject().slot.
 function forgeSlotOf(type) {
-  return ({ helm: 'head', ruestung: 'body', handschuhe: 'arms', stiefel: 'legs', talisman: 'talisman', ring: 'ring', gefaehrte: 'companion' })[type] || 'weapon';
+  return FORGE_OBJECTS.find((o) => o.type === type)?.slot || 'weapon';   // Formen ×3: auch die neuen Teile
 }
 
 // ── SD-Zugriff (mit Default-Reparatur, wie campaign.js _camp) ────────────────
@@ -180,28 +191,73 @@ const _ringNehmen = (it) => (it.which === 'pp' ? RING_GOLD_NEHMEN : 1);
 const _ringText = (it) => _trankText(_ringBonus(it)) + (_ringNehmen(it) > 1 ? `, ${_ringNehmen(it)} nehmen` : '');
 // K-6 (24.11.2026): der Gefährte fängt nur im Buchstabensturm — der Text sagt es jetzt.
 const _gefaehrteText = (n) => `fängt ${n} Fehler pro Kampf im Buchstabensturm`;
-function _effectsOf(equipment) {
+
+// Formen ×3 (16.12.2026): die neuen Teile wirken nach TEIL_WIRKUNG (campaign-balance.js),
+// je Material. Hauptwirkung je Fach — sie steht zuerst, der Rest ist die Nebenwirkung.
+const _HAUPT = { head: ['abwehr'], body: ['leben', 'schutz'], arms: ['zeit'], legs: ['ausweichen'], ring: ['trank'], talisman: ['formen'], companion: ['fang'] };
+const _sek = (ms) => String(ms / 1000).replace('.', ',');
+const _WIRK = {   // Symbol, Text mit Zahl (Karte, Info), kurz ohne Zahl (Objekt-Wahl)
+  abwehr:     { px: 'helm',   text: (n) => `${n}× Abwehr`,                         kurz: 'Abwehr' },
+  leben:      { px: 'heart',  text: (n) => `+${n} Leben`,                          kurz: 'mehr Leben' },
+  schutz:     { px: 'shield', text: (n) => `−${n} Schaden je Treffer`,              kurz: 'weniger Schaden' },
+  zeit:       { px: 'glove',  text: (n) => `+${_sek(n)} s Zeit`,                    kurz: 'mehr Zeit' },
+  ausweichen: { px: 'boots',  text: (n) => `+${Math.round(n * 100)} % Ausweichen`,  kurz: 'Ausweichen' },
+  formen:     { px: 'orb',    text: (n) => _formenText(n),                          kurz: 'Schaden in Formen-Wellen' },
+  trank:      { px: 'potion', text: (n) => _trankText(n),                           kurz: 'mehr Trank-Auswahl' },
+  fang:       { px: 'paw',    text: (n) => _gefaehrteText(n),                       kurz: 'Gefährte fängt Fehler' },
+};
+const _teilWirkung = (type, which) => TEIL_WIRKUNG[type]?.[which === 'pp' ? 'gold' : 'stahl'] || null;
+const _teilName = (type) => FORGE_OBJECTS.find((o) => o.type === type)?.name || type;
+// Zeilen einer Wirkung; Leben und Schutz stehen wie bei der Rüstung in einer Zeile.
+function _wirkZeilen(w) {
+  if (!w) return [];
+  const beide = w.leben && w.schutz;
+  const out = beide ? [{ px: 'heart', text: `+${w.leben} Leben, −${w.schutz} Schaden je Treffer` }] : [];
+  for (const [k, n] of Object.entries(w)) {
+    if (!n || (beide && (k === 'leben' || k === 'schutz'))) continue;
+    out.push({ px: _WIRK[k].px, text: _WIRK[k].text(n) });
+  }
+  return out;
+}
+// fake = { key, it }: dieses Teil gilt als angelegt (Vorschau eines noch nicht begonnenen Teils).
+function _effectsOf(equipment, fake) {
   const get = (k) => {
+    if (fake && fake.key === k) return fake.it;
     const it = _itemById(equipment[k]);
     return (it && it.slot === (SLOT_TYPE[k] || k)) ? it : null;
   };
-  const eff = { hpBonus: 0, schutz: 0, timeBonusMs: 0, dodge: 0, headGuards: 0, talisman: false, talismanBonus: 0, companionGuards: 0, potionBonus: 0, potionNehmen: 1 };
-  const head = get('head'); if (head) eff.headGuards = _equipVal('head', head);
-  const body = get('body'); if (body) { eff.hpBonus = _equipVal('body', body); eff.schutz = _schutz(body); }
-  const arms = get('arms'); if (arms) eff.timeBonusMs = _equipVal('arms', arms);
-  const legs = get('legs'); if (legs) eff.dodge = _equipVal('legs', legs);
+  // ausweichQuellen/abwehrQuellen: [Name, Anteil] in der Reihenfolge, in der der Kampf
+  // sie prüft — nur für die Meldung („Ausgewichen! · Umhangrüstung“).
+  const eff = { hpBonus: 0, schutz: 0, timeBonusMs: 0, dodge: 0, headGuards: 0, talisman: false, talismanBonus: 0, companionGuards: 0, potionBonus: 0, potionNehmen: 1, ausweichQuellen: [], abwehrQuellen: [] };
+  // Formen ×3: ein neues Teil wirkt nach TEIL_WIRKUNG; true = erledigt.
+  const neu = (it) => {
+    const w = _teilWirkung(it.type, it.which);
+    if (!w) return false;
+    eff.hpBonus += w.leben || 0; eff.schutz += w.schutz || 0; eff.timeBonusMs += w.zeit || 0;
+    eff.dodge += w.ausweichen || 0; eff.headGuards += w.abwehr || 0; eff.talismanBonus += w.formen || 0;
+    eff.potionBonus += w.trank || 0; eff.companionGuards += w.fang || 0;
+    if (w.ausweichen) eff.ausweichQuellen.push([_teilName(it.type), w.ausweichen]);
+    if (w.abwehr) eff.abwehrQuellen.push([_teilName(it.type), w.abwehr]);
+    return true;
+  };
+  const legs = get('legs');
+  if (legs && !neu(legs)) { eff.dodge += _equipVal('legs', legs); eff.ausweichQuellen.push(['Stiefel', _equipVal('legs', legs)]); }
+  const head = get('head');
+  if (head && !neu(head)) { eff.headGuards += _equipVal('head', head); eff.abwehrQuellen.push(['Helm', _equipVal('head', head)]); }
+  const body = get('body'); if (body && !neu(body)) { eff.hpBonus += _equipVal('body', body); eff.schutz += _schutz(body); }
+  const arms = get('arms'); if (arms && !neu(arms)) eff.timeBonusMs += _equipVal('arms', arms);
   const tali = get('talisman');
-  eff.talisman = !!tali;
-  if (tali) eff.talismanBonus = _taliBonus(tali);
+  if (tali && !neu(tali)) eff.talismanBonus += _taliBonus(tali);
   const comp = get('companion');
-  if (comp) eff.companionGuards = COMPANION_GUARDS[comp.which === 'past' ? 'stahl' : 'gold'] || 0;
+  if (comp && !neu(comp)) eff.companionGuards += COMPANION_GUARDS[comp.which === 'past' ? 'stahl' : 'gold'] || 0;
   const ring = get('ring1');
-  if (ring) { eff.potionBonus += _ringBonus(ring); eff.potionNehmen = _ringNehmen(ring); }
+  if (ring && !neu(ring)) { eff.potionBonus += _ringBonus(ring); eff.potionNehmen = _ringNehmen(ring); }
+  eff.talisman = eff.talismanBonus > 0;
   // Waffen-Typ-Vorteile, die wie Ausrüstung wirken (Dolch/Stab/Streitkolben).
-  const w = _weaponOf(equipment);
-  if (w.type === 'dolch') eff.dodge += PERK_DOLCH_DODGE;
+  const w = fake?.key === 'weapon' ? fake.it : _weaponOf(equipment);
+  if (w.type === 'dolch') { eff.dodge += PERK_DOLCH_DODGE; eff.ausweichQuellen.push(['Dolch', PERK_DOLCH_DODGE]); }
   if (w.type === 'stab') eff.timeBonusMs += PERK_STAB_MS;
-  if (w.type === 'streitkolben') eff.headGuards += PERK_KOLBEN_GUARD;
+  if (w.type === 'streitkolben') { eff.headGuards += PERK_KOLBEN_GUARD; eff.abwehrQuellen.push(['Helm', PERK_KOLBEN_GUARD]); }
   return eff;
 }
 export function equipEffects() { return _effectsOf(_eq().equipment); }
@@ -311,6 +367,34 @@ function _gearMap(c) {
 // Angelegte Ausrüstung als gear-Map von außen (Kampf-Szene: Spieler-Sprite).
 export function equippedGearMap() { return _gearMap(_eq()); }
 
+// ── Vorschau eines noch nicht begonnenen Teils (Formen ×3, Nutzer 16.12.2026) ─
+// Das Teil so, als wäre es fertig (alle 5 Teile) und angelegt — für das Fenster
+// „Starten / Abbrechen“ der Schmiede: Figur damit und die Werte gegenüber jetzt.
+function _vorschauItem(type, which) {
+  const ob = FORGE_OBJECTS.find((o) => o.type === type);
+  if (!ob) return null;
+  const it = { id: 'vorschau', type, slot: ob.slot, icon: ob.icon, which, tier: 'verzaubert', parts: SLOTS_PER_FORM, name: objektName(type, which) };
+  if (ob.slot === 'weapon') it.dmg = WEAPON_BASE_DMG + SLOTS_PER_FORM + (type === 'schwert' ? PERK_SCHWERT_DMG : 0) + (which === 'pp' ? WEAPON_GOLD_BONUS : 0);
+  return it;
+}
+export function vorschauGearMap(type, which) {
+  const g = equippedGearMap(), it = _vorschauItem(type, which);
+  if (it) g[it.slot] = it;
+  return g;
+}
+// Nur die Werte, die sich ändern — Zeilen wie im Profil-Vergleich: der neue Wert in
+// Farbe ← der jetzige (mint = besser, rosa = schlechter). '' = nichts ändert sich.
+export function vorschauWerteHTML(type, which) {
+  const it = _vorschauItem(type, which);
+  if (!it) return '';
+  const c = _eq(), cur = _statVals(c.equipment), neu = _statVals(c.equipment, { key: _slotKeyOf(it), it });
+  const zeilen = STAT_DEFS.filter((d) => neu[d.key] !== cur[d.key]).map((d) =>
+    `<div class="pf-wert ${neu[d.key] > cur[d.key] ? 'is-plus' : 'is-minus'}">${iconHTML(d.px, 14)}<span class="pf-wert-lbl">${d.label}</span>`
+    + `<span class="p-wachs"></span><span class="pf-wert-vorschau">${d.fmt(neu[d.key])}</span><span class="pf-wert-pfeil">←</span>`
+    + `<span class="pf-wert-zahl">${d.fmt(cur[d.key])}</span></div>`).join('');
+  return zeilen ? `<div class="pf-werte p-tv-werte"><div class="pf-werte-tabelle">${zeilen}</div></div>` : '';
+}
+
 // Angewählter Slot — zu Beginn KEINER: die Startansicht ist nur der Charakter
 // mit seinen Feldern. Erst ein Antippen zeigt die Tasche mit den passenden
 // Teilen darunter; nochmal antippen (oder ein Klick ins Leere) hebt das auf.
@@ -355,15 +439,15 @@ const STAT_DEFS = [
   { key: 'hp',       px: 'heart',  label: 'Leben',      fmt: v => String(v) },
   { key: 'schutz',   px: 'shield', label: 'Schutz',     fmt: v => v ? '−' + v : '—' },   // B-04: weniger Schaden je Treffer
   { key: 'guards',   px: 'helm',   label: 'Abwehr',     fmt: v => v + '×' },
-  { key: 'time',     px: 'glove',  label: 'Extra-Zeit', fmt: v => '+' + v + ' s' },
+  { key: 'time',     px: 'glove',  label: 'Extra-Zeit', fmt: v => '+' + String(v).replace('.', ',') + ' s' },
   { key: 'dodge',    px: 'boots',  label: 'Ausweichen', fmt: v => v + ' %' },
   { key: 'potion',   px: 'potion', label: 'Tränke',     fmt: v => String(v) },
   { key: 'talisman', px: 'orb',    label: 'Formen',     fmt: v => v ? '+' + v : '—' },   // B-04: Bonus-Schaden in Formen-Wellen (Silber 3, Gold 5)
   { key: 'comp',     px: 'paw',    label: 'Gefährte',   fmt: v => v ? v + '×' : '—' },
 ];
-function _statVals(equipment) {
-  const eff = _effectsOf(equipment);
-  const w = _weaponOf(equipment);
+function _statVals(equipment, fake) {
+  const eff = _effectsOf(equipment, fake);
+  const w = fake?.key === 'weapon' ? fake.it : _weaponOf(equipment);
   return {
     dmg:      w.dmg,
     hp:       HP_MAX + eff.hpBonus,
@@ -399,12 +483,11 @@ function _vorschauWerte(c) {
   return it && !_wornKeyOf(c, it) ? _statVals({ ...c.equipment, [_slotKeyOf(it)]: it.id }) : null;
 }
 
-function _statsHtml(c) {
-  const cur = _statVals(c.equipment);
-  const vorschau = _vorschauWerte(c);
+function _statsHtml(c) { return _werteTabellen(_statVals(c.equipment), _vorschauWerte(c), _vorherWerte); }
+function _werteTabellen(cur, vorschau, vorher) {
   const tiles = STAT_DEFS.map(d => {
     const a = cur[d.key];
-    const o = _vorherWerte ? _vorherWerte[d.key] : a;
+    const o = vorher ? vorher[d.key] : a;
     const v = vorschau ? vorschau[d.key] : a;
     let cls = '', links = '';
     if (v !== a) {
@@ -437,6 +520,7 @@ function _itemBonuses(it) {
     if (it.type === 'hammer') out.push({ px: 'sword', text: `1. Welle ×${PERK_HAMMER_MULT} Schaden` });
     return out;
   }
+  if (_teilWirkung(it.type, it.which)) return _wirkZeilen(_teilWirkung(it.type, it.which));
   if (it.slot === 'head') return [{ px: 'helm', text: `${_equipVal('head', it)}× Abwehr` }];
   if (it.slot === 'body') return [{ px: 'heart', text: _ruestungText(it) }];
   if (it.slot === 'arms') return [{ px: 'glove', text: `+${_equipVal('arms', it) / 1000} s Zeit` }];
