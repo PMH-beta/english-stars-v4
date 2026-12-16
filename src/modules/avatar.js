@@ -39,7 +39,7 @@ export const AVATAR_VERSION = 2;
 export const NEUE_COUNTS = {
   skin: 16, hair: 29, hairC: 12, eyes: 12, iris: 8, mouth: 12,
   top: 22, topC: 12, top2C: 12, pants: 21, pantsC: 12, shoes: 6, shoesC: 13, build: 3,
-  pet: 20, petColor: 6, raum: RAUM_NAMEN.length,
+  pet: NEU_PETS.length, petColor: 6, raum: RAUM_NAMEN.length,   // 24 seit 16.12.2026 (Gecko, Hamster, Panda, Welpe)
 };
 
 // Abstand im RGB-Würfel — reicht für „welcher Ton kommt dem alten am nächsten".
