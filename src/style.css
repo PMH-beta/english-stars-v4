@@ -4606,6 +4606,54 @@ span.am-haelfte{ cursor:default; }
 .am-mini--past{ background:var(--p-stahl-dunkel); }
 .am-mini--pp{ background:var(--p-gold-dunkel); }
 
+/* Nur Gold (Nutzer 16.12.2026: „die Station, die gerade gespielt wird … richtig schön
+   designen … noch cooler“): Kicker über dem Namen, das Werkstück in einer warmen Esse, die
+   5 Teile als Weg aus Steinen, darunter die Tafel des aktuellen Teils mit den 10 Verben. */
+.am-kicker{ font:900 10px var(--p-font); letter-spacing:var(--p-ls-kicker); text-transform:uppercase; color:var(--p-text-2); }
+.am-kicker + .am-name{ margin-top:2px; }
+.am-karte .am-bild{ max-width:none; height:190px; margin-top:12px; }
+.am-esse.active{ background:radial-gradient(ellipse 70% 62% at 50% 62%, var(--p-gold-hell) 0%, var(--p-pfirsich) 58%, var(--p-inaktiv) 100%); }
+.am-esse.active::after{
+  content:''; position:absolute; left:18%; right:18%; bottom:14px; height:10px; border-radius:50%;
+  background:var(--p-flamme); opacity:.28; filter:blur(6px); pointer-events:none;
+}
+.am-esse.done{ background:radial-gradient(ellipse 70% 62% at 50% 62%, var(--p-gold-hell) 0%, var(--p-ok) 70%); }
+.am-weg{ position:relative; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-top:14px; }
+.am-weg::before{ content:''; position:absolute; left:10%; right:10%; top:50%; height:4px; margin-top:-2px; background:var(--p-ink); border-radius:2px; }
+.am-stein{
+  position:relative; aspect-ratio:1; display:flex; align-items:center; justify-content:center;
+  border:var(--p-rahmen); border-radius:14px; background:var(--p-karte-hell);
+}
+.am-stein.is-zu{ border:var(--p-rahmen-leer); background:var(--p-karte-hell); }
+.am-stein.is-fertig{ background:var(--p-gold); }
+.am-stein.is-jetzt{ background:var(--p-pfirsich); box-shadow:0 0 0 3px var(--p-flamme); }
+.am-stein-nr{
+  position:absolute; top:-8px; left:-8px; width:20px; height:20px; border:var(--p-rahmen); border-radius:50%;
+  background:var(--p-karte-hell); font:900 10px/16px var(--p-font); font-style:normal; text-align:center; color:var(--p-ink);
+}
+.am-stein.is-fertig .am-stein-nr{ background:var(--p-gold-hell); }
+.am-stein.is-jetzt .am-stein-nr{ background:var(--p-ink); color:var(--p-gold); }
+.am-tafel{ margin-top:14px; padding:12px; border:var(--p-rahmen); border-radius:18px; background:var(--p-karte); }
+.am-tafel.is-fertig{ background:var(--p-gold-hell); }
+.am-tafel-kopf{ display:flex; align-items:center; gap:7px; font:900 12px var(--p-font); color:var(--p-ink); }
+.am-tafel-kopf b{ font:900 14px var(--p-font); }
+.am-tafel .fw-bar{ margin-top:8px; }
+.am-verben{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.am-verb{
+  display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 8px;
+  border:var(--p-rahmen); border-radius:10px; background:var(--p-karte-hell);
+  font:800 12px var(--p-font); color:var(--p-ink);
+}
+.am-verb small{ font:900 9px var(--p-font); letter-spacing:.04em; color:var(--p-text-2); }
+.am-verb.is-sitzt{ background:var(--p-gold); }
+.am-verb.is-sitzt small{ color:var(--p-ink); }
+.am-tafel-text{ margin-top:9px; font:700 11px/1.4 var(--p-font); color:var(--p-text-2); }
+.am-tafel-text b{ font-weight:900; color:var(--p-ink); }
+.am-los{ height:52px; background:var(--p-gold); font-size:13px; }
+.fw-formen{ font-weight:700; color:var(--p-text-2); }
+.fw-n{ font-weight:900; color:var(--p-gold-dunkel); }
+.fw-n.done{ color:var(--p-ink); }
+
 /* Info zur Waffe (5.2). */
 .p-dlg-grund.p-wi-grund{ padding:18px; background:rgba(31,31,36,.45); }
 .p-dlg-karte.p-wi-karte{ max-width:366px; background:var(--p-karte-hell); padding:20px 18px 18px; text-align:left; }
@@ -4964,11 +5012,12 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
   height:16px; margin-top:7px; overflow:hidden;
   border:var(--p-rahmen); border-radius:7px; background:var(--p-spur);
 }
-.tv-beispiel-balken > i{ display:block; height:100%; background:var(--p-stahl-dunkel); }
+.tv-beispiel-balken > i{ display:block; height:100%; background:var(--p-gold); }   /* nur Gold (16.12.2026) */
 .tv-beispiel-satz{ font:700 12px/1.5 var(--p-font); color:var(--p-text-akzent); margin-top:9px; text-wrap:pretty; }
 .tv-beispiel-satz strong{ font-weight:900; }
 .tv-chips{ display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
 .tv-chip--stahl{ background:var(--p-stahl); }
+.tv-chips-text{ align-self:center; font:700 11px var(--p-font); color:var(--p-text-2); }
 .tv-chip--gold{ background:var(--p-gold); }
 @media (prefers-reduced-motion: reduce){
   .tv-ziel, .tv-nudge{ animation:none !important; }

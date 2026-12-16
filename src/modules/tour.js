@@ -28,8 +28,8 @@ import { markDirty } from './sync.js';
 import { renderMenuDemo, showMenu, showEinstellungen } from './ui.js';
 
 const DEMO_DECK = 'tour_tiere';
-// Beispiel in Schritt 3: Speer in Stahl, zwei Teile fertig, das dritte glüht.
-const BEISPIEL = { type: 'speer', mat: 'past', zustand: 'bbngg', fertig: 2 };
+// Beispiel in Schritt 3: Speer in Gold, zwei Teile fertig, das dritte glüht (seit 16.12.2026 nur Gold).
+const BEISPIEL = { type: 'speer', mat: 'pp', zustand: 'bbngg', fertig: 2 };
 
 const SCHRITTE = [
   {
@@ -245,7 +245,7 @@ function _baueBox(i, s) {
 }
 
 // Schritt 3: Speer im Zustand „bbngg" (4 fps) neben Fortschritt und Satz,
-// darunter die beiden Materialien.
+// darunter die beiden Formen, die jede Runde gemischt fragt.
 function _beispielHTML() {
   const b = BEISPIEL;
   const ob = FORGE_OBJECTS.find((o) => o.type === b.type);
@@ -260,7 +260,7 @@ function _beispielHTML() {
         <div class="tv-beispiel-satz">Jeder geschaffte Schritt schmiedet ein Teil. Nach ${SLOTS_PER_FORM} Teilen ist der ${ob.name} fertig – angelegt macht er <strong>${ohneEmoji(objectPerkText(ob))}</strong>.</div>
       </div>
     </div>
-    <div class="tv-chips"><span class="p-chip tv-chip--stahl">Stahl · Simple Past</span><span class="p-chip tv-chip--gold">Gold · Past Participle</span></div>`;
+    <div class="tv-chips"><span class="p-chip tv-chip--gold">Simple Past</span><span class="p-chip tv-chip--gold">Past Participle</span><span class="tv-chips-text">gemischt in jeder Runde</span></div>`;
 }
 
 // Das markierte Element soll frei zwischen Box und Bildschirmrand stehen. Auf dem

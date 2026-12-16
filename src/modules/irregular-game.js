@@ -135,23 +135,47 @@ export function formUnlocked(idx) { return constellationUnlocked(idx); }
 
 // Zustand aller 10 Slot-Teile (5 je Form). Innerhalb einer Form werden die Teile
 // der Reihe nach freigeschaltet (Teil i offen, wenn Teil i-1 fertig ist).
+// ── Nur Gold (Nutzer 16.12.2026: „Stahl und Gold weglassen … einfach 5 Steps … beides
+// abgefragt“, Auswahl „Gemischt in jeder Runde“, alter Stand „Niemand verliert was“) ──
+// Eine Station schmiedet EIN goldenes Teil in 5 Schritten. Jede Runde fragt jedes Verb in
+// einer der beiden Formen — gemischt: im einen Schritt Verb 1 Simple Past, Verb 2 Past
+// Participle …, im nächsten umgekehrt, so kommt jedes Verb in beiden dran. Gespeichert wird
+// wie bisher unter _past_s{i} bzw. _pp_s{i}. Ein Verb sitzt in Schritt i, wenn EINE der
+// beiden Formen dort sitzt — so zählt alles, was früher als Stahl ODER Gold geschmiedet wurde.
+export function schrittForm(c, i, en) {
+  const j = Math.max(0, c.verbs.findIndex((v) => v.en === en));
+  return (j + i + c.idx) % 2 ? 'pp' : 'past';
+}
+function _sitzt(ws, v, i) {
+  return _uvMastered(ws[_key(v, _slotSuf('past', i))]) || _uvMastered(ws[_key(v, _slotSuf('pp', i))]);
+}
+export function schrittLit(verbs, i) {
+  const ws = _ws();
+  return verbs.length > 0 && verbs.every((v) => _sitzt(ws, v, i));
+}
+// Fortschritt eines Schritts (Teilpunkte je Verb, die bessere der beiden Formen).
+function _schrittScore(verbs, i, ws = _ws()) {
+  let score = 0, mastered = 0;
+  for (const v of verbs) {
+    const a = _itemScore(ws[_key(v, _slotSuf('past', i))]), b = _itemScore(ws[_key(v, _slotSuf('pp', i))]);
+    score += Math.max(a.score, b.score);
+    if (a.mastered || b.mastered) mastered++;
+  }
+  return { score, mastered, total: verbs.length };
+}
+
+// Die 5 Schritte einer Station, der Reihe nach freigeschaltet (Schritt i offen, wenn i-1 fertig).
 export function constellationStars(c) {
-  const out = [];
-  ['past', 'pp'].forEach((which) => {
-    const slots = weaponSlots(c.idx, which);
-    let prevLit = true;
-    slots.forEach((disc, i) => {
-      const suf = _slotSuf(which, i);
-      const lit = starLit(c.verbs, suf);
-      const unlocked = formUnlocked(c.idx) && prevLit;
-      out.push({ which, i, discipline: disc, suffix: suf, lit, unlocked, prog: _slotScore(c.verbs, suf) });
-      prevLit = lit;
-    });
+  let prevLit = true;
+  return weaponSlots(c.idx, 'past').map((disc, i) => {
+    const lit = schrittLit(c.verbs, i);
+    const st = { i, discipline: disc, lit, unlocked: formUnlocked(c.idx) && prevLit, prog: _schrittScore(c.verbs, i) };
+    prevLit = lit;
+    return st;
   });
-  return out;
 }
 export function constellationComplete(c) {
-  return formComplete(c, 'past') && formComplete(c, 'pp');
+  return constellationStars(c).every((s) => s.lit);
 }
 
 export function uvMap() {
@@ -180,16 +204,22 @@ export function startConstellationStar() {}
 // Eine Waffe (Form) schmieden: spielt das AKTUELLE Teil (erstes offenes, noch nicht
 // fertige; sonst das letzte offene → Wiederholung). Eine Runde = EINE Disziplin;
 // die Aufgabentypen werden je Frage zufällig gewählt (game.js bDisc).
-export function startConstellationForm(cIdx, which) {
-  if (which !== 'past' && which !== 'pp') return;
+export function startConstellationForm(cIdx) {
   const c = getConstellations()[cIdx]; if (!c) return;
-  const slots = constellationStars(c).filter((s) => s.which === which);
-  let slot = slots.find((s) => s.unlocked && !s.lit);
-  if (!slot) slot = [...slots].reverse().find((s) => s.unlocked) || slots[0];
+  const steps = constellationStars(c);
+  let slot = steps.find((s) => s.unlocked && !s.lit);
+  if (!slot) slot = [...steps].reverse().find((s) => s.unlocked) || steps[0];
   if (!slot) return;
   _enterUV(c);
+  // plan: je Verb die Form dieses Schritts, ihr Stat-Suffix und ob das Verb hier schon sitzt
+  // (auch über die andere Form — dann fällt es aus der Runde wie ein gemeistertes).
+  const ws = _ws(), plan = {};
+  for (const v of c.verbs) {
+    const which = schrittForm(c, slot.i, v.en);
+    plan[v.en] = { which, suf: _slotSuf(which, slot.i), fertig: _sitzt(ws, v, slot.i) };
+  }
   // wdh = Teil war schon fertig (Wiederholung) → am Ende keine Teil-Meldung (uvTeilMeldung).
-  window._uvStar = { which, slot: slot.i, discipline: slot.discipline, suf: slot.suffix, wdh: !!slot.lit };
+  window._uvStar = { slot: slot.i, discipline: slot.discipline, plan, wdh: !!slot.lit };
   startGame('uvslot');
 }
 
@@ -208,13 +238,13 @@ const _MEHRZAHL = new Set(['handschuhe', 'stiefel', 'armschienen', 'krallenhands
 export function uvTeilMeldung() {
   const star = window._uvStar, c = window._uvConstellation;
   if (!star || !c || window._uvTrain || star.wdh) return null;
-  const steps = constellationStars(c).filter((s) => s.which === star.which);
+  const steps = constellationStars(c);
   const fertig = steps.filter((s) => s.lit).length;
-  const ob = forgeObject(c.idx, star.which);
+  const ob = forgeObject(c.idx, 'pp');
   if (fertig >= steps.length && ob.type === 'gefaehrte') {
     return { icon: '🐾', title: 'Gefährte freigespielt!', body: `Alle ${steps.length} Teile geschafft! Dein Gefährte wartet jetzt im Profil unter Ausrüstung.`, ok: 'Super!' };
   }
-  const name = objektName(ob.type, star.which);
+  const name = objektName(ob.type, 'pp');
   const art = _ARTIKEL[ob.type] || 'der', viele = _MEHRZAHL.has(ob.type);
   // Mit Artikel: „der Schillernde Gefährte" (nicht „der Schillernder …").
   const mitArtikel = `${art} ${name.replace(/^Schillernder /, 'Schillernde ')}`;
@@ -367,32 +397,23 @@ export function uvProgress() {
     return { score, mastered, total };
   }
   const star = window._uvStar;
-  if (star && star.suf) return _slotScore(verbs, star.suf);   // aktuelles Teil (= Overview-%)
-  if (star && star.which) {                                   // Fallback: ganze Waffe
-    let score = 0, mastered = 0, total = 0;
-    for (let i = 0; i < SLOTS_PER_FORM; i++) { const r = _slotScore(verbs, _slotSuf(star.which, i)); score += r.score; mastered += r.mastered; total += r.total; }
-    return { score, mastered, total };
-  }
+  if (star && star.slot != null) return _schrittScore(verbs, star.slot);   // aktuelles Teil (= Amboss-%)
   return { score: 0, mastered: 0, total: 0 };
 }
 
-// Pro-Wort-Liste (Wörter-Dropdown): gemeisterte Teile getrennt nach Past/PP (je x/5).
+// Pro-Wort-Liste der Station: alle drei Formen und in wie vielen der 5 Teile das Verb sitzt.
 export function constellationWords(c) {
   const ws = _ws();
-  const cnt = (v, which) => {
-    let m = 0;
-    for (let i = 0; i < SLOTS_PER_FORM; i++) if (_uvMastered(ws[_key(v, _slotSuf(which, i))])) m++;
-    return m;
-  };
   return c.verbs.map((v) => {
-    const pm = cnt(v, 'past'), ppm = cnt(v, 'pp');
-    return {
-      de: v.de, en: v.en,
-      past: { mastered: pm, total: SLOTS_PER_FORM },
-      pp:   { mastered: ppm, total: SLOTS_PER_FORM },
-      mastered: pm + ppm, total: 2 * SLOTS_PER_FORM,
-    };
+    let m = 0;
+    for (let i = 0; i < SLOTS_PER_FORM; i++) if (_sitzt(ws, v, i)) m++;
+    return { de: v.de, en: v.en, past: v.past, pp: v.pp, mastered: m, total: SLOTS_PER_FORM };
   });
+}
+// Die Verben des aktuellen Teils: Form dieses Teils und ob es schon sitzt (Amboss-Karte).
+export function schrittVerben(c, i) {
+  const ws = _ws();
+  return c.verbs.map((v) => ({ en: v.en, which: schrittForm(c, i, v.en), sitzt: _sitzt(ws, v, i) }));
 }
 
 // ── Selbstheilung: verwaiste Stations-Slot-Stats ─────────────────────────────
@@ -424,20 +445,18 @@ export function uvLernstand() {
   const map = uvMap();
   let complete = 0, totalLit = 0, scoreSum = 0, scoreMax = 0;
   const rows = map.map((m) => {
-    const lit = m.stars.filter((s) => s.lit).length;   // 0..10
-    const pastLit = m.stars.filter((s) => s.which === 'past' && s.lit).length;   // 0..5
-    const ppLit = m.stars.filter((s) => s.which === 'pp' && s.lit).length;       // 0..5
+    const lit = m.stars.filter((s) => s.lit).length;   // 0..5
     totalLit += lit;
     if (m.complete) complete++;
-    // %-Wert über die SCORE-Teilpunkte aller 10 Slots (wie die Deck-%): so wächst
+    // %-Wert über die SCORE-Teilpunkte aller 5 Teile (wie die Deck-%): so wächst
     // die Anzeige mit jedem geübten Verb, statt erst zu springen, wenn ein ganzer
     // Schritt (= alle Verben gemeistert) fertig ist.
     const score = m.stars.reduce((s, st) => s + ((st.prog && st.prog.score) || 0), 0);
     const smax = m.stars.reduce((s, st) => s + ((st.prog && st.prog.total) || 0), 0);
     scoreSum += score; scoreMax += smax;
     const scorePct = smax > 0 ? Math.min(100, Math.round((score / smax) * 100)) : 0;
-    return { idx: m.c.idx, name: m.c.name, cefr: m.c.cefr, count: m.c.verbs.length, lit, pastLit, ppLit, formTotal: SLOTS_PER_FORM, total: 2 * SLOTS_PER_FORM, scorePct, complete: m.complete, unlocked: m.unlocked, words: constellationWords(m.c) };
+    return { idx: m.c.idx, name: m.c.name, cefr: m.c.cefr, count: m.c.verbs.length, lit, total: SLOTS_PER_FORM, scorePct, complete: m.complete, unlocked: m.unlocked, words: constellationWords(m.c) };
   });
   const scorePct = scoreMax > 0 ? Math.min(100, Math.round((scoreSum / scoreMax) * 100)) : 0;
-  return { total: map.length, complete, totalLit, maxLit: map.length * 2 * SLOTS_PER_FORM, scorePct, rows };
+  return { total: map.length, complete, totalLit, maxLit: map.length * SLOTS_PER_FORM, scorePct, rows };
 }

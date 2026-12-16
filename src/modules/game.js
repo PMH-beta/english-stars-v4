@@ -457,13 +457,19 @@ function buildUVPool(m, limit){
     const getS=q=>presetStatStore(IRREGULAR_PRESET_ID)?.[q.statKey];   // Stand des Trainings-Decks
     return weightedPickUnique(all, getS, _ziehung(limit));
   }
-  // Slot-Runde (EIN Teil einer Waffe): window._uvStar = {which, slot, discipline, suf}.
-  // Eine Runde übt GENAU diese Disziplin auf dem Teil-Suffix; der Aufgabentyp wird
-  // je Frage zufällig gewählt (bDisc). Mastery-Filter (buildPool) lässt schon
-  // gemeisterte Verben weg → die Runde fokussiert die noch offenen.
-  if(m==='uvslot' && window._uvStar && window._uvStar.suf){
-    const {which, discipline, suf}=window._uvStar;
-    window.VOCAB.forEach(v=>{ if(v.forms) all.push(bDisc(v, which, discipline, slotSuffix(v, suf))); });   // 2./3. Nutzung: eigener Stand (Formen ×3)
+  // Slot-Runde (EIN Teil einer Station): window._uvStar = {slot, discipline, plan}.
+  // Eine Runde übt GENAU diese Disziplin; jedes Verb in der Form, die der Plan für dieses
+  // Teil vorsieht (nur Gold, 16.12.2026: gemischt Simple Past / Past Participle). Der
+  // Aufgabentyp wird je Frage zufällig gewählt (bDisc). Sitzt ein Verb hier schon (auch
+  // über die andere Form, alter Stand), fällt es aus der Runde (_spFertig).
+  if(m==='uvslot' && window._uvStar && window._uvStar.plan){
+    const {discipline, plan}=window._uvStar;
+    window.VOCAB.forEach(v=>{
+      const p=v.forms && plan[v.en]; if(!p) return;
+      const q=bDisc(v, p.which, discipline, slotSuffix(v, p.suf));   // 2./3. Nutzung: eigener Stand (Formen ×3)
+      q._spFertig=!!p.fertig;
+      all.push(q);
+    });
     const getS=q=>window.SD?.globalPresetStats?.wordStats?.[q.statKey];
     return weightedPickUnique(all, getS, _ziehung(limit));
   }

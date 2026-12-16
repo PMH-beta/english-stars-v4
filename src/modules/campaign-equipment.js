@@ -3,7 +3,7 @@
 // Es gibt KEIN Inventar und KEINE Baupläne: Items werden live aus dem
 // Schmiede-Stand abgeleitet (wie Waffen seit Phase 1) — eine Station baut das
 // vom Kind gewählte Objekt (Waffe ODER Rüstungsteil) in zwei Materialien:
-// 🔩 Stahl (Simple Past) und 🥇 Gold (Past Participle); alle 5 Teile fertig
+// seit 16.12.2026 nur 🥇 Gold (Simple Past und Past Participle gemischt); alle 5 Teile fertig
 // (inkl. Verzaubern-Slot) = ✨ Verzaubert. Angelegt wird per Item-Id
 // `f:<stationIdx>:<past|pp>` in SD.campaign.equipment (profiles.campaign jsonb).
 //
@@ -12,7 +12,7 @@
 
 import { HP_MAX, FIST_DMG, WEAPON_BASE_DMG, WEAPON_GOLD_BONUS, EQUIP_EFFECT, RUESTUNG_SCHUTZ, TALISMAN_BONUS, RING_POTION_BONUS, RING_POTION_BONUS_GOLD, RING_GOLD_NEHMEN, COMPANION_GUARDS, WEAPON_PERK, PERK_SCHWERT_DMG, PERK_DOLCH_DODGE, PERK_SPEER_BOSS, PERK_AXT_ELITE, PERK_HAMMER_MULT, PERK_STAB_MS, PERK_BOGEN_FIGHT, PERK_KOLBEN_GUARD, POTION_CHOICES, POTION_HEAL, POTION_POWER, POTION_TIME_MS, POTION_TIME_WAVES, TEIL_WIRKUNG } from './campaign-balance.js';
 import { getConstellations, forgeObject, objektName, FORGE_OBJECTS } from './irregular-verbs.js';
-import { starLit, SLOTS_PER_FORM } from './irregular-game.js';
+import { schrittLit, SLOTS_PER_FORM } from './irregular-game.js';
 import { stageHTMLFor, petSVG, ensureAvatar } from './avatar.js';
 import { paintStages, petHoloHTML } from './hero.js';
 import { itemTag, itemHoloHTML } from './world.js';
@@ -31,7 +31,7 @@ export const SLOTS = {
   body:      { icon: '🛡️', px: 'shield', name: 'Rüstung',     kurz: 'Rüstung',  mehrzahl: 'Rüstungen',  desc: 'mehr Leben, weniger Schaden' },
   arms:      { icon: '🧤', px: 'glove',  name: 'Handschuhe',  kurz: 'Handsch.', mehrzahl: 'Handschuhe', desc: 'mehr Zeit pro Minispiel' },
   legs:      { icon: '🥾', px: 'boots',  name: 'Stiefel',     kurz: 'Stiefel',  mehrzahl: 'Stiefel',    desc: 'Chance auszuweichen' },
-  talisman:  { icon: '🧿', px: 'orb',    name: 'Talisman',    kurz: 'Talisman', mehrzahl: 'Talismane',  desc: `+${TALISMAN_BONUS.stahl} Schaden in Formen-Wellen (Gold +${TALISMAN_BONUS.gold})` },
+  talisman:  { icon: '🧿', px: 'orb',    name: 'Talisman',    kurz: 'Talisman', mehrzahl: 'Talismane',  desc: `+${TALISMAN_BONUS.gold} Schaden in Formen-Wellen` },   // nur Gold (16.12.2026)
   ring1:     { icon: '💍', px: 'ring',   name: 'Ring',        kurz: 'Ring',     mehrzahl: 'Ringe',      desc: 'mehr Trank-Auswahl am Schatz' },
   companion: { icon: '🐾', px: 'paw',    name: 'Gefährte',    kurz: 'Gefährte', mehrzahl: 'Gefährten',  desc: 'fängt Fehlgriffe im Buchstabensturm ab' },
 };
@@ -40,7 +40,7 @@ const SLOT_TYPE = { ring1: 'ring' };   // sonst = Slot-Key selbst
 // Vorteil-Text eines Objekts (Objekt-Wahl in der Schmiede + Picker hier).
 export function objectPerkText(ob) {
   if (ob.slot === 'weapon') return WEAPON_PERK[ob.type]?.text || '';
-  const tw = TEIL_WIRKUNG[ob.type]?.stahl;
+  const tw = TEIL_WIRKUNG[ob.type]?.gold;   // nur Gold (16.12.2026)
   if (tw) {   // Formen ×3: Wirkung des Fachs, dazu die Nebenwirkung
     const haupt = ob.slot === 'talisman' ? 'mehr Schaden in Formen-Wellen' : SLOTS[ob.slot === 'ring' ? 'ring1' : ob.slot]?.desc;
     const neben = Object.keys(tw).filter((k) => !_HAUPT[ob.slot]?.includes(k)).map((k) => _WIRK[k].kurz);
@@ -107,6 +107,11 @@ function _eq() {
     if (!c.equipment.ring1) c.equipment.ring1 = c.equipment.ring2;
     delete c.equipment.ring2;
   }
+  // Nur Gold (16.12.2026): ein angelegtes Stahl-Teil wird zum Gold-Teil derselben Station.
+  for (const k of Object.keys(c.equipment)) {
+    const v = c.equipment[k];
+    if (typeof v === 'string' && /^f:\d+:past$/.test(v)) c.equipment[k] = v.slice(0, -4) + 'pp';
+  }
   return c;
 }
 function _save() {
@@ -115,16 +120,18 @@ function _save() {
 }
 
 // ── Geschmiedete Items (live abgeleitet, keine Persistenz) ───────────────────
-// Pro Station × Form ein Item — erst wenn ALLE 5 Teile fertig geschmiedet sind
-// (halbfertige Werkstücke sind noch keine Ausrüstung). Fertig = Stufe
-// „verzaubert" (Stahl = past / Gold = pp steckt im which). Waffen: Schaden =
-// Basis + Teile (+ Schwert-Vorteil).
+// Pro Station ein Item — erst wenn ALLE 5 Teile fertig geschmiedet sind
+// (halbfertige Werkstücke sind noch keine Ausrüstung). Fertig = Stufe „verzaubert".
+// Seit 16.12.2026 nur noch Gold (Nutzer: „Stahl und Gold weglassen“): je Station EIN
+// Teil, which = 'pp', Id f:<idx>:pp — so bleiben angelegte Gold-Teile gültig, alte
+// Stahl-Ids (f:<idx>:past) stellt _eq() auf Gold um. Waffen: Schaden = Basis + Teile
+// (+ Schwert-Vorteil) + Gold.
 export function forgedItems() {
   const out = [];
   for (const c of getConstellations()) {
-    for (const which of ['past', 'pp']) {
+    for (const which of ['pp']) {
       let lit = 0;
-      for (let i = 0; i < SLOTS_PER_FORM; i++) if (starLit(c.verbs, `_${which}_s${i}`)) lit++;
+      for (let i = 0; i < SLOTS_PER_FORM; i++) if (schrittLit(c.verbs, i)) lit++;
       if (lit < SLOTS_PER_FORM) continue;
       const ob = forgeObject(c.idx, which);
       const tier = 'verzaubert';

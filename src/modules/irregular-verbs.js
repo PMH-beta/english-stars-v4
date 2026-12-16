@@ -265,7 +265,11 @@ export function objektName(type, which) {
   const o = FORGE_OBJECTS.find((x) => x.type === type);
   // Schmuck heißt in Stahl „Silber“ (wie Silber-Ring, Silber-Talisman).
   const stahl = o && (o.slot === 'ring' || o.slot === 'talisman') ? 'Silber' : 'Stahl';
-  return _OBJEKT_NAMEN[type]?.[which] || `${which === 'pp' ? 'Gold' : stahl}-${o ? o.name : type}`;
+  if (_OBJEKT_NAMEN[type]?.[which]) return _OBJEKT_NAMEN[type][which];
+  // Nur Gold (16.12.2026): alles ist golden, darum ohne „Gold-“ davor (Kronenring,
+  // Sonnen-Talisman und Schillernder Gefährte behalten ihre eigenen Namen).
+  if (which === 'pp') return o ? o.name : type;
+  return `${stahl}-${o ? o.name : type}`;
 }
 // Legacy-Zyklus bleibt auf die 6 Ur-Waffen eingefroren — neue Objekte (Bogen,
 // Streitkolben) dürfen die Zuteilung alter Stationen ohne Objekt-Wahl nicht ändern.
