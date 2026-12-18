@@ -20,7 +20,7 @@ import { renderAvatarInto, renderCharacter, resetCharacterFeature, setCharacterC
 import { paintStages } from './hero.js';
 import { installHinweisEinmal, installMoeglich } from './pwa.js';
 import { IRREGULAR_PRESET_ID, uvAvailableVerbs, CONSTELLATION_SIZE, cefrOf, forgeObject, FORGE_OBJECTS, usedForgeObjects, allVerbsSorted, verbsByEns, UV_TRAIN_SUF, objektName, getConstellations, neuerFill, slotSuffix, verbNutzungen, VERB_MAX_NUTZUNG, IRREGULAR_VERBS } from './irregular-verbs.js';
-import { objectPerkText, renderEquipmentPanel, resetEquipmentSelection, forgedItems, equippedGearMap, objectInfoRows, ohneEmoji, SLOTS, vorschauGearMap, teilWerte, teilAnlegen, bonusBild } from './campaign-equipment.js';
+import { objectPerkText, renderEquipmentPanel, resetEquipmentSelection, forgedItems, equippedGearMap, objectInfoRows, ohneEmoji, SLOTS, vorschauGearMap, teilWerte, teilAnlegen, bonusBild, GEFAEHRTE_FEHLT } from './campaign-equipment.js';
 import { renderFriendsSection, refreshFriendBadge, friendProgress, subscribeFriendRealtime, unsubscribeFriendRealtime, friendRealtimeOrt } from './friends.js';
 import { renderCampaign, renderCampaignDemo, updateTalerBadge, refreshClaimedTaler } from './campaign.js';
 import { tourStarten, tourLaeuft, tourZurueck, tourAbbrechen, TOUR_SCHRITTE } from './tour.js';
@@ -1771,7 +1771,7 @@ function _inventarHTML({ stationen, frei }) {
 //  'info'     – „i“ am Amboss: Teile-Stand, Verstanden
 //  'fertig'   – letztes Teil geschmiedet: Glückwunsch, das Teil ist schon angelegt, Super!
 // Die Karte ist immer gleich hoch; die Bühne mit der Figur nimmt den Platz, der übrig ist.
-function _teilFenster(type, { art = 'vorschau', fertig = 0, werte = null } = {}) {
+function _teilFenster(type, { art = 'vorschau', fertig = 0, werte = null, imInventar = false } = {}) {
   const ob = FORGE_OBJECTS.find((o) => o.type === type);
   if (!ob) return Promise.resolve(false);
   const which = 'pp', e = window.escHtml;
@@ -1781,7 +1781,10 @@ function _teilFenster(type, { art = 'vorschau', fertig = 0, werte = null } = {})
   const w = werte || teilWerte(type);
   const kicker = art === 'fertig' ? 'Fertig geschmiedet!' : art === 'vorschau' ? 'Noch nicht begonnen' : 'Gold';
   const teile = Array.from({ length: SLOTS_PER_FORM }, (_, i) => `<span${i < fertig ? ' class="is-pp"' : ''}></span>`).join('');
-  const stand = art === 'fertig'
+  // Zubehör ohne Gefährten (18.12.2026): nicht angelegt, liegt im Inventar.
+  const stand = art === 'fertig' && imInventar
+    ? `<div class="p-tf-angelegt is-inventar">${iconHTML('paw', 14)}Im Inventar</div>`
+    : art === 'fertig'
     ? `<div class="p-tf-angelegt">${iconHTML('check', 14)}Automatisch angelegt</div>`
     : art === 'info'
       ? `<div class="p-wi-teile">${teile}</div><div class="p-wi-stand">${fertig} von ${SLOTS_PER_FORM} Teilen geschmiedet</div>`
@@ -1793,7 +1796,7 @@ function _teilFenster(type, { art = 'vorschau', fertig = 0, werte = null } = {})
   // Glückwunsch: Funkel-Sterne um die Figur (wie am Rundenende, Takt aus ui-anim).
   const funkeln = art !== 'fertig' ? '' : [['10%', '14%', 0, 21], ['82%', '10%', 6, 21], ['16%', '68%', 11, 14], ['86%', '60%', 3, 14]]
     .map(([l, t, d, g]) => `<canvas data-ui="sparkle" data-d="${d}" width="7" height="7" class="p-tf-funkeln" style="left:${l};top:${t};width:${g}px;height:${g}px"></canvas>`).join('');
-  const buehne = (scale) => stageHTMLFor(window.SD, vorschauGearMap(type, which), scale) + funkeln;
+  const buehne = (scale) => stageHTMLFor(window.SD, imInventar ? equippedGearMap() : vorschauGearMap(type, which), scale) + funkeln;
   const ov = document.createElement('div');
   ov.className = 'p-dlg-grund p-wi-grund';
   ov.innerHTML = `<div class="p-dlg-karte p-wi-karte p-tv-karte p-tf-karte${art === 'fertig' ? ' is-fertig' : ''}" role="dialog" aria-label="${e(objektName(type, which))}">
@@ -1807,8 +1810,9 @@ function _teilFenster(type, { art = 'vorschau', fertig = 0, werte = null } = {})
       </div>
       <div class="p-tv-figur p-tf-buehne">${buehne(2)}</div>
       <div class="p-wi-zeilen">${zeilen}</div>
-      <div class="p-tv-kopf">${art === 'fertig' ? 'Gegenüber vorher' : w.kopf}</div>
-      ${w.html || '<div class="p-tv-gleich">Deine Werte bleiben gleich.</div>'}
+      ${imInventar ? `<div class="p-tv-gleich">${GEFAEHRTE_FEHLT}, dann kannst du es ihm anlegen.</div>`
+        : `<div class="p-tv-kopf">${art === 'fertig' ? 'Gegenüber vorher' : w.kopf}</div>
+      ${w.html || '<div class="p-tv-gleich">Deine Werte bleiben gleich.</div>'}`}
       <div class="p-dlg-knoepfe">${knoepfe}</div>
     </div>`;
   paintIcons(ov);
@@ -1843,7 +1847,7 @@ function _teilVorschau(type) {
 export function uvTeilFertig(idx) {
   const an = teilAnlegen(idx);
   if (!an) return Promise.resolve(false);
-  return _teilFenster(an.type, { art: 'fertig', fertig: SLOTS_PER_FORM, werte: { html: an.html } });
+  return _teilFenster(an.type, { art: 'fertig', fertig: SLOTS_PER_FORM, werte: { html: an.html }, imInventar: !!an.imInventar });
 }
 
 // Amboss neu zeichnen (Fach oder Form gewählt), ohne die ganze Schmiede neu zu bauen.

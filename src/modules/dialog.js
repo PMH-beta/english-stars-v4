@@ -252,7 +252,7 @@ function esSavingHide() {
 
 /** Kurzer, deutlicherer Hinweis-Toast (z.B. Timeout-Fall). Auto-Hide. */
 let _toastTimer = null;
-export function esToast(msg, ms = 2200) {
+export function esToast(msg, ms = 2200, { icon = 'cloud', fehler = false } = {}) {
   _ensureSavingStyle();
   let t = document.getElementById('es-toast');
   if (!t) {
@@ -261,8 +261,9 @@ export function esToast(msg, ms = 2200) {
     t.className = 'p-band p-band--unten';
     (document.body || document.documentElement).appendChild(t);
   }
-  // Hinweis unten wie 9.4: Wolke + Text.
-  t.innerHTML = iconHTML('cloud', 28) + '<span></span>';
+  // Hinweis unten wie 9.4: Wolke + Text. fehler: rosa mit eigenem Symbol (z. B. „Erst Gefährte freispielen“, 18.12.2026).
+  t.classList.toggle('p-band--fehler', !!fehler);
+  t.innerHTML = iconHTML(icon, 28) + '<span></span>';
   t.lastChild.textContent = msg;
   void t.offsetWidth;
   t.style.opacity = '1';

@@ -3929,6 +3929,7 @@ body{ text-wrap-style:pretty; }
   border-radius:18px; background:var(--p-karte-hell); color:var(--p-ink);
   padding:11px 14px; font:800 12px var(--p-font);
 }
+.p-band.p-band--unten.p-band--fehler{ background:var(--p-rosa); }
 /* Toast oben (9.3): mint mit Schatten. */
 .p-toast{
   position:fixed; top:calc(52px + env(safe-area-inset-top,0px)); left:50%; transform:translateX(-50%);
@@ -4719,6 +4720,7 @@ span.am-haelfte{ cursor:default; }
   display:inline-flex; align-items:center; gap:5px; margin-top:7px; padding:2px 9px;
   border:var(--p-rahmen); border-radius:10px; background:var(--p-ok); font:900 11px/16px var(--p-font); color:var(--p-ink);
 }
+.p-tf-angelegt.is-inventar{ background:var(--p-lila); }   /* Zubehör ohne Gefährten: liegt im Inventar (18.12.2026) */
 .p-tf-buehne{ position:relative; }
 .p-tf-funkeln{ position:absolute; image-rendering:pixelated; }
 .p-tf-karte.is-fertig .p-tf-buehne{ background:radial-gradient(ellipse 70% 62% at 50% 62%, var(--p-gold-hell) 0%, var(--p-gold) 100%); }

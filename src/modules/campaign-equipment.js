@@ -434,6 +434,7 @@ export function teilWerte(type) {
 export function teilAnlegen(idx) {
   const it = _itemById(`f:${idx}:pp`);
   if (!it) return null;
+  if (brauchtGefaehrte(it)) return { type: it.type, html: '', imInventar: true };   // Zubehör ohne Gefährten bleibt im Inventar
   const c = _eq(), vorher = _statVals(c.equipment);
   _equipInto(c, it);
   _save();
@@ -736,6 +737,15 @@ function _tascheInsBild() {
   window.scrollBy({ top: um, behavior: ruhig ? 'auto' : 'smooth' });
 }
 
+// Zubehör (Halsband, Glöckchen, Pfeife, Futterbeutel) trägt der Gefährte: ohne geschmiedeten Gefährten lässt es sich
+// nicht anlegen, es bleibt im Inventar (Nutzer 18.12.2026: „wenn man … Halsband oder Glöckchen … freispielt und Gefährte noch
+// nicht … soll dann eine Meldung kommen … erst Gefährte freispielen … ist im Inventar dann automatisch“). Schon angelegtes
+// Zubehör aus älteren Ständen bleibt, wie es ist.
+export const GEFAEHRTE_FEHLT = 'Erst Gefährte freispielen';
+export function brauchtGefaehrte(it) {
+  return !!it && it.slot === 'companion' && it.type !== 'gefaehrte' && !forgedItems().some((x) => x.type === 'gefaehrte');
+}
+
 // Item in den passenden Slot legen (Ring-Items landen im ring1-Slot).
 function _equipInto(c, it) {
   c.equipment[it.slot === 'ring' ? 'ring1' : it.slot] = it.id;
@@ -751,6 +761,7 @@ function _onPanelClick(e) {
     const it = _itemById(eqBtn.dataset.equip);
     if (!it) return;
     const wornKey = _wornKeyOf(c, it);
+    if (!wornKey && brauchtGefaehrte(it)) { window.esToast?.(GEFAEHRTE_FEHLT, 2600, { icon: 'lock', fehler: true }); return; }
     _vorherWerte = _statVals(c.equipment);
     if (wornKey) c.equipment[wornKey] = wornKey === 'weapon' ? 'none' : null;
     else _equipInto(c, it);
@@ -888,6 +899,7 @@ function _onPointerUp(e) {
   const s = _slotUnder(e, d.it);
   if (!s) return;
   const c = _eq();
+  if (brauchtGefaehrte(d.it) && !Object.keys(SLOTS).some(k => c.equipment[k] === d.it.id)) { window.esToast?.(GEFAEHRTE_FEHLT, 2600, { icon: 'lock', fehler: true }); return; }
   _vorherWerte = _statVals(c.equipment);
   const wornKey = Object.keys(SLOTS).find(k => c.equipment[k] === d.it.id);
   if (wornKey) c.equipment[wornKey] = null;
