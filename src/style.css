@@ -63,9 +63,9 @@
   --p-r-balken:6px;
   /* Schrift — eine Familie, Gewichte 400/600/700/800/900 */
   --p-font:'Nunito',system-ui,sans-serif;
-  --p-ls-titel:.18em;           /* Screen-Titel in Versalien */
-  --p-ls-kicker:.14em;          /* Sektions-Kicker */
-  --p-ls-mikro:.11em;           /* Mikro-Label in Kacheln */
+  --p-ls-titel:.02em;           /* Screen-Titel in Versalien */
+  --p-ls-kicker:0;          /* Sektions-Kicker */
+  --p-ls-mikro:0;           /* Mikro-Label in Kacheln */
   /* Der einzige Schatten im Design: angehobene Sammlung im Sortiermodus */
   --p-schatten-angehoben:6px 8px 0 rgba(31,31,36,.28);
 }
@@ -925,7 +925,7 @@ body.p-app{
 /* Titelzeile: Zurück-Knopf links, Titel mittig, Platzhalter rechts. */
 .p-titel{ display:flex; justify-content:space-between; align-items:center; }
 .p-titel-text{
-  font:900 13px var(--p-font); letter-spacing:var(--p-ls-titel); text-transform:uppercase;
+  font:900 16px var(--p-font); letter-spacing:.02em; text-transform:uppercase;
 }
 
 /* Kein Scrollen hinter Popups (Wunsch des Nutzers 14.10.2026): solange ein Dialog
@@ -1175,7 +1175,7 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
 
 /* ── Sektions-Kicker ─────────────────────────────────────────────────────── */
 .p-kicker{
-  font:900 10px var(--p-font); letter-spacing:var(--p-ls-kicker); text-transform:uppercase;
+  font:900 13px var(--p-font); letter-spacing:0;
   color:var(--p-text-2); border-bottom:var(--p-haarlinie); padding-bottom:5px;
 }
 /* LU-17: Rekord rechts in der Kicker-Zeile der Kampagnen-Karte. */
@@ -1249,7 +1249,7 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
 .p-oder{ display:flex; align-items:center; gap:10px; margin:14px 0 12px; }
 .p-oder::before, .p-oder::after{ content:''; flex:1; height:2px; background:rgba(31,31,36,.25); }
 .p-oder > span{
-  font:800 10px var(--p-font); text-transform:uppercase; letter-spacing:.12em; color:var(--p-text-2);
+  font:800 12px var(--p-font); letter-spacing:0; color:var(--p-text-2);
 }
 
 /* Google-Knopf: das Fremdlogo sitzt in einem eigenen 30×30-Slot links. */
@@ -1286,7 +1286,7 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
 .p-version{
   flex:none; padding:20px 0 calc(16px + env(safe-area-inset-bottom,0px));
   text-align:center; font:800 10px var(--p-font);
-  letter-spacing:var(--p-ls-kicker); color:var(--p-text-akzent);
+  letter-spacing:.04em; color:var(--p-text-akzent);
 }
 /* Noch ohne Nummer (bevor main.js sie setzt) schon eine Zeile hoch — sonst rückte
    Vondu auf dem Ladescreen im ersten Bild noch um 7 px. */
@@ -1313,15 +1313,15 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
 .p-feld--name{ height:62px; background:var(--p-inaktiv); text-align:center; font:800 16px var(--p-font); }   /* 58 + Rahmen (1.8) */
 /* „Wir haben geprüft" über der Adresse (1.7). */
 .p-hinweis-kicker{
-  font:700 11px var(--p-font); color:var(--p-text-2); margin-top:10px; text-align:center;
-  letter-spacing:.06em; text-transform:uppercase;
+  font:700 12px var(--p-font); color:var(--p-text-2); margin-top:10px; text-align:center;
+  letter-spacing:0;
 }
 
 /* ── App-Chrome auf umgestellten Screens ─────────────────────────────────── */
 /* Versionsanzeige und Musikknopf sind global und liegen ausserhalb der Screens.
    Solange ein Pastell-Screen sichtbar ist, tragen sie dessen Sprache. */
 body.p-app #version-badge{
-  font:800 10px var(--p-font); letter-spacing:var(--p-ls-kicker);
+  font:800 10px var(--p-font); letter-spacing:.04em;
   color:var(--p-text-akzent); bottom:calc(6px + env(safe-area-inset-bottom,0px));
 }
 
@@ -1549,7 +1549,7 @@ body.p-app #version-badge{
 .sj-pfeil--vor > canvas{ transform:scaleX(-1); }
 .sj-pfeil:disabled{ opacity:.35; cursor:default; }
 .sj-wert{ flex:1; text-align:center; }
-.sj-wert-kicker{ display:block; font:900 9px var(--p-font); text-transform:uppercase; letter-spacing:var(--p-ls-kicker); color:var(--p-text-akzent); }
+.sj-wert-kicker{ display:block; font:900 11px var(--p-font); letter-spacing:0; color:var(--p-text-akzent); }
 .sj-wert-zahl{ display:block; font:900 24px/1.15 var(--p-font); font-variant-numeric:tabular-nums; }
 .sj-hinweis{ margin-top:10px; min-height:34px; font:700 12px/1.4 var(--p-font); color:var(--p-text-akzent); }
 .sj-ok:disabled{ opacity:.5; cursor:default; }
@@ -1617,7 +1617,7 @@ body.p-app #version-badge{
   height:54px; margin-top:10px;
   border:var(--p-rahmen-leer); border-radius:22px; background:var(--p-inaktiv);
   display:flex; align-items:center; justify-content:center;
-  font:800 11px var(--p-font); letter-spacing:.1em; text-transform:uppercase; color:var(--p-text-2);
+  font:800 12px var(--p-font); letter-spacing:0; color:var(--p-text-2);
 }
 /* Während des Sortierens (2.5): Karten mit etwas mehr Luft, 10 px Abstand. */
 .is-sortieren .p-sammlung{ padding:15px 14px 16px; }
@@ -1706,7 +1706,7 @@ button.p-chip{ cursor:pointer; }
 .p-kstart-text{ font:700 11.5px/1.45 var(--p-font); color:var(--p-text-akzent); }
 .p-kstart-frei{
   display:flex; justify-content:space-between; margin-top:12px;
-  font:800 10px var(--p-font); text-transform:uppercase; letter-spacing:.1em;
+  font:800 12px var(--p-font); letter-spacing:0;
 }
 .p-kstart-balken{ height:11px; border-radius:7px; overflow:hidden; background:var(--p-spur); margin-top:6px; }
 .p-kstart-balken > i{ display:block; height:100%; background:var(--p-ink); }
@@ -1781,12 +1781,12 @@ button.p-chip{ cursor:pointer; }
    Trainingsplatz (80), damit beim Tab-Wechsel nichts springt (Wunsch des
    Nutzers): Runde und Leben links, Tränkeplätze rechts, ohne „Aufgeben". */
 .camp-kopf{ display:flex; align-items:center; gap:12px; min-height:80px; padding:14px; border-radius:var(--p-r-dialog); }   /* Ecken wie Probetest und Trainingsplatz */
-.camp-kopf-runde{ font:900 12px var(--p-font); letter-spacing:.06em; text-transform:uppercase; color:var(--p-text-3); }
+.camp-kopf-runde{ font:900 14px var(--p-font); letter-spacing:0; color:var(--p-text-3); }
 /* Immer eine Zeile, damit die Karte 80 hoch bleibt — campaign.js verkleinert die
    Schrift auf schmalen Handys, bis sie passt (_kopfEinpassen). */
 .camp-kopf-runde{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .camp-kopf-leben{ display:flex; align-items:center; gap:8px; margin-top:8px; }
-.camp-kopf-leben > span{ font:800 9px var(--p-font); letter-spacing:.1em; text-transform:uppercase; color:var(--p-text-2); }
+.camp-kopf-leben > span{ font:800 11px var(--p-font); letter-spacing:0; color:var(--p-text-2); }
 .camp-kopf-leben > .p-balken{ flex:1; min-width:0; }
 .camp-kopf-leben > b{ font:900 13px var(--p-font); }
 /* Boss-Krone mittig: im 14er-Raster ist sie nur 13 breit (halbes Raster = 2 px). */
@@ -1823,7 +1823,7 @@ button.p-chip{ cursor:pointer; }
 }
 .p-runde-art{
   display:inline-flex; align-items:center; gap:6px;
-  font:800 9.5px var(--p-font); letter-spacing:.1em; text-transform:uppercase; color:var(--p-grau-hell); white-space:nowrap;
+  font:800 11px var(--p-font); letter-spacing:0; color:var(--p-grau-hell); white-space:nowrap;
 }
 .p-runde-zahlen{
   display:flex; align-items:center; justify-content:center; gap:5px;
@@ -1887,8 +1887,7 @@ button.p-chip{ cursor:pointer; }
   display:inline-flex; align-items:center; gap:7px;
   border:var(--p-rahmen); border-radius:var(--p-r-slot); background:var(--p-info);
   padding:5px 12px; margin:0;
-  font:800 10px var(--p-font); color:var(--p-ink);
-  text-transform:uppercase; letter-spacing:.12em;
+  font:800 12px var(--p-font); color:var(--p-ink); letter-spacing:0;
 }
 .badge.spelling { background:var(--p-violett); }
 .badge.pronounce{ background:var(--p-rosa); }
@@ -1900,7 +1899,7 @@ button.p-chip{ cursor:pointer; }
 /* Kleines Sprachkuerzel vor dem Wort. */
 .question-text .q-lang{
   font:800 12px var(--p-font); color:var(--p-text-2);
-  vertical-align:middle; margin-right:8px; letter-spacing:.1em;
+  vertical-align:middle; margin-right:8px; letter-spacing:.04em;
 }
 
 /* Antwortkacheln: zwei Spalten. */
@@ -2021,7 +2020,7 @@ button.p-chip{ cursor:pointer; }
 }
 .p-wertkachel-zahl{ font:900 24px/1 var(--p-font); color:var(--p-ink); }
 .p-wertkachel-lbl{
-  font:800 9px var(--p-font); text-transform:uppercase; letter-spacing:var(--p-ls-mikro);
+  font:800 11px var(--p-font); letter-spacing:0;
   color:var(--p-text-2);
 }
 
@@ -2146,7 +2145,7 @@ button.p-chip{ cursor:pointer; }
   display:block; font:900 24px/1 var(--p-font); color:var(--p-ink) !important;
 }
 .stat-label{
-  font:800 10px var(--p-font); text-transform:uppercase; letter-spacing:.08em;
+  font:800 11px var(--p-font); letter-spacing:0;
   color:var(--p-text-3);
 }
 
@@ -2199,7 +2198,7 @@ button.p-chip{ cursor:pointer; }
 }
 .p-dlg-feld:focus{ outline:2px solid var(--p-ink); outline-offset:2px; background:var(--p-karte-hell); }
 .p-dlg-feldlabel{
-  font:900 9px var(--p-font); text-transform:uppercase; letter-spacing:var(--p-ls-kicker);
+  font:900 12px var(--p-font); letter-spacing:0;
   color:var(--p-text-2); margin:0 0 5px 2px;
 }
 
@@ -2309,7 +2308,7 @@ button.p-chip{ cursor:pointer; }
 .fw-step{ width:100%; max-width:280px; margin:4px auto 0; }
 .fw-step-top{
   display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;
-  font:800 10px var(--p-font); text-transform:uppercase; letter-spacing:var(--p-ls-mikro);
+  font:800 11px var(--p-font); letter-spacing:0;
   color:var(--p-text-2);
 }
 .fw-step.done .fw-step-name, .fw-step.locked .fw-step-name{ color:var(--p-text-2); }
@@ -2459,7 +2458,7 @@ button.p-chip{ cursor:pointer; }
   display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
   padding:6px 14px;border:var(--p-rahmen);border-radius:11px;
   background:var(--p-pfirsich);color:var(--p-ink);
-  font:900 12px var(--p-font);letter-spacing:.12em;text-transform:uppercase;
+  font:900 14px var(--p-font);letter-spacing:0;
 }
 .rest-mitte{
   position:relative;z-index:5;flex:1;display:flex;flex-direction:column;
@@ -2471,7 +2470,7 @@ button.p-chip{ cursor:pointer; }
 .rest-h1{font:900 24px var(--p-font);color:var(--p-ink)}
 .rest-tx{font:700 12px/1.5 var(--p-font);color:var(--p-text-akzent);margin-top:4px}
 .rest-zeile{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px}
-.rest-lbl{font:800 9px var(--p-font);letter-spacing:.11em;text-transform:uppercase;color:var(--p-text-2)}
+.rest-lbl{font:800 11px var(--p-font);letter-spacing:0;color:var(--p-text-2)}
 .rest-zahl{font:900 15px var(--p-font);color:var(--p-ink)}
 /* Zugewinn als schraffiertes Stück direkt hinter dem alten Stand — so sieht man,
    WIE VIEL das Feuer gebracht hat, nicht nur den neuen Wert. */
@@ -3084,7 +3083,7 @@ button.p-chip{ cursor:pointer; }
 .vm-kopf-mitte{ flex:1; min-width:0; text-align:center; }
 .vm-titel{
   display:inline-flex; align-items:center; gap:8px;
-  font:900 13px var(--p-font); letter-spacing:.16em; text-transform:uppercase; color:var(--p-ink);
+  font:900 16px var(--p-font); letter-spacing:.02em; text-transform:uppercase; color:var(--p-ink);
 }
 .vm-sammlung{ font:700 12px var(--p-font); color:var(--p-text-akzent); margin-top:5px; }
 .vm-rename-btn{
@@ -3188,8 +3187,7 @@ button.p-chip{ cursor:pointer; }
 .scan-zuschnitt{ width:100%; }
 .scan-zs-kopf{ display:flex; align-items:center; gap:8px; margin-bottom:6px; }
 .scan-zs-titel{
-  flex:1; min-width:0; font:900 11px var(--p-font); letter-spacing:var(--p-ls-kicker);
-  text-transform:uppercase; color:var(--p-text-2); white-space:nowrap;
+  flex:1; min-width:0; font:900 13px var(--p-font); letter-spacing:0; color:var(--p-text-2); white-space:nowrap;
 }
 .scan-zs-text{ font:700 11px/1.5 var(--p-font); color:var(--p-text-2); margin-bottom:9px; }
 /* Nur die Griffe sperren das Wischen — auf dem Bild scrollt die Seite. */
@@ -3264,7 +3262,7 @@ button.p-chip{ cursor:pointer; }
 .vm-vl-text{ font:700 11.5px/1.55 var(--p-font); color:var(--p-text-2); }
 .vm-vl-text--hinweis{ display:flex; align-items:center; gap:7px; }
 .vm-vl-kopf{ display:flex; align-items:center; justify-content:space-between; margin-top:14px; }
-.vm-vl-kicker{ font:900 10px var(--p-font); text-transform:uppercase; letter-spacing:.14em; color:var(--p-text-2); }
+.vm-vl-kicker{ font:900 13px var(--p-font); letter-spacing:0; color:var(--p-text-2); }
 .vm-vl-zahl{
   border:var(--p-rahmen); border-radius:11px; background:var(--p-gold);
   padding:3px 9px; font:800 10px var(--p-font); color:var(--p-ink); white-space:nowrap;
@@ -3280,7 +3278,7 @@ button.p-chip{ cursor:pointer; }
 .vm-vl-anzahl{ font:700 10px var(--p-font); color:var(--p-text-2); margin-top:2px; }
 .vm-vl-stufe{
   flex:none; border:var(--p-rahmen); border-radius:9px; padding:2px 8px; white-space:nowrap;
-  font:800 9px var(--p-font); text-transform:uppercase; letter-spacing:.06em; color:var(--p-ink);
+  font:800 10px var(--p-font); letter-spacing:0; color:var(--p-ink);
 }
 .vm-vl-schalter{
   flex:none; display:flex; align-items:center; gap:5px;
@@ -3328,13 +3326,13 @@ button.p-chip{ cursor:pointer; }
 /* Statistik der Sammlung (3.7): Kicker mit Symbol, Tabelle als Karte. */
 .vm-st-kicker{
   display:flex; align-items:center; gap:8px; margin-top:16px;
-  font:900 10px var(--p-font); text-transform:uppercase; letter-spacing:.14em; color:var(--p-text-2);
+  font:900 13px var(--p-font); letter-spacing:0; color:var(--p-text-2);
 }
 .vm-st-karte{ margin-top:9px; border:var(--p-rahmen); border-radius:20px; background:var(--p-karte); overflow:hidden; }
 .vm-st-kopf, .vm-st-zeile{ display:grid; grid-template-columns:1.1fr 1fr .8fr .8fr; gap:6px; }
 .vm-st-kopf{
   padding:10px 13px; background:var(--p-inaktiv); border-bottom:var(--p-rahmen);
-  font:900 9px var(--p-font); letter-spacing:.09em; text-transform:uppercase; color:var(--p-text-akzent);
+  font:900 11px var(--p-font); letter-spacing:0; color:var(--p-text-akzent);
 }
 .vm-st-kopf > :last-child{ text-align:right; }
 .vm-st-zeile{ align-items:center; padding:9px 13px; font:700 11px var(--p-font); color:var(--p-ink); }
@@ -3358,7 +3356,7 @@ button.p-chip{ cursor:pointer; }
 /* Vokabeln prüfen (3.6): Kopf links, Zeilen als Karten, Löschen als Kachel. */
 .rv-kopf{ display:flex; align-items:center; gap:11px; }
 .rv-titel{
-  font:900 13px var(--p-font); letter-spacing:.18em; text-transform:uppercase;
+  font:900 16px var(--p-font); letter-spacing:.02em; text-transform:uppercase;
   white-space:nowrap; color:var(--p-ink);
 }
 .rv-sub{ font:700 12px var(--p-font); color:var(--p-text-3); margin-top:10px; }
@@ -3386,7 +3384,7 @@ button.p-chip{ cursor:pointer; }
 
 /* Kopf: Zurück · Modus · Serie/Punkte. */
 .sp-kopf{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
-.sp-titel{ font:900 13px var(--p-font); letter-spacing:.18em; text-transform:uppercase; white-space:nowrap; color:var(--p-ink); }
+.sp-titel{ font:900 16px var(--p-font); letter-spacing:.02em; text-transform:uppercase; white-space:nowrap; color:var(--p-ink); }
 .p-hud > .p-chip{ gap:5px; }
 /* Rundenbalken: 10 + Rahmen. */
 .sp-runde{
@@ -3402,7 +3400,7 @@ button.p-chip{ cursor:pointer; }
 .q-instr{ font:800 13px var(--p-font); color:var(--p-text-3); margin-top:14px; }
 .question-text{ font:900 32px/1 var(--p-font); margin:12px 0 0; }
 .question-text.mit-instr{ margin-top:6px; }
-.question-text .q-lang{ font:800 14px var(--p-font); color:var(--p-text-2); margin-right:8px; vertical-align:baseline; letter-spacing:0; }
+.question-text .q-lang{ font:800 14px var(--p-font); color:var(--p-text-2); margin-right:8px; vertical-align:baseline; letter-spacing:.04em; }
 /* Antworten in der Karte: 58 + Rahmen. */
 .p-fragekarte .choices{ margin:18px 0 0; gap:10px; }
 .choice-btn{
@@ -3530,11 +3528,11 @@ body{ text-wrap-style:pretty; }
   font:900 32px/1 var(--p-font); margin-top:16px;
 }
 #end-screen.is-note .stars-row{ margin-top:9px; }
-#end-screen.is-note .p-endsub{ font:800 12px var(--p-font); color:var(--p-text-akzent); letter-spacing:.1em; text-transform:uppercase; }
+#end-screen.is-note .p-endsub{ font:800 13px var(--p-font); color:var(--p-text-akzent); letter-spacing:0; }
 #end-screen.is-note .stat-grid{ gap:9px; margin-top:20px; }
 #end-screen.is-note .stat-box{ border-radius:18px; padding:13px 10px; }
 #end-screen.is-note .stat-num{ font-size:20px; }
-#end-screen.is-note .stat-label{ font-size:9px; letter-spacing:.11em; color:var(--p-text-akzent); display:block; margin-top:3px; }
+#end-screen.is-note .stat-label{ font-size:11px; letter-spacing:0; color:var(--p-text-akzent); display:block; margin-top:3px; }
 .sp-konfetti{ position:absolute; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
 .sp-konfetti > span{ width:14px; height:17px; border:var(--p-rahmen); border-radius:3px; }
 
@@ -3573,7 +3571,7 @@ body{ text-wrap-style:pretty; }
 .pronounce-result.heard.is-richtig{ border-style:solid; background:var(--p-ok); }
 .pronounce-result.heard.is-falsch{ border-style:solid; background:var(--p-falsch); }
 .gehoert-inhalt{ flex:1; min-width:0; }
-.gehoert-lbl{ font:900 9px var(--p-font); letter-spacing:.14em; text-transform:uppercase; color:var(--p-text-akzent); }
+.gehoert-lbl{ font:900 12px var(--p-font); letter-spacing:0; color:var(--p-text-akzent); }
 .gehoert-wert{ font:900 16px var(--p-font); margin-top:2px; overflow-wrap:anywhere; }
 .pronounce-result.is-status .gehoert-wert{ font:800 12px/1.45 var(--p-font); margin-top:0; }
 /* Selbstbewertung (4.11). */
@@ -3635,7 +3633,7 @@ body{ text-wrap-style:pretty; }
 .uv-fill-head{ padding:0; text-align:left; border-bottom:0; flex:none; }
 .uv-fill-title{ font:900 20px var(--p-font); }
 .uv-fill-hint{ font:700 11.5px var(--p-font); color:var(--p-text-2); margin-top:0; }
-.tp-kicker{ font:900 10px var(--p-font); letter-spacing:.14em; text-transform:uppercase; color:var(--p-text-2); margin-top:12px; }
+.tp-kicker{ font:900 13px var(--p-font); letter-spacing:0; color:var(--p-text-2); margin-top:12px; }
 .tp-kicker-zeile{ display:flex; justify-content:space-between; align-items:center; margin-top:14px; }
 .tp-kicker-zeile .tp-kicker{ margin-top:0; }
 .uv-fill-count{
@@ -3691,7 +3689,7 @@ body{ text-wrap-style:pretty; }
 .tp-st-kopf, .tp-st-zeile{ display:grid; gap:6px; }
 .tp-st-kopf{
   padding:10px 12px; background:var(--p-inaktiv); border-bottom:var(--p-rahmen);
-  font:900 9px var(--p-font); letter-spacing:.08em; text-transform:uppercase; color:var(--p-ink);
+  font:900 11px var(--p-font); letter-spacing:0; color:var(--p-ink);
 }
 .tp-st-zeile{ align-items:center; padding:8px 12px; font:700 11px var(--p-font); color:var(--p-ink); }
 .tp-st-zeile + .tp-st-zeile{ border-top:var(--p-zeilentrenner); }
@@ -3708,7 +3706,7 @@ body{ text-wrap-style:pretty; }
 .tp-st-feld.is-leer{ border:2px dashed rgba(31,31,36,.35); }
 /* Seiten ohne Untertitel (5.5): Titel mittig zum Zurück-Knopf. */
 .vm-kopf:has(#vm-deck-name:empty){ align-items:center; }
-.vm-kopf:has(#vm-deck-name:empty) .vm-titel{ display:flex; justify-content:center; letter-spacing:.18em; }
+.vm-kopf:has(#vm-deck-name:empty) .vm-titel{ display:flex; justify-content:center; letter-spacing:.02em; }
 /* Ohne Reiter beginnt der Inhalt direkt oben im Blatt (5.5). */
 .vm-tabs{ margin-bottom:0; }
 .vm-tabs:empty ~ .vm-pane{ margin-top:0; }
@@ -3777,7 +3775,7 @@ body{ text-wrap-style:pretty; }
 .order-slots.formen .slot-label{
   display:flex; align-items:center; justify-content:center; min-height:34px; padding:3px 4px;
   border:var(--p-rahmen); border-radius:10px; background:var(--p-inaktiv);
-  font:900 9px/1.2 var(--p-font); letter-spacing:.08em; text-transform:uppercase;
+  font:900 11px/1.2 var(--p-font); letter-spacing:0;
   color:var(--p-ink); text-align:center;
 }
 .order-slots.formen .slot-label--past{ background:var(--p-gold); }
@@ -3861,7 +3859,7 @@ body{ text-wrap-style:pretty; }
 }
 .forge .p-wertkachel.p-ton-amber{ background:var(--p-gold); }
 .forge .p-wertkachel-zahl{ font:900 22px var(--p-font); }
-.forge .p-wertkachel-lbl{ font:800 9px var(--p-font); letter-spacing:.1em; text-transform:uppercase; color:var(--p-text-akzent); margin-top:2px; }
+.forge .p-wertkachel-lbl{ font:800 11px var(--p-font); letter-spacing:0; color:var(--p-text-akzent); margin-top:2px; }
 /* Stationskarte. */
 .forge-station{ margin:12px 0 0; padding:14px; border-radius:24px; background:var(--p-karte); }
 /* Beide Formen fertig: golden mit Krone wie eine fertige Sammlung (14.12.2026). */
@@ -3901,7 +3899,7 @@ body{ text-wrap-style:pretty; }
 .fw-step-top{ margin:0; }
 .fw-step-name{
   display:inline-flex; align-items:center; gap:7px;
-  font:900 9px var(--p-font); letter-spacing:.14em; text-transform:uppercase; color:var(--p-text-akzent);
+  font:900 11px var(--p-font); letter-spacing:0; color:var(--p-text-akzent);
 }
 .fw-step-pct{ font:900 13px var(--p-font); }
 /* Balken 12 + Rahmen, Stahl in Stahlgrau. */
@@ -3998,7 +3996,7 @@ body{ text-wrap-style:pretty; }
 }
 .fs-wert-zahl{ font:900 17px/1 var(--p-font); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .fs-wert-lbl{
-  font:800 8.5px var(--p-font); text-transform:uppercase; letter-spacing:.1em;
+  font:800 11px var(--p-font); letter-spacing:0;
   color:var(--p-text-akzent); margin-top:4px;
 }
 /* Blatt 16 px unter dem Kopf. */
@@ -4022,7 +4020,7 @@ body{ text-wrap-style:pretty; }
 .fs-reihen .is-boss{ background:var(--p-rosa); }
 .fs-reihen-lbl{
   display:flex; justify-content:space-between; margin-top:5px;
-  font:800 9px var(--p-font); text-transform:uppercase; letter-spacing:.1em; color:var(--p-text-2);
+  font:800 11px var(--p-font); letter-spacing:0; color:var(--p-text-2);
 }
 .fs-hp{ display:flex; align-items:center; gap:9px; margin-top:12px; }
 .fs-hp-spur{ flex:1; height:12px; border-radius:6px; overflow:hidden; background:var(--p-spur); }
@@ -4116,7 +4114,7 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
 }
 /* LU-12: eigener Wert unter der Zahl des Freundes. */
 .fs-du{
-  font:800 9px var(--p-font); text-transform:uppercase; letter-spacing:.1em;
+  font:800 10px var(--p-font); letter-spacing:0;
   color:var(--p-violett-text); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 
@@ -4320,7 +4318,7 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
 .pf-fach.drop-ok .pf-fach-kachel{ background:var(--p-ok); }
 .pf-fach-leer{ opacity:.35; }
 .pf-fach-lbl{
-  font:800 8.5px var(--p-font); text-transform:uppercase; letter-spacing:.08em;
+  font:800 10px var(--p-font); letter-spacing:0;
   color:var(--p-text-2); white-space:nowrap;
 }
 .pf-buehne{
@@ -4387,7 +4385,7 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
 .pf-teil-an{
   position:absolute; left:50%; bottom:-7px; translate:-50% 0; z-index:1;
   border:2px solid var(--p-ink); border-radius:7px; background:var(--p-ink); color:var(--p-karte);
-  padding:0 4px; font:900 7px/11px var(--p-font); letter-spacing:.06em; text-transform:uppercase; white-space:nowrap;
+  padding:0 4px; font:900 9px/11px var(--p-font); letter-spacing:0; white-space:nowrap;
 }
 /* Gepacktes Teil am Finger: angehoben mit dem harten Schatten des Designs. */
 .pf-zieh{
@@ -4439,7 +4437,7 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
 }
 .fr-kopf{
   display:flex; align-items:center; gap:8px;
-  font:900 10px var(--p-font); text-transform:uppercase; letter-spacing:.14em; color:var(--p-text-2);
+  font:900 13px var(--p-font); letter-spacing:0; color:var(--p-text-2);
 }
 .fr-suche{
   margin-top:9px; height:52px; padding:0 14px; cursor:text;
@@ -4489,8 +4487,8 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
 }
 .fr-marke--mint{ background:var(--p-ok); }
 .fr-kicker{
-  margin-top:22px; font:900 10px var(--p-font); text-transform:uppercase;
-  letter-spacing:.14em; color:var(--p-text-2);
+  margin-top:22px; font:900 13px var(--p-font);
+  letter-spacing:0; color:var(--p-text-2);
 }
 .fr-kicker + .fr-liste{ margin-top:9px; }
 .fr-hinweis{ margin-top:12px; text-align:center; font:700 11px/1.4 var(--p-font); color:var(--p-text-2); }
@@ -4500,7 +4498,7 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
   margin-top:11px; border:var(--p-rahmen); border-radius:20px; background:var(--p-blau); padding:14px;
 }
 .pf-cloud-kicker{
-  font:900 10px var(--p-font); text-transform:uppercase; letter-spacing:.14em; color:var(--p-text-2);
+  font:900 13px var(--p-font); letter-spacing:0; color:var(--p-text-2);
 }
 .pf-cloud-zeile{ display:flex; align-items:flex-end; gap:12px; margin-top:8px; }
 .pf-cloud-text{ flex:1; min-width:0; }
@@ -4530,7 +4528,7 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
    dann der gestrichelte Knopf für eine leere Zeile (54 + Rahmen). */
 .rv-leiste{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .rv-zaehler{
-  font:900 10px var(--p-font); letter-spacing:.14em; text-transform:uppercase;
+  font:900 13px var(--p-font); letter-spacing:0;
   color:var(--p-text-2); white-space:nowrap;
 }
 #review-screen .review-list{ margin-top:12px; }
@@ -4553,7 +4551,7 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
 }
 .forge-raster-kopf{ display:flex; align-items:center; gap:10px; margin-top:18px; text-align:left; }
 .forge-raster-kopf > span:first-child{
-  font:900 10px var(--p-font); text-transform:uppercase; letter-spacing:.14em;
+  font:900 13px var(--p-font); letter-spacing:0;
   color:var(--p-text-2); white-space:nowrap;
 }
 .forge-raster-linie{ flex:1; height:2px; background:rgba(31,31,36,.2); }
@@ -4646,7 +4644,7 @@ span.am-haelfte{ cursor:default; }
 /* Nur Gold (Nutzer 16.12.2026: „die Station, die gerade gespielt wird … richtig schön
    designen … noch cooler“): Kicker über dem Namen, das Werkstück in einer warmen Esse, die
    5 Teile als Weg aus Steinen, darunter die Tafel des aktuellen Teils mit den 10 Verben. */
-.am-kicker{ font:900 10px var(--p-font); letter-spacing:var(--p-ls-kicker); text-transform:uppercase; color:var(--p-text-2); }
+.am-kicker{ font:900 13px var(--p-font); letter-spacing:0; color:var(--p-text-2); }
 .am-kicker + .am-name{ margin-top:2px; }
 .am-karte .am-bild{ max-width:none; height:190px; margin-top:12px; }
 .am-esse.active{ background:radial-gradient(ellipse 70% 62% at 50% 62%, var(--p-gold-hell) 0%, var(--p-pfirsich) 58%, var(--p-inaktiv) 100%); }
@@ -4684,7 +4682,7 @@ span.am-haelfte{ cursor:default; }
 .fw-drei{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
 .fw-drei > *{ min-width:0; overflow-wrap:anywhere; }
 .fw-kopfzeile{ padding:8px 12px; background:var(--p-gold-hell); border-bottom:var(--p-rahmen);
-  font:900 9px var(--p-font); letter-spacing:var(--p-ls-mikro); text-transform:uppercase; color:var(--p-ink); }
+  font:900 11px var(--p-font); letter-spacing:0; color:var(--p-ink); }
 .fw-zeile{ padding:6px 12px 7px; }
 .fw-zeile + .fw-zeile{ border-top:var(--p-zeilentrenner); }
 .fw-zeile:nth-child(odd){ background:var(--p-karte); }
@@ -4703,7 +4701,7 @@ span.am-haelfte{ cursor:default; }
 }
 .p-wi-text{ min-width:0; }
 .p-wi-kicker{
-  font:800 9px var(--p-font); letter-spacing:.12em; text-transform:uppercase; color:var(--p-text-2);
+  font:800 12px var(--p-font); letter-spacing:0; color:var(--p-text-2);
 }
 .p-wi-name{ font:900 22px var(--p-font); margin-top:2px; }
 .p-wi-teile{ display:flex; gap:4px; margin-top:8px; }
@@ -4729,7 +4727,7 @@ span.am-haelfte{ cursor:default; }
   border:var(--p-rahmen); border-radius:16px; background:var(--p-karte);
 }
 .p-tv-kopf{
-  margin-top:14px; font:900 10px var(--p-font); text-transform:uppercase; letter-spacing:.14em; color:var(--p-text-2);
+  margin-top:14px; font:900 13px var(--p-font); letter-spacing:0; color:var(--p-text-2);
 }
 .p-tv-karte .pf-werte{ margin-top:8px; }
 .p-tv-werte{ grid-template-columns:1fr; }
@@ -4826,7 +4824,7 @@ span.am-haelfte{ cursor:default; }
 .ce-name{
   justify-self:center; min-width:0; max-width:100%; display:inline-flex; align-items:center; gap:8px;
   padding:0; border:0; background:none; cursor:pointer; color:var(--p-ink);
-  font:900 13px var(--p-font); letter-spacing:var(--p-ls-titel); text-transform:uppercase;
+  font:900 16px var(--p-font); letter-spacing:.02em; text-transform:uppercase;
 }
 #char-name-text{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ce-name-stift{
@@ -4890,7 +4888,7 @@ span.am-haelfte{ cursor:default; }
 .ce-tafel-kopf{ display:flex; align-items:center; gap:8px; padding:0 4px; }
 .ce-tafel-text{ flex:1; min-width:0; }
 .ce-tafel-kat{
-  font:900 9px var(--p-font); letter-spacing:.14em; text-transform:uppercase; color:var(--p-text-2);
+  font:900 12px var(--p-font); letter-spacing:0; color:var(--p-text-2);
 }
 .ce-tafel-name{ font:900 17px/1.25 var(--p-font); color:var(--p-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .ce-zaehler{
@@ -4907,7 +4905,7 @@ span.am-haelfte{ cursor:default; }
 .ce-pfeil.is-aus{ border-style:dashed; color:#8A867A; cursor:default; }
 .ce-gruppe{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-top:12px; }
 .ce-gruppe > span:first-child{
-  font:900 10px var(--p-font); text-transform:uppercase; letter-spacing:.14em; color:var(--p-text-2);
+  font:900 13px var(--p-font); letter-spacing:0; color:var(--p-text-2);
 }
 .ce-gruppe > span + span{ font:800 11px var(--p-font); color:var(--p-text-akzent); }
 .ce-gruppe.is-weiter{ margin-top:16px; }
@@ -5016,7 +5014,7 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
 .tv-schild{
   position:absolute; left:100px; top:-13px; height:24px; padding:0 11px; border-radius:8px;
   background:var(--p-ink); color:var(--p-gold);
-  display:flex; align-items:center; font:900 11px var(--p-font); letter-spacing:.18em;
+  display:flex; align-items:center; font:900 11px var(--p-font); letter-spacing:.04em;
 }
 .tv-leiste{
   position:absolute; right:16px; top:-10px; height:20px; padding:0 7px;
@@ -5059,7 +5057,7 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
 .tv-beispiel-kopf{ display:flex; align-items:center; justify-content:space-between; }
 .tv-beispiel-label{
   display:inline-flex; align-items:center; gap:7px;
-  font:900 9px var(--p-font); letter-spacing:.14em; text-transform:uppercase;
+  font:900 12px var(--p-font); letter-spacing:0;
 }
 .tv-beispiel-label canvas{ display:block; }
 .tv-beispiel-pct{ font:900 13px var(--p-font); }

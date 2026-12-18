@@ -661,7 +661,7 @@ export function renderEquipmentPanel() {
     const bildS = Math.max(1, Math.floor((kachel - 14) / 36));
     let inv = allOfSlot.map(it => `<button class="pf-teil${it.id === _selId ? ' is-gewaehlt' : ''}" data-item="${it.id}"
         title="${_anzeigeName(it)} (${it.parts}/${SLOTS_PER_FORM} Teile, ${it.station})">
-        ${_teilBild(it, bildS)}${worn && worn.id === it.id ? '<span class="pf-teil-an">angelegt</span>' : ''}
+        ${_teilBild(it, bildS)}${worn && worn.id === it.id ? '<span class="pf-teil-an">Angelegt</span>' : ''}
       </button>`).join('');
     for (let i = allOfSlot.length; i < capacity; i++) inv += `<div class="pf-teil is-leer" title="Leerer Platz"></div>`;
     const emptyHint = allOfSlot.length ? '' : `<div class="pf-leer">Noch nichts geschmiedet. Das baust du unter „Formen“.</div>`;
