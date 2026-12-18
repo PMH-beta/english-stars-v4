@@ -2712,25 +2712,41 @@ button.p-chip{ cursor:pointer; }
 .cf-leiste-seite--feind .cf-leiste-balken > i{ background:var(--p-falsch-stark); }
 .cf-leiste-fuss{ display:flex; gap:8px; margin-top:8px; align-items:center; }
 .cf-leiste-seite--feind .cf-leiste-fuss{ justify-content:flex-end; }
-.cf-traenke{ display:flex; gap:8px; }
-/* Trank: 30 außen, heller Rand auf der dunklen Leiste, Anzahl immer sichtbar. */
+/* Tränke (18.12.2026, Nutzer: „viel besser sichtbar … über dem Leben, dass man da
+   schneller draufklicken kann“): Spalte links über der Statusleiste, an ihrer Oberkante
+   festgemacht, die erste Sorte unten. Kachel 44 × 44, Icon 28, Anzahl rechts unten. */
+.cf-traenke{
+  position:absolute; left:0; bottom:calc(100% + 8px);
+  display:flex; flex-direction:column-reverse; gap:8px;
+}
 .cf-leiste .cf-potion{
-  width:30px; height:30px; position:relative; padding:0; flex:none;
-  border:2px solid var(--p-karte); border-radius:9px;
+  width:44px; height:44px; position:relative; padding:0; flex:none;
+  border:var(--p-rahmen); border-radius:13px;
   display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:none;
 }
 .cf-leiste .cf-potion .potion-n{
-  position:absolute; right:-6px; bottom:-6px; min-width:16px; height:16px; padding:0 2px;
-  border:var(--p-rahmen); border-radius:8px; background:var(--p-gold); color:var(--p-ink);
-  font:900 10px/12px var(--p-font); text-align:center;
+  position:absolute; right:-7px; bottom:-7px; min-width:20px; height:20px; padding:0 3px;
+  border:var(--p-rahmen); border-radius:10px; background:var(--p-gold); color:var(--p-ink);
+  font:900 11px/16px var(--p-font); text-align:center;
 }
-/* Schaden: Waffe des Helden lila, Angriff des Gegners rosa. */
+/* Werte unter den Balken: Schaden des Helden lila, des Gegners rosa; Zeit und Schild nur,
+   solange sie wirken. Verbessert (Lagerfeuer, Trank) = grün mit der Verbesserung als
+   Zeichen an der Ecke (18.12.2026, wie der Werte-Vergleich: grün = besser). */
 .cf-leiste .cf-waffe{
-  margin-left:auto; display:inline-flex; align-items:center; gap:4px; height:28px;
+  position:relative; display:inline-flex; align-items:center; gap:3px; height:28px; flex:none;
   border:2px solid var(--p-karte); border-radius:9px; background:var(--p-lila);
-  padding:0 8px; font:800 13px/1.3 var(--p-font); color:var(--p-ink);
+  padding:0 5px; font:800 13px/1.3 var(--p-font); color:var(--p-ink); white-space:nowrap;
 }
 .cf-leiste .cf-waffe--feind{ background:var(--p-rosa); }
+.cf-leiste .cf-waffe.is-besser{ background:var(--p-richtig); }
+.cf-leiste-fuss{ gap:4px; flex-wrap:wrap; row-gap:4px; }
+.cf-wert-plus{
+  height:18px; padding:0 2px; border:var(--p-rahmen); border-radius:9px;
+  background:var(--p-gold); color:var(--p-ink); font:900 10px/14px var(--p-font); font-style:normal;
+}
+.cf-leiste .cf-waffe.is-pop{ animation:cf-wert-pop .5s steps(4,end); }
+@keyframes cf-wert-pop{ 0%{ scale:1; } 25%{ scale:1.3; } 50%{ scale:1.15; } 100%{ scale:1; } }
+@media (prefers-reduced-motion:reduce){ .cf-leiste .cf-waffe.is-pop{ animation:none; } }
 /* Schadenszahl (F.2, F.3, E.6): groß, rot mit Tintenkontur, steigt 12 Takte lang je
    1,5 px und blendet ab dem 8. aus (data-ui „float"). Heilen und Tränke grün. */
 .cf-dmg{

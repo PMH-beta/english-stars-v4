@@ -1001,12 +1001,14 @@ function _mapHtml(run) {
   // LU-17: Rekord (längster Lauf, gleiche Zahl wie „Run-Länge“ und Fortschritt-Seite)
   // rechts in der Kicker-Zeile, damit man sieht, was es zu schlagen gibt.
   const rekord = _camp().stats.bestRun || 0;
-  // LU-03: Bonus der Feuerprobe (bis zum Boss) steht links neben dem Rekord.
+  // Der Bonus der Feuerprobe steht seit 18.12.2026 nicht mehr hier, sondern im Kampf an
+  // den Werten, die er verbessert (Nutzer: „das bringt nichts, wenn man das oben in der
+  // Kampagnenübersicht zeigt. Man soll das im Kampf sehen“).
   const rekordHtml = rekord > 0
     ? `<span class="camp-rekord">${iconHTML('trophy', 14)}Rekord ${rekord}</span>` : '';
   return `${header}
   <div class="p-karte" style="border-radius:24px;padding:15px 13px;margin-top:12px">
-    <div class="p-kicker" style="border:0;padding:0;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Pfad wählen</span><span class="camp-kicker-re">${feuerChip(run.feuer, 'camp-rekord camp-feuer')}${rekordHtml}</span></div>
+    <div class="p-kicker" style="border:0;padding:0;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>Pfad wählen</span><span class="camp-kicker-re">${rekordHtml}</span></div>
     <div id="camp-map" style="position:relative;width:100%;height:${_MAP_H}px;">
       <svg id="camp-edges" style="position:absolute;inset:0;width:100%;height:100%;z-index:1;" viewBox="0 0 100 ${_MAP_H}" preserveAspectRatio="none"></svg>
       ${nodesHtml}

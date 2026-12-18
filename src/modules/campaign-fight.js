@@ -447,13 +447,63 @@ export function openFight({ run, node, save, onEnd, round, stat, kannNochmal, en
 // ── Tränke im Kampf ──────────────────────────────────────────────────────────
 // Gleiche Tränke liegen als EIN Feld mit kleiner Anzahl in der Ecke; der Klick
 // verbraucht den ersten dieser Sorte (stack.index).
+// Seit 18.12.2026 groß über der Statusleiste (Nutzer: „die Tränke müssen viel besser
+// sichtbar sein … Vielleicht über dem Leben, dass man da schneller draufklicken kann“):
+// eine Spalte links über der Leiste, je Kachel 44 × 44 mit Icon in 28.
 function _renderPotions() {
   const el = _el('cf-potions');
   if (!el || !_ctx) return;
   // Kachel in der Trankfarbe mit Pixel-Icon, Anzahl immer sichtbar (7.4).
   el.innerHTML = potionStacks(_ctx.run.potions).map(s =>
-    `<button class="cf-potion" data-pi="${s.index}" title="${POTIONS[s.key].name}: ${POTIONS[s.key].desc}" style="background:${POTION_TON[s.key] || 'var(--p-karte)'}">${iconHTML('potion', 14)}<span class="potion-n">${s.count}</span></button>`).join('');
+    `<button class="cf-potion" data-pi="${s.index}" title="${POTIONS[s.key].name}: ${POTIONS[s.key].desc}" aria-label="${POTIONS[s.key].name} (${s.count})" style="background:${POTION_TON[s.key] || 'var(--p-karte)'}">${iconHTML('potion', 28)}<span class="potion-n">${s.count}</span></button>`).join('');
   el.querySelectorAll('[data-pi]').forEach(btn => { btn.onclick = () => _usePotion(+btn.dataset.pi); });
+}
+
+// Werte unter den Lebensbalken: eigener Schaden, Schaden des Gegners und — nur wenn
+// gerade etwas wirkt — mehr Zeit und Schild. Was das Lagerfeuer oder ein Trank gerade
+// verbessert, ist grün und trägt die Verbesserung als Zeichen (Nutzer 18.12.2026: „Man
+// soll das im Kampf sehen, welcher Stat gerade verbessert ist, was man sich erspielt hat
+// über das Lagerfeuer … Dass man genau sieht, welcher Stat ist denn jetzt aktuell besser“).
+// Neu gezeichnet, sobald sich etwas ändert (Trank, Welle, Schild verbraucht); ein Wert,
+// der gerade besser geworden ist, ploppt kurz auf.
+function _renderWerte() {
+  if (!_ctx) return;
+  const held = _el('cf-werte'), feind = _el('cf-feind-werte');
+  const { run, weapon, enemy } = _ctx;
+  const f = run.fight || {};
+  const fb = feuerBonus(run);
+  const plus = fb.staerke + (f.power || 0);
+  const zeitTrank = f.timeBoost > 0 || !!_ctx.zeitTrank;
+  const zeitS = (fb.zeitMs + (zeitTrank ? POTION_TIME_MS : 0)) / 1000;
+  const quelle = (feuer, trank) => [feuer && 'Lagerfeuer', trank && 'Trank'].filter(Boolean).join(' + ');
+  const chip = (key, icon, wert, { besser = false, zeichen = '', titel = '', cls = '' } = {}) =>
+    `<span class="cf-waffe ${cls}${besser ? ' is-besser' : ''}" data-wert="${key}" title="${titel}">${iconHTML(icon, 14)}${wert}`
+    + `${zeichen ? `<i class="cf-wert-plus">${zeichen}</i>` : ''}</span>`;
+  const alt = _ctx._werte || {};
+  const neu = {
+    dmg: weapon.dmg + plus,
+    zeit: zeitS,
+    schild: !!f.shield,
+  };
+  if (held) {
+    held.innerHTML = chip('dmg', 'sword', neu.dmg, { besser: plus > 0, zeichen: plus > 0 ? '+' + plus : '',
+      titel: plus > 0 ? `Schaden: +${plus} (${quelle(fb.staerke, f.power)})` : `Schaden (${weapon.name})` })
+      + (zeitS > 0 ? chip('zeit', 'hourglass', `+${zeitS}\u202Fs`, { besser: true,
+        titel: `Mehr Zeit je Welle (${quelle(fb.zeitMs, zeitTrank)})` }) : '')
+      + (f.shield ? chip('schild', 'shield', '', { besser: true, titel: `${POTIONS.shield.name}: ${POTIONS.shield.desc}` }) : '');
+  }
+  if (feind) {
+    feind.innerHTML = chip('feind', 'sword', enemy.dmg, { cls: 'cf-waffe--feind', besser: fb.schutz > 0,
+      zeichen: fb.schutz > 0 ? '−' + fb.schutz : '', titel: fb.schutz > 0 ? `Schaden des Gegners: −${fb.schutz} (Lagerfeuer)` : 'Schaden des Gegners' });
+  }
+  // Besser geworden (nicht beim ersten Zeichnen): kurz aufploppen.
+  if (_ctx._werte) {
+    const pop = (key) => { const e = _el('cf-overlay')?.querySelector(`[data-wert="${key}"]`); if (e) e.classList.add('is-pop'); };
+    if (neu.dmg > alt.dmg) pop('dmg');
+    if (neu.zeit > alt.zeit) pop('zeit');
+    if (neu.schild && !alt.schild) pop('schild');
+  }
+  _ctx._werte = neu;
 }
 
 function _usePotion(i) {
@@ -481,6 +531,7 @@ function _usePotion(i) {
   try { playSfx('streak'); } catch (e) {}
   save();
   _renderPotions();
+  _renderWerte();
 }
 
 function _el(id) { return document.getElementById(id); }
@@ -559,10 +610,7 @@ function _renderOverlay() {
             <span class="cf-leiste-zahl"><span id="cf-php">${run.hp}</span><span class="cf-leiste-max">/${run.hpMax}</span></span>
           </div>
           <div class="cf-leiste-balken"><i id="cf-phpbar" style="width:${run.hp / run.hpMax * 100}%"></i></div>
-          <div class="cf-leiste-fuss">
-            <div id="cf-potions" class="cf-traenke"></div>
-            <span class="cf-waffe" title="${esc(weapon.name)}">${iconHTML('sword', 14)}${weapon.dmg + feuerBonus(run).staerke}</span>
-          </div>
+          <div class="cf-leiste-fuss" id="cf-werte"></div>
         </div>
         <div class="cf-leiste-seite cf-leiste-seite--feind">
           <div class="cf-leiste-kopf">
@@ -570,8 +618,9 @@ function _renderOverlay() {
             <span class="cf-leiste-zahl"><span id="cf-ehp">${f.enemyHp}</span><span class="cf-leiste-max">/${f.enemyHpMax}</span></span>
           </div>
           <div class="cf-leiste-balken"><i id="cf-ehpbar" style="width:${f.enemyHp / f.enemyHpMax * 100}%"></i></div>
-          <div class="cf-leiste-fuss"><span class="cf-waffe cf-waffe--feind" title="Schaden des Gegners">${iconHTML('sword', 14)}${enemy.dmg}</span></div>
+          <div class="cf-leiste-fuss" id="cf-feind-werte"></div>
         </div>
+        <div id="cf-potions" class="cf-traenke" role="group" aria-label="Tränke"></div>
       </div>
     </div>`;
   document.body.appendChild(ov);
@@ -622,7 +671,9 @@ function _renderOverlay() {
     beob.observe(document.body, { childList: true });
     document.body.appendChild(d);
   };
+  _ctx._werte = null;
   _renderPotions();
+  _renderWerte();
 }
 
 // Schieber: löst nur aus, wenn der Griff bis ans rechte Ende gezogen und dort losgelassen
@@ -1069,7 +1120,10 @@ function _startWave() {
   // Ausrüstung (Handschuhe, Stab) schrumpft mit; Feuerprobe und Zeittrank bleiben voll.
   const tf = roundTimeFactor(_ctx.round);
   let tBonus = Math.round((eff.timeBonusMs || 0) * tf) + feuerBonus(run).zeitMs;   // LU-03: Zeit aus der Feuerprobe
+  // zeitTrank: diese Welle läuft noch mit dem Zeittrank, auch wenn es seine letzte ist (Anzeige).
+  _ctx.zeitTrank = f.timeBoost > 0;
   if (f.timeBoost > 0) { tBonus += POTION_TIME_MS; f.timeBoost--; }
+  _renderWerte();
   const zeit = (ms) => Math.round(ms * tf) + tBonus;
   // K-11: Meteoriten fallen nie schneller als METEOR_MIN_MS (vorher 5,4 s ab Runde 9).
   const fallZeit = () => Math.max(METEOR_MIN_MS, Math.round(METEOR_FALL_MS * tf)) + tBonus;
@@ -1325,6 +1379,7 @@ function _onWave(success, _rest, offen = 0, gezeigt = -1) {
     // 🛡️ Schildtrank: wehrt genau eine verlorene Welle ab. Meldung über der
     // Figur wie Fragment 6.8 (N41).
     f.shield = false;
+    _renderWerte();
     _schutzMeldung('potion', 'Schildtrank!', 'Verlorene Welle abgewehrt', 'var(--p-blau)');
     try { playSfx('click'); } catch (e) {}
   } else if (eff.dodge && (wurf = Math.random()) < eff.dodge) {
