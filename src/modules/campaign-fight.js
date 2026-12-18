@@ -37,7 +37,7 @@ import { pickEnemyKey, enemyName, enemyBattleSVG } from './enemies.js';
 import { arenaTag, arenaForRound } from './world.js';
 import { ensureAvatar } from './avatar.js';
 import { heroCombatSheet, enemyCombatSheet, SpritePlayer, ProjectileLayer } from './pixel-anim.js';
-import { gearFor, createPetPlayer, petKind, petColorHex, gefaehrteFarbe, gefaehrteHolo } from './hero.js';
+import { gearFor, createPetPlayer, petKind, petColorHex, gefaehrteFarbe } from './hero.js';
 import { playSfx, playSchlag, schlaegeVorladen } from './game.js';
 import { musikOrt } from './audio.js';
 import { kampfAuftakt, kampfCountdown, welleAuftritt, welleGewonnenTon, kampfEndeTon, angriffSprung, trefferWucht, fehlgriffWucht, serieAnzeige, bossZustand } from './kampf-auftakt.js';
@@ -685,7 +685,7 @@ function _buildPlayers() {
   const gm = equippedGearMap();
   if (petEl && gm && gm.companion) {
     const a = ensureAvatar(window.SD);
-    pet = createPetPlayer(petEl, petKind(a.pet), gefaehrteFarbe(petColorHex(a.pet, a.petColor), gm.companion), hs, gefaehrteHolo(gm.companion));   // Holo-Fell F-97, Zubehör am Hals (Formen ×3)
+    pet = createPetPlayer(petEl, petKind(a.pet), gefaehrteFarbe(petColorHex(a.pet, a.petColor), gm.companion), hs);   // Zubehör am Hals (Formen ×3)
   }
   _ctx.players = { hero, feind, pet };
   if (boss && _ctx.run.fight) bossZustand(_ctx.run.fight.enemyHp / _ctx.run.fight.enemyHpMax);   // still, ohne Ansage

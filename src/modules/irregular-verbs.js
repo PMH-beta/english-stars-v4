@@ -255,11 +255,12 @@ export const FORGE_OBJECTS = [
 // Participle). Wo „Stahl" nicht passt, eigene Namen (Wunsch des Nutzers
 // 14.10.2026): Ring und Talisman Silber bzw. in der stärkeren Gold-Gestaltung
 // „Sonnen-Talisman" und „Kronenring" (F-99, Bilder in schmuck-gold.js), der
-// Gefährte „Gefährte" bzw. „Schillernder Gefährte" (der goldene hat Holo-Fell, hero.js).
+// Gefährte heißt in beiden Formen „Gefährte“ (das Holo-Fell des goldenen gibt es seit 18.12.2026 nicht mehr,
+// darum auch nicht mehr „Schillernder Gefährte“).
 const _OBJEKT_NAMEN = {
   ring:      { past: 'Silber-Ring',     pp: 'Kronenring' },
   talisman:  { past: 'Silber-Talisman', pp: 'Sonnen-Talisman' },
-  gefaehrte: { past: 'Gefährte',        pp: 'Schillernder Gefährte' },
+  gefaehrte: { past: 'Gefährte',        pp: 'Gefährte' },
 };
 export function objektName(type, which) {
   const o = FORGE_OBJECTS.find((x) => x.type === type);
@@ -267,7 +268,7 @@ export function objektName(type, which) {
   const stahl = o && (o.slot === 'ring' || o.slot === 'talisman') ? 'Silber' : 'Stahl';
   if (_OBJEKT_NAMEN[type]?.[which]) return _OBJEKT_NAMEN[type][which];
   // Nur Gold (16.12.2026): alles ist golden, darum ohne „Gold-“ davor (Kronenring,
-  // Sonnen-Talisman und Schillernder Gefährte behalten ihre eigenen Namen).
+  // Sonnen-Talisman behalten ihre eigenen Namen).
   if (which === 'pp') return o ? o.name : type;
   return `${stahl}-${o ? o.name : type}`;
 }

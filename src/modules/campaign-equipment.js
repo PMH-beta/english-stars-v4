@@ -14,8 +14,8 @@ import { HP_MAX, FIST_DMG, WEAPON_BASE_DMG, WEAPON_GOLD_BONUS, EQUIP_EFFECT, RUE
 import { getConstellations, forgeObject, objektName, FORGE_OBJECTS } from './irregular-verbs.js';
 import { schrittLit, SLOTS_PER_FORM } from './irregular-game.js';
 import { stageHTMLFor, petSVG, ensureAvatar } from './avatar.js';
-import { paintStages, petHoloHTML } from './hero.js';
-import { itemTag, itemHoloHTML } from './world.js';
+import { paintStages } from './hero.js';
+import { itemTag } from './world.js';
 import { raumMalen } from './raum.js';
 import { persist } from './storage.js';
 import { markDirty } from './sync.js';
@@ -457,12 +457,9 @@ function _wornItem(c, key) {
 // unterscheidet nichts mehr (und Emojis weichen den Pixel-Icons).
 const _anzeigeName = (it) => it.name.replace(/\s*✨$/, '');
 
-// Bild eines Teils (Gegenstand aus pixel-world-fine.js, Stahl bzw. Gold).
-// Der goldene Gefährte schillert auch klein (Holo-Fell, F-97).
-// Nur der Gefährte selbst schillert — Halsband und Co. sind seit „nur Gold“ (16.12.2026) auch
-// 'pp', das Tier trägt sie aber mit normalem Fell (wie auf der Bühne und im Kampf).
-const _schillert = (it) => it.type === 'gefaehrte' && it.which === 'pp';
-const _teilBild = (it, scale) => _schillert(it) ? itemHoloHTML(it.type, it.which, scale) : itemTag(it.type, it.which, scale);
+// Bild eines Teils (Gegenstand aus pixel-world-fine.js, Stahl bzw. Gold). Geschillert wird seit
+// 18.12.2026 nicht mehr (Nutzer: „das Schillernde kann man entfernen“).
+const _teilBild = (it, scale) => itemTag(it.type, it.which, scale);
 
 function _slotTile(c, key) {
   const meta = SLOTS[key];
@@ -470,7 +467,7 @@ function _slotTile(c, key) {
   // Im Fach „Gefährte“ steht das eigene Tier des Kindes (8.1) mit seinem Zubehör am Hals,
   // sonst das Teil.
   const inner = !it ? iconHTML(meta.px, 28, { cls: 'pf-fach-leer' })
-    : key === 'companion' ? (_schillert(it) ? petHoloHTML(ensureAvatar(window.SD).pet, ensureAvatar(window.SD).petColor, 1) : petSVG(ensureAvatar(window.SD), { scale: 1, comp: it }))
+    : key === 'companion' ? petSVG(ensureAvatar(window.SD), { scale: 1, comp: it })
     : _teilBild(it, 1);
   const title = it ? `${_anzeigeName(it)} (${it.parts}/${SLOTS_PER_FORM} Teile)` : `${meta.name}: ${meta.desc}`;
   return `<button class="pf-fach${it ? ' is-voll' : ''}${key === _selSlot ? ' is-aktiv' : ''}" data-slot="${key}" title="${title}">`

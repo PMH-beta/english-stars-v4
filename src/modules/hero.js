@@ -15,7 +15,7 @@
 // Menü zeichnet sie bei jedem Render neu. Der Zwischenspeicher hat als Schlüssel
 // Avatar + Ausrüstung + Maßstab, genau wie im Handoff verlangt.
 
-import { hero, pet, crop, shadowed, toCanvas, renderPet, renderPetSilhouette, petBattleFrames, petBattleSequence, petMenuImage, PET_BATTLE, PETS } from './pixel-hero-fine.js';
+import { hero, pet, crop, shadowed, toCanvas, renderPet, renderPetSilhouette, petBattleFrames, petBattleSequence, petMenuImage, PET_BATTLE, PETS, PET_FLUG, FLUG_RUHE } from './pixel-hero-fine.js';
 
 // Maße der Rohgrafik: ganze Figur und Kopf-Ausschnitt (34 × 34 ab (10, 0)).
 // hero().render() ist immer 54 × 81 — mit jeder Statur und Ausrüstung. Mit
@@ -41,13 +41,10 @@ const _GRUNDTEIL = { head: 'helm', body: 'ruestung', arms: 'handschuhe', legs: '
 /**
  * Farbe des Gefährten mit seinem Zubehör (Formen ×3, 16.12.2026): Halsband, Glöckchen, Pfeife
  * oder Futterbeutel hängt am Hals des Tiers ('#hex|typ:which', pixel-hero-fine.js petZubehoer).
- * Holo-Fell trägt nur der Schillernde Gefährte selbst (gefaehrte in Gold).
+ * Holo-Fell gibt es seit 18.12.2026 nicht mehr (Nutzer: „das Schillernde kann man entfernen“).
  */
 export function gefaehrteFarbe(hex, comp) {
   return comp && comp.type && comp.type !== 'gefaehrte' ? `${hex}|${comp.type}:${_mat(comp)}` : hex;
-}
-export function gefaehrteHolo(comp) {
-  return !!comp && (!comp.type || comp.type === 'gefaehrte') && comp.which === 'pp';
 }
 
 export function gearFor(map) {
@@ -127,14 +124,16 @@ const STEH_SCHRITTE = 60;
 const _hAtem = (q) => (q % 10 < 5 ? 0 : 1);
 const _pAtem = (q) => ((q + 2) % 6 < 3 ? 0 : 1);
 const _BLINZELN = new Set([1, 21, 23, 44]);
-function _ablauf(teil) {
+function _ablauf(teil, acht = false) {
+  // acht: Ablauf im 8-fps-Takt (Flügelschlag), doppelt so viele Schritte; ui-takt.js liest bilder.acht.
   const bilder = [], nr = new Map(), folge = [];
-  for (let q = 0; q < STEH_SCHRITTE; q++) {
+  for (let q = 0; q < STEH_SCHRITTE * (acht ? 2 : 1); q++) {
     const [k, mach] = teil(q);
     if (!nr.has(k)) { nr.set(k, bilder.length); bilder.push(mach()); }
     folge.push(nr.get(k));
   }
   bilder.folge = folge;
+  if (acht) bilder.acht = true;
   return bilder;
 }
 const _buehnen = new Map();   // Schlüssel → Canvas-Bilder + .folge (60 Schritte, der Takt malt daraus)
@@ -159,6 +158,7 @@ function _bilderZu(k) {
     if (!q) return null;
     b = q.map((img) => toCanvas(img, 1));
     if (q.folge) b.folge = q.folge;
+    if (q.acht) b.acht = true;
     _buehnen.set(k, b);
   }
   return b;
@@ -203,143 +203,30 @@ function _fuss({ w, h, col }) {
   return { yb: b, mn, mx, fl: b < h - 8 };
 }
 
-// ── Holo-Fell des Schillernden Gefährten (F-97, neu gefasst 14.10.2026) ─────
-// Nur der goldene Gefährte schillert, und nur, wenn er angelegt ist. Wie eine
-// Überblendung (Wunsch des Nutzers: „nicht das ganze Fell“, „außen Glänzen“):
-// das Fell behält Farbe und Schattierung, darüber liegt nur ein Hauch Regenbogen;
-// ein weicher Regenbogen-Glanz wandert schräg über den Körper, und der Fellrand
-// direkt an der äußeren Kontur schillert. Die Kontur selbst nimmt etwas Farbe an.
-// Vier Schritte im Takt des Atmens. Kontur = die dunklen Farben am Außenrand des
-// Tiers (je Tier und Fellfarbe andere), deshalb bleibt auch dunkles Fell Fell.
-// Die Pixeldaten des Moduls bleiben unverändert — eingefärbt wird nur das Bild.
-const HOLO = { ton: 0.06, satt: 0.9, hell: 0.6, zyklus: 1.6, band: 0.25, bandTon: 0.5, bandBreite: 9, rand: 0.55, randTon: 0.6, kontur: 0.2, funkeln: true };
-const _hx = (c) => [parseInt(c.slice(1, 3), 16) / 255, parseInt(c.slice(3, 5), 16) / 255, parseInt(c.slice(5, 7), 16) / 255];
-const _lum = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
-const _hex2 = (v) => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, '0');
-const _hexOf = (a) => '#' + a.map(_hex2).join('');
-const _screen = (a, b, t) => 1 - (1 - a) * (1 - b * t);
-function _hsl(h, s, l) {
-  h = ((h % 360) + 360) % 360;
-  const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
-  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
-  return [f(0), f(8), f(4)];
-}
-// Je Pixel: 1 Fell, 2 Kontur oder sehr dunkel (Augen), 3 Lichtpunkt der Augen.
-// silh = Kontur am Außenrand, randFell = Fell direkt an dieser Kontur.
-function _holoMasken({ w, h, col }) {
-  const n = w * h, opak = (i) => !!col[i] && col[i].length === 7;
-  const aussen = new Uint8Array(n), stapel = [];
-  for (let x = 0; x < w; x++) stapel.push(x, (h - 1) * w + x);
-  for (let y = 0; y < h; y++) stapel.push(y * w, y * w + w - 1);
-  while (stapel.length) {
-    const i = stapel.pop();
-    if (aussen[i] || opak(i)) continue;
-    aussen[i] = 1;
-    const x = i % w, y = (i / w) | 0;
-    if (x > 0) stapel.push(i - 1); if (x < w - 1) stapel.push(i + 1);
-    if (y > 0) stapel.push(i - w); if (y < h - 1) stapel.push(i + w);
-  }
-  const amRand = (i) => { const x = i % w, y = (i / w) | 0;
-    return x === 0 || y === 0 || x === w - 1 || y === h - 1 || aussen[i - 1] || aussen[i + 1] || aussen[i - w] || aussen[i + w]; };
-  const kontur = new Set();
-  for (let i = 0; i < n; i++) if (opak(i) && amRand(i) && _lum(_hx(col[i])) < 0.36) kontur.add(col[i]);
-  const art = new Uint8Array(n);
-  for (let i = 0; i < n; i++) if (opak(i)) art[i] = kontur.has(col[i]) || _lum(_hx(col[i])) < 0.13 ? 2 : col[i] === '#fffaf0' ? 3 : 1;
-  const silh = new Uint8Array(n), randFell = new Uint8Array(n);
-  for (let i = 0; i < n; i++) if (art[i] && amRand(i)) silh[i] = 1;
-  for (let i = 0; i < n; i++) {
-    if (art[i] !== 1) continue;
-    const x = i % w, y = (i / w) | 0;
-    for (let dy = -1; dy <= 1 && !randFell[i]; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const X = x + dx, Y = y + dy;
-      if (X >= 0 && Y >= 0 && X < w && Y < h && silh[Y * w + X] && art[Y * w + X] === 2) { randFell[i] = 1; break; }
-    }
-  }
-  return { art, silh, randFell, aussen };
-}
-/** Bild (w, h, col) im Holo-Schritt p (0–3); opt ändert die Stärken (Perlmutt-Gegenstand). */
-export function holoBild(img, p, opt) {
-  const P = opt ? { ...HOLO, ...opt } : HOLO;
-  const { w, h } = img, col = img.col.slice(), { art, silh, randFell, aussen } = _holoMasken(img);
-  const diag = w + h, bandPos = ((p % 4) + 0.5) / 4 * diag * 1.2 - diag * 0.1;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x, a = art[i];
-    if (a !== 1 && !(a === 2 && silh[i])) continue;
-    // Regenbogen quer zum Glanzstreifen, rückt je Schritt weiter
-    const H = _hsl(360 * ((x - y + h) / diag * P.zyklus) + p * 90 + 200, P.satt, P.hell);
-    const base = _hx(img.col[i]);
-    if (a === 2) { col[i] = _hexOf(base.map((v, k) => v + (H[k] * 0.55 - v) * P.kontur)); continue; }
-    const gH = _lum(H), C = H.map((v) => v - gH), L = _lum(base);
-    let o = base.map((v, k) => v + C[k] * P.ton * (0.35 + 0.65 * L));
-    const u = Math.abs((x + y) - bandPos) / P.bandBreite;
-    const band = u < 1 ? 0.5 + 0.5 * Math.cos(Math.PI * u) : 0;
-    if (band > 0) o = o.map((v, k) => _screen(v + C[k] * P.bandTon * band, 1, P.band * band));
-    if (randFell[i]) o = o.map((v, k) => _screen(v + C[k] * P.randTon * L, 1 + (H[k] - 1) * 0.5, P.rand * (1 - L)));
-    col[i] = _hexOf(o.map((v) => Math.max(0, Math.min(1, v))));
-  }
-  if (P.funkeln) _funkenOrte(img, aussen, art, P.rahmen).forEach(([x, y], k) => {
-    const g = _FUNKEN[p % 4][k];
-    if (!g) return;
-    const hell = _hexOf(_hsl(360 * ((x - y + h) / diag * P.zyklus) + p * 90 + 200, 0.95, 0.7));   // kräftig genug für den hellen Grund
-    col[y * w + x] = g === 2 ? '#ffffff' : hell;
-    if (g === 2) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) col[(y + dy) * w + x + dx] = hell;
-  });
-  return { w, h, col };
-}
-// Leichtes Funkeln ums Tier (Wunsch des Nutzers 14.10.2026, „ganz leichtes Glänzen
-// drumherum“): zwei Funken knapp außerhalb der Kontur — rechts oben und rechts
-// weiter unten, weg von der Figur, die auf der Bühne und im Kampf links steht —
-// wechseln sich ab: 2 = Kreuz (weiß, Arme im Regenbogen), 1 = ein Pixel, 0 = aus.
-// Nur in freie Pixel mit freiem Rand, nie aufs Tier oder den Schatten. rahmen =
-// erlaubte Fläche {x, y, w, h}, wenn das Bild danach zugeschnitten wird (Schmiede).
-const _FUNKEN = [[2, 0], [1, 1], [0, 2], [1, 1]];
-function _funkenOrte({ w, h, col }, aussen, art, rahmen) {
-  let y0 = h, x1 = -1, y1 = -1;
-  for (let i = 0; i < w * h; i++) if (art[i]) { const x = i % w, y = (i / w) | 0; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 < 0) return [];
-  const R = rahmen || { x: 0, y: 0, w, h };
-  const frei = (x, y) => x >= R.x && y >= R.y && x < R.x + R.w && y < R.y + R.h && x < w && y < h && aussen[y * w + x] && !col[y * w + x];
-  const tier = (x, y) => x >= 0 && y >= 0 && x < w && y < h && art[y * w + x];
-  return [[x1 + 1, y0 + 2], [x1 + 1, y0 + Math.round((y1 - y0) * 0.62)]].map(([tx, ty]) => {
-    let best = null, bd = 1e9;
-    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-      let ok = true, nah = false;
-      for (let dy = -1; dy <= 1 && ok; dy++) for (let dx = -1; dx <= 1; dx++) if (!frei(x + dx, y + dy)) { ok = false; break; }
-      if (!ok) continue;
-      for (let dy = -2; dy <= 2 && !nah; dy++) for (let dx = -2; dx <= 2; dx++) if (tier(x + dx, y + dy)) { nah = true; break; }
-      const d = (x - tx) ** 2 + (y - ty) ** 2;
-      if (nah && d < bd) { bd = d; best = [x, y]; }
-    }
-    return best;
-  }).filter(Boolean);
-}
-/** Schillerndes Bild als <canvas data-ui="idle"> (4 Holo-Schritte) im Maßstab scale. */
-export function holoHTML(key, img, scale, opt) {
-  return _canvasAtem(JSON.stringify(['holo', key]), () => [0, 1, 2, 3].map((p) => holoBild(img, p, opt)), Math.max(1, Math.round(scale)), 0);
-}
-/** Eigenes Tier klein mit Holo-Fell (Fach „Gefährte" im Profil). */
-export function petHoloHTML(petIdx, colorIdx, scale = 1) {
-  const kind = petKind(petIdx), farbe = petColorHex(petIdx, colorIdx);
-  return holoHTML(['pet', kind, farbe], pet(kind, farbe).render(), scale);
-}
-
+// Fliegende Gefährten (18.12.2026): auf der Bühne fliegen sie neben der Figur, FLUG_BUEHNE Pixel
+// höher als ihr Flugbild ohnehin schwebt; die Flügel schlagen im 8-fps-Takt (PET_FLUG.folge), beim
+// Abschlag hebt sich das Tier 1 px. Die Figur atmet und blinzelt dabei wie sonst (jeder Schritt zweimal).
+const FLUG_BUEHNE = 10;
 function _atemBilder(cfg, gear, gefaehrte) {
   const c2 = gear ? { ...cfg, gear } : cfg, H = hero(c2).render(), Hz = hero({ ...c2, zu: 1 }).render();
   if (!gefaehrte) return _figurAblauf(H, Hz);
-  const Pt = pet(gefaehrte.kind, gefaehrte.color).render();
-  const dx = 26, dy = 3, ps = _unterkante(Pt) - 6;
-  const fh = _fuss(H), fp = _fuss(Pt), gH = fh.yb + 1, gP = gH + dy, oy = fp.fl ? gP - Pt.h : gP - (fp.yb + 1);
+  const flug = PET_FLUG[gefaehrte.kind];
+  const PB = flug ? [0, 1, 2].map((f) => pet(gefaehrte.kind, gefaehrte.color, f).render()) : null;
+  const Pt = flug ? PB[FLUG_RUHE] : pet(gefaehrte.kind, gefaehrte.color).render();
+  // Flieger stehen mit ausgebreiteten Flügeln neben der Figur statt halb davor: der linke Flügel endet 1 px rechts neben ihr.
+  const dx = flug ? _rechts(H) + 2 - Math.min(...PB.map(_links)) : 26, dy = 3, ps = _unterkante(Pt) - 6;
+  const fh = _fuss(H), fp = _fuss(Pt), gH = fh.yb + 1, gP = gH + dy, oy = (fp.fl ? gP - Pt.h : gP - (fp.yb + 1)) - (flug ? FLUG_BUEHNE : 0);
   const E = [
     { cx: (fh.mn + fh.mx + 1) / 2, cy: gH + 0.5, rx: Math.max(4, (fh.mx - fh.mn + 1) * 0.58), ry: 2.6 },
     { cx: dx + (fp.mn + fp.mx + 1) / 2, cy: gP + 0.5, rx: Math.max(4, (fp.mx - fp.mn + 1) * (fp.fl ? 0.36 : 0.58)), ry: fp.fl ? 1.8 : 2.6 },
   ];
   const X0 = Math.floor(Math.min(0, dx, ...E.map((e) => e.cx - e.rx)));
   const X1 = Math.ceil(Math.max(H.w, dx + Pt.w, ...E.map((e) => e.cx + e.rx)));
-  const Y0 = Math.min(0, oy);
+  const Y0 = Math.min(0, oy - 1);
   const Y1 = Math.ceil(Math.max(H.h, oy + Pt.h, ...E.map((e) => e.cy + e.ry)));
   const W = X1 - X0, HH = Y1 - Y0;
-  // ph = Holo-Schritt (nur beim Schillernden Gefährten, gefaehrte.holo).
-  const baue = (hf, pf, ph = 0, zu = 0) => {
+  // pf = Atem des Gefährten (stehend), w/b = Flügelstellung und Hub (fliegend).
+  const baue = (hf, pf, zu = 0, w = FLUG_RUHE, b = 0) => {
     const col = new Array(W * HH).fill(null);
     for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) {
       const px = x + X0 + 0.5, py = y + Y0 + 0.5;
@@ -352,12 +239,13 @@ function _atemBilder(cfg, gear, gefaehrte) {
       }
     };
     setze(_senken(zu ? Hz : H, 50, hf), 0, 0);
-    setze(gefaehrte.holo ? holoBild(_senken(Pt, ps, pf), ph) : _senken(Pt, ps, pf), dx, oy);
+    if (flug) setze(PB[w], dx, oy + b); else setze(_senken(Pt, ps, pf), dx, oy);
     return col;
   };
-  const c0 = baue(0, 0);
+  // Zuschnitt über alle Bilder (Flügel oben und unten ragen weiter als in Bild 0), damit nichts springt.
+  const alle = flug ? [baue(0, 0, 0, 0, 0), baue(0, 0, 0, 2, -1), baue(0, 0, 0, 1, 0)] : [baue(0, 0)];
   let x0 = W, x1 = -1, y0 = HH, y1 = -1;
-  for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) if (c0[y * W + x]) {
+  for (const c of alle) for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) if (c[y * W + x]) {
     x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
   }
   const w2 = x1 - x0 + 1, h2 = y1 - y0 + 1;
@@ -366,9 +254,16 @@ function _atemBilder(cfg, gear, gefaehrte) {
     for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) o[y * w2 + x] = col[(y + y0) * W + x + x0];
     return { w: w2, h: h2, col: o };
   };
+  if (flug) {
+    const folge = flug.folge;
+    return _ablauf((q) => {
+      const h = q >> 1, hf = _hAtem(h), zu = _BLINZELN.has(h) ? 1 : 0, w = folge[q % folge.length], b = w === 2 ? -1 : 0;
+      return [`${hf}${zu}${w}${b}`, () => schneide(baue(hf, 0, zu, w, b))];
+    }, true);
+  }
   return _ablauf((q) => {
-    const hf = _hAtem(q), pf = _pAtem(q), ph = gefaehrte.holo ? q % 4 : 0, zu = _BLINZELN.has(q) ? 1 : 0;
-    return [`${hf}${pf}${ph}${zu}`, () => schneide(q ? baue(hf, pf, ph, zu) : c0)];
+    const hf = _hAtem(q), pf = _pAtem(q), zu = _BLINZELN.has(q) ? 1 : 0;
+    return [`${hf}${pf}${zu}`, () => schneide(q ? baue(hf, pf, zu) : alle[0])];
   });
 }
 // Figur allein (Bühne ohne Gefährten, Editor): Atmen ab Zeile 50 und Blinzeln.
@@ -414,15 +309,33 @@ export function atemBilderHTML(k, bilder, scale = 2) {
 export function editorFigurHTML(cfg, scale = 3) {
   return _canvasAtem(JSON.stringify(['ef', cfg]), () => _figurAblauf(hero(cfg).render(), hero({ ...cfg, zu: 1 }).render()), scale, 0);
 }
-export function editorPetHTML(petIdx, colorIdx, scale = 3, holo = false) {
-  const kind = petKind(petIdx), farbe = petColorHex(petIdx, colorIdx);
-  return _canvasAtem(JSON.stringify(['ep', kind, farbe, holo ? 1 : 0]), () => {
+export function editorPetHTML(petIdx, colorIdx, scale = 3) {
+  const kind = petKind(petIdx), farbe = petColorHex(petIdx, colorIdx), flug = PET_FLUG[kind];
+  return _canvasAtem(JSON.stringify(['ep', kind, farbe]), () => {
+    if (flug) {   // fliegt: Flügelschlag im 8-fps-Takt, beim Abschlag 1 px höher (der Schatten bleibt)
+      const B = [0, 1, 2].map((f) => petMenuImage(kind, farbe, f));
+      return _ablauf((q) => { const w = flug.folge[q % flug.folge.length]; return [`${w}`, () => _heben(B[w], w === 2 ? 1 : 0)]; }, true);
+    }
     const img = petMenuImage(kind, farbe), s = _unterkante(img) - 6;
     return _ablauf((q) => {
-      const pf = _pAtem(q), ph = holo ? q % 4 : 0;   // Schillernder Gefährte: Holo-Schritt
-      return [`${pf}${ph}`, () => (holo ? holoBild(_senken(img, s, pf), ph) : _senken(img, s, pf))];
+      const pf = _pAtem(q);
+      return [`${pf}`, () => _senken(img, s, pf)];
     });
   }, scale, 2);
+}
+// Äußerste belegte Spalte eines Bildes (Schatten mit Deckkraft zählen nicht).
+const _spalten = (img) => { const x = []; img.col.forEach((c, i) => { if (c && c.length === 7) x.push(i % img.w); }); return x; };
+const _links = (img) => Math.min(..._spalten(img));
+const _rechts = (img) => Math.max(..._spalten(img));
+// Tier um d Pixel anheben, der Schatten (#RRGGBBAA) bleibt liegen.
+function _heben(img, d) {
+  if (!d) return img;
+  const col = img.col.map((c) => (c && c.length > 7 ? c : null));
+  for (let y = d; y < img.h; y++) for (let x = 0; x < img.w; x++) {
+    const c = img.col[y * img.w + x];
+    if (c && c.length === 7) col[(y - d) * img.w + x] = c;
+  }
+  return { w: img.w, h: img.h, col };
 }
 
 // Kacheln: Ausschnitte der Figur mit allen aktuellen Einstellungen (START-HERE):
@@ -497,24 +410,24 @@ export function petTag(petIdx, colorIdx, opts = {}) {
  * springt er mit — also genau dann, wenn der Angriff des Helden trifft.
  * Stehen läuft mit 4 fps, alles andere mit 8 fps (Handoff-Regel 6).
  */
-export function createPetPlayer(el, kind, color, scale = 2, holo = false) {
+export function createPetPlayer(el, kind, color, scale = 2) {
   const s = Math.max(1, Math.round(scale));
-  // Schillernder Gefährte: jedes gezeigte Bild einen Holo-Schritt weiter.
-  let schritt = 0;
   const zeig = (img) => {
-    const cv = toCanvas(holo ? holoBild(img, (schritt = (schritt + 1) % 4)) : img, s);
+    const cv = toCanvas(img, s);
     Object.assign(cv.style, { imageRendering: 'pixelated', display: 'block' });
     el.replaceChildren(cv);
   };
   // Stehen (30.11.2026, ruhiger): je 3 Takte unten und oben wie auf der Menü-Bühne
   // (_pAtem) statt des schnellen 1-s-Wippens aus idle[0..3].
+  // Fliegende Gefährten schlagen dabei mit den Flügeln: ihre Stehbilder laufen der Reihe nach mit 8 fps.
   let timer = null;
-  const idle = petBattleFrames(kind, color, 'idle'), RUHE = [0, 0, 0, 1, 1, 1];
+  const flug = !!PET_FLUG[kind];
+  const idle = petBattleFrames(kind, color, 'idle'), RUHE = flug ? idle.map((_, i) => i) : [0, 0, 0, 1, 1, 1];
   const ruhe = () => {
     clearInterval(timer);
     let i = 0;
     zeig(idle[0]);
-    timer = setInterval(() => { i = (i + 1) % RUHE.length; zeig(idle[RUHE[i]]); }, 1000 / PET_BATTLE.idleFps);
+    timer = setInterval(() => { i = (i + 1) % RUHE.length; zeig(idle[RUHE[i]]); }, 1000 / (flug ? PET_BATTLE.actionFps : PET_BATTLE.idleFps));
   };
   ruhe();
   return {

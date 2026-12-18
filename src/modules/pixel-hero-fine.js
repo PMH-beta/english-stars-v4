@@ -506,29 +506,119 @@ function fitSprite(S,f){if(!f)return S;const k=f.k||1,dx=f.dx||0,dy=f.dy||0,cx=2
  P.eraseEll=(x,y,rx,ry)=>{S.eraseEll(X(x),y+dy,rx*k,ry);return P;};P.px=(c,l)=>{S.px(c,l.map(p=>[Math.floor(X(p[0]+.5)),p[1]+dy]));return P;};
  P.line=(a,b,c,d,col)=>{S.line(Math.round(X(a)),b+dy,Math.round(X(c)),d+dy,col);return P;};P.lineIn=(a,b,c,d,col,m)=>{S.lineIn(Math.round(X(a)),b+dy,Math.round(X(c)),d+dy,col,m);return P;};
  P.dot=(x,y,rx,ry,c)=>{S.dot(X(x),y+dy,rx*k,ry,c);return P;};P.render=()=>S.render();return P;}
-// Gefährten-Zubehör (16.12.2026): je Tierart der Hals als Bogen [hinten/links, Mitte, vorn/rechts] und der Punkt, an dem das Zubehör hängt.
+// Gefährten-Zubehör, überarbeitet 18.12.2026 (Nutzer: „die Halsbänder … sitzen nicht richtig am Hals … teilweise zu klein, teilweise an der
+// falschen Position, teilweise nicht am Hals … für alle Teile, die es gibt“). Je Tierart [a, c, b, p]: Band als Bogen von a über c nach b, p = Öse
+// des Anhängers. Seitlich liegt das Band als Bogen dicht unter dem Kopf vom Nacken zur Kehle (_halsBogen auf dem Kopf-Umriss), von vorn als flacher
+// Bogen mit Abstand unter Schnauze bzw. Schnabel, damit es nicht wie ein Mund wirkt. 'kind~' = Flugbild. Die Bandfarbe richtet sich nach dem Fell.
+const _halsBogen=(hx,hy,rx,ry,t1,t2,e=.6,tp=t1+6)=>{const q=t=>{const r=t*Math.PI/180;return [hx+(rx+e)*Math.cos(r),hy+(ry+e)*Math.sin(r)];},a=q(t1),b=q(t2),m=q((t1+t2)/2);
+ return [a,[2*m[0]-(a[0]+b[0])/2,2*m[1]-(a[1]+b[1])/2],b,q(tp)];};
 const PET_HALS={
- wolf:[[23.4,18.6],[24.6,21.8],[26.6,24.6],[27.2,25.8]],fuchs:[[23.4,18.6],[24.6,21.8],[26.6,24.6],[27.2,25.8]],drache:[[23.4,19.4],[24.6,22.2],[26.6,24.8],[27.2,26]],
- katze:[[23.2,20],[24.4,22.8],[26,25.4],[26.6,26.6]],hase:[[21.6,21.8],[22.6,24.6],[24.4,26.8],[25,28]],maus:[[22.6,25.6],[23.2,29.2],[24.2,32.4],[24.8,33.6]],
- axolotl:[[22.6,22.4],[23.2,26.6],[24.4,30.6],[25,31.6]],biene:[[24,20],[24.2,24.4],[24.6,28.6],[25,29.6]],schildkroete:[[31,23.4],[31.2,27.2],[31.6,30.8],[32.4,31.6]],
- igel:[[24.8,27.6],[25,31.4],[25.6,35.2],[27,35.4]],schlange:[[24,19.6],[26.6,20.4],[29.4,19.2],[28.8,20.6]],adler:[[17.4,18.2],[22.2,20],[27.2,19],[26.4,20.6]],
- papagei:[[15,18.6],[20.8,20.6],[26.6,19.4],[25.6,20.8]],eule:[[12.4,27],[20,30.2],[27.6,27],[20,29.6]],krake:[[11.4,25],[20,29.2],[28.6,25],[20,28.6]],
- frosch:[[11,28.6],[20,32.2],[29,28.6],[20,31.4]],pinguin:[[12,24],[20,27.2],[28,24],[20,26.6]],baer:[[12.6,23.4],[20,26.6],[27.4,23.4],[20,26]],
- fledermaus:[[13.4,28.6],[20,31.8],[26.6,28.6],[20,31.2]],schleim:[[9.6,31.4],[20,38.4],[30.4,31.4],[20,35.8]],
- gecko:[[24.6,25],[25,28.4],[25.6,31.6],[26.2,32.4]],welpe:[[22.8,20.4],[23.8,23.8],[25.8,26.6],[26.4,27.8]],
- hamster:[[10.8,28.6],[20,32.2],[29.2,28.6],[20,31.6]],panda:[[12.6,23.4],[20,26.6],[27.4,23.4],[20,26]]};
-function petZubehoer(S,kind,zub){const N=PET_HALS[kind];if(!N)return;const [zt,zw]=zub.split(':'),m=zw==='pp'?'gold':'steel',[a,c,b,h]=N,[hx,hy]=h;
- // Halsband: breites rotes Lederband mit Nieten und rundem Anhänger.
- if(zt==='halsband'){S.bez([a,c,b],1.3,1.3,'red');const P=t=>[(1-t)*(1-t)*a[0]+2*t*(1-t)*c[0]+t*t*b[0],(1-t)*(1-t)*a[1]+2*t*(1-t)*c[1]+t*t*b[1]];
-  S.px(m+':4',[.25,.55,.85].map(t=>P(t).map(Math.round)));S.ell(hx,hy+1.4,1.7,1.7,m);S.px(m+':5',[[Math.round(hx)-1,Math.round(hy)+1]]);return;}
- S.bez([a,c,b],.8,.8,zt==='gloeckchen'?'red':'leather');
- // Glöckchen: Glocke mit Schlitz und Klöppel.
- if(zt==='gloeckchen'){S.ell(hx,hy+2,2.2,2.3,m).rect(hx-2.6,hy+3,hx+2.6,hy+3.8,m);S.px('void:1',[[Math.round(hx),Math.round(hy+2)]]).px(m+':5',[[Math.round(hx)-1,Math.round(hy)+1]]);}
- // Pfeife: kleines waagerechtes Rohr mit Mundstück und Loch.
- if(zt==='pfeife'){S.cap(hx-2.6,hy+1.8,hx+2.4,hy+1.8,1.2,1.2,m).rect(hx+2,hy+1,hx+3.4,hy+2.6,m);S.px('void:1',[[Math.round(hx)-1,Math.round(hy+1)]]);}
- // Futterbeutel: kleiner Lederbeutel mit Metallschließe.
- if(zt==='futterbeutel'){S.ell(hx,hy+2.6,2.4,2.4,'leather').rect(hx-1.6,hy+.4,hx+1.6,hy+1.4,'leather');S.rect(hx-.6,hy+1.6,hx+.6,hy+2.6,m);}}
-function pet(kind,col){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp(col);const S=fitSprite(Sprite(40,40),PET_FIT[kind]).style('fur'),F='pf',DK={bias:-.32};
+ wolf:_halsBogen(29,17.5,7,6.4,100,148),fuchs:_halsBogen(29,17.5,7,6.4,100,148),katze:_halsBogen(29.5,19,7.4,6.8,104,142),
+ drache:_halsBogen(29,18.5,7,6.2,100,142),hase:_halsBogen(27,21,6.4,5.8,98,150),maus:_halsBogen(27,28.6,5.6,5,100,162),
+ welpe:_halsBogen(27.6,20.6,7,6.4,96,140),axolotl:_halsBogen(28.5,25,7.4,6.4,96,168),gecko:_halsBogen(29,27,6.2,4.9,100,176),
+ igel:_halsBogen(28.2,31.5,5.6,4.6,140,250,.6,196),biene:_halsBogen(28.5,24,5,5,100,206),schildkroete:_halsBogen(34,27,4.6,4.2,112,232),
+ adler:_halsBogen(23,14,6.2,5.6,64,170,.4,72),papagei:_halsBogen(22,15,5.8,5.4,58,172,.4,66),
+ schlange:[[30.2,19.6],[27.2,21.4],[24.2,18.8],[28.6,20.4]],
+ eule:[[11.6,29],[20,32.4],[28.4,29],[20,30.6],1],krake:[[11.6,25.4],[20,29],[28.4,25.4],[20,27.2],1],
+ frosch:[[12,31.4],[20,34.6],[28,31.4],[20,32.6],1],pinguin:[[12.4,26.6],[20,29.8],[27.6,26.6],[20,28],1],
+ baer:[[12.8,23.2],[20,26.6],[27.2,23.2],[20,24.8],1],panda:[[12.8,23.2],[20,26.6],[27.2,23.2],[20,24.8],1],
+ hamster:[[10.6,29.6],[20,33.6],[29.4,29.6],[20,31.4],1],fledermaus:[[14,28.2],[20,31.6],[26,28.2],[20,29.8],1],
+ schleim:[[8.8,33.6],[20,38],[31.2,33.6],[20,35.2],1],
+ 'eule~':[[11.6,21.4],[20,25.4],[28.4,21.4],[20,23.4],1],'fledermaus~':[[14.4,22],[20,25.6],[25.6,22],[20,23.8],1],
+ 'adler~':[[14.6,13.8],[20,19.4],[25.4,13.8],[20,16.8],1],'papagei~':[[15.4,13],[20,18.6],[24.6,13],[20,15.8],1],
+ 'biene~':_halsBogen(28.5,16,5,5,100,206),'drache~':_halsBogen(29,13.5,7,6,100,142)};
+// Band rot, bei rötlichem oder rosa Fell blau (sonst verschwindet es); Beutel aus hellem Stoff, bei hellem Fell aus Leder.
+const _fell=c=>{const n=parseInt(String(c).slice(1,7),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+ let h=0;if(d)h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return {h:h*60,s:mx?d/mx:0,l:.299*r+.587*g+.114*b};};
+function petZubehoer(S,kind,zub,col){const N=PET_HALS[kind];if(!N)return;const [zt,zw]=zub.split(':'),m=zw==='pp'?'gold':'steel',[a,c,b,[hx,hy],vorn]=N,Q=[a,c,b];
+ // Von vorn (vorn=1) ist das Band etwas schmaler, damit es unter dem Gesicht nicht wie ein Mund wirkt. Roter Papagei: Flügel sind blau, Band darum braun.
+ const f=_fell(col||'#888888'),rot=f.s>.3&&(f.h<28||f.h>320),B=rot?(kind.startsWith('papagei')?'leather':'ice'):'red',X=Math.round(hx),Y=Math.round(hy);
+ // Halsband: breites Lederband mit zwei Nieten und runder Marke.
+ if(zt==='halsband'){S.bez(Q,vorn?1.05:1.25,vorn?1.05:1.25,B);S.px(m+':4',[.18,.82].map(t=>bezPt(Q,t).map(Math.round)));
+  S.ell(hx,hy+2.4,2.1,2.1,m);S.px(m+':5',[[X-1,Y+1]]).px(m+':1',[[X,Y+3]]);return;}
+ S.bez(Q,vorn?.7:.8,vorn?.7:.8,B);
+ // Glöckchen: runde Schelle mit Schlitz quer und Loch darunter (wie am Katzenhalsband).
+ if(zt==='gloeckchen'){S.ell(hx,hy+2.7,2.4,2.4,m);S.px('void:1',[[X-1,Y+3],[X,Y+3],[X+1,Y+3],[X,Y+4]]).px(m+':5',[[X-1,Y+1]]);return;}
+ // Pfeife (Trillerpfeife): runde Kammer, links das flache Mundstück, oben am Übergang das dunkle Fenster.
+ if(zt==='pfeife'){S.rect(hx-4.6,hy+1.4,hx-1,hy+2.4,m).ell(hx+1.4,hy+3,2.6,2.4,m);
+  S.px('void:1',[[X,Y+1],[X,Y+2]]).px(m+':5',[[X+1,Y+2],[X-3,Y+2]]);return;}
+ // Futterbeutel: bauchiger Beutel, oben zugebunden, mit Metallschließe.
+ if(zt==='futterbeutel'){const P=f.l>.62?'leather':'cream';S.ell(hx,hy+3.8,2.8,2.7,P).poly([[hx-1.6,hy+.4],[hx+1.6,hy+.4],[hx+2.2,hy+1.8],[hx-2.2,hy+1.8]],P);
+  S.rect(hx-1.8,hy+1.6,hx+.8,hy+1.8,m);S.px(m+':4',[[X,Y+4]]).px(P+':5',[[X-2,Y+3]]);}}
+// Fliegende Gefährten (18.12.2026, Nutzer: „die Biene, die Eule, der Adler, Fledermaus … in der Luft fliegen … ganz leichte Animation mit den Flügeln.
+// Die fliegen neben einem. Und im Kampf auch“; Auswahl „Alle mit Flügeln“): Flugbild in derselben 40er-Leinwand, nur höher gezeichnet (unterstes Pixel
+// ≈ 10 px über dem Boden). So gelten Schatten (schwebend), Bühne, Kampf und Umfallen unverändert. f = Flügel: 0 oben, 1 Mitte, 2 unten.
+// folge = Flügelstellung je Takt (8 fps), dy = Körper je Stellung (beim Abschlag 1 px höher).
+export const PET_FLUG={biene:{folge:[0,2]},fledermaus:{folge:[0,1,2,1]},eule:{folge:[0,0,1,2,2,1]},adler:{folge:[0,0,1,2,2,1]},papagei:{folge:[0,1,2,1]},drache:{folge:[0,0,1,2,2,1]}};
+export const petFliegt=k=>!!PET_FLUG[k];
+function petFlugBild(S,kind,col,f,F,DK){
+ const M=Q=>Q.map(([x,y])=>[40-x,y]);
+ const feder=(L,m)=>L.forEach(([a,b,c,d])=>S.lineIn(a,b,c,d,m+':1',m));
+ if(kind==='fledermaus'){
+  const W=[[[15,16],[9,5],[3,2],[3,10],[6,9],[8,15],[13,18]],[[15,16],[6,10],[2,13],[3,21],[7,19],[9,24],[13,22]],[[15,16],[7,17],[2,23],[4,29],[8,26],[10,30],[14,24]]][f];
+  const wing=P=>{S.poly(P(W),F,{bias:-.25});S.path(P(W.slice(0,3)),1,.7,F,{bias:-.08});};
+  wing(Q=>Q);wing(M);
+  S.poly([[14.5,12],[13,2.5],[18.5,8.5]],F).poly([[25.5,12],[27,2.5],[21.5,8.5]],F);
+  S.poly([[15,10],[14.2,5],[17.4,8.4]],'pink',{line:false}).poly([[25,10],[25.8,5],[22.6,8.4]],'pink',{line:false});
+  S.ell(20,18,7,8.4,F);S.ell(20,21.6,4,4.2,F,{line:false,bias:.3});
+  S.dot(17.5,16,1.4,1.7,'void:1').dot(22.5,16,1.4,1.7,'void:1');S.px('#ffffff',[[17,15],[22,15]]);
+  S.line(18,19,22,19,F+':0');S.px('eyeW:5',[[19,20],[21,20]]);S.px('pink:3',[[15,19],[25,19]]);S.px(F+':1',[[18,27],[22,27]]);return;}
+ if(kind==='biene'){const inB=(x,y)=>((x-18)/10)**2+((y-18)/7.5)**2<=1;
+  // Flügel: schmale, helle Ellipsen an der Wurzel oben auf dem Körper; oben = hochgeschlagen, sonst nach hinten.
+  const fl=(rx,ry,root,tip,o)=>{const cx=(root[0]+tip[0])/2,cy=(root[1]+tip[1])/2,a=Math.atan2(tip[1]-root[1],tip[0]-root[0]),L=[];
+   for(let i=0;i<20;i++){const t=i/20*2*Math.PI,x=rx*Math.cos(t),y=ry*Math.sin(t);L.push([cx+x*Math.cos(a)-y*Math.sin(a),cy+x*Math.sin(a)+y*Math.cos(a)]);}S.poly(L,'ice',o);};
+  const T=[[[13,1.6],[18,1.8]],[[7,6],[12,4]],[[6,10],[11,8.6]]][f],lg=Math.hypot;
+  fl(lg(T[1][0]-21,T[1][1]-11)/2,2.2,[21,11],T[1],{bias:.15});
+  S.poly([[6,18],[9,15.5],[9,20.5]],'spider');
+  S.ell(18,18,10,7.5,F);[13,18,23].forEach(x=>S.rect(x-1,11,x,25,'spider',{line:false,clip:inB}));
+  S.ell(28.5,16,5,5,'spider');S.dot(30.5,15,1.4,1.7,'#ffffff');S.px('void:1',[[31,15],[31,16]]);
+  S.path([[27,12],[26,7],[24,5]],.6,.6,'spider').path([[30,12],[32,7],[34,6]],.6,.6,'spider');S.dot(24,5,1.2,1.2,F+':3').dot(34,6,1.2,1.2,F+':3');
+  fl(lg(T[0][0]-18,T[0][1]-11)/2,2.5,[18,11],T[0],{bias:.35});
+  S.px('spider:3',[[15,26],[15,27],[21,26],[21,27]]).px('pink:3',[[32,19],[33,19]]);return;}
+ if(kind==='eule'){
+  const W=[[[12,15],[6,5],[2,1.5],[2.5,5],[1.5,8],[4,9],[3.5,12],[8,14],[12,21]],[[12,13],[2,13],[0.5,16],[2,17.5],[1,20],[4,20.5],[3,23],[8,22],[12,24]],[[12,14],[4,20],[2,27],[5,25.5],[5,29],[8,26],[9,29.5],[11,25],[13,22]]][f];
+  const FL=[[[10,6,5,10],[8,8,4,13],[8,11,5,17]],[[9,15,3,15],[9,17,4,19],[10,19,6,21]],[[9,18,5,24],[10,19,7,26],[11,20,9,26]]][f];
+  S.poly(W,F,{bias:-.25});S.poly(M(W),F,{bias:-.25});feder(FL,F);feder(FL.map(([a,b,c,d])=>[40-a,b,40-c,d]),F);
+  S.ell(20,16.5,10,11,F);S.ell(20,21,6,6.4,'cream',{line:false,tex:(x,y)=>((y%3===0)&&(x%2===0))?-1:0});
+  S.poly([[11.5,9],[10,1.5],[16,7]],F).poly([[28.5,9],[30,1.5],[24,7]],F);
+  S.ell(15.5,12,4.4,4.2,'cream').ell(24.5,12,4.4,4.2,'cream');
+  S.ell(15.5,12,2.5,2.5,'glowY',{emit:true}).ell(24.5,12,2.5,2.5,'glowY',{emit:true});S.dot(15.8,12.3,1.2,1.2,'void:1').dot(24.8,12.3,1.2,1.2,'void:1');S.px('#ffffff',[[15,11],[24,11]]);
+  S.poly([[18.5,15],[21.5,15],[20,19]],'gold');S.px('gold:3',[[16,28],[17,28],[23,28],[24,28]]);return;}
+ // Adler und Papagei fliegen von vorn wie Eule und Fledermaus (seitlich gezeichnet wirkten sie im Flug unruhig): Flügel zweifarbig,
+ // außen die dunklen Handschwingen (Adler mit gespreizten Fingern), innen die helleren Deckfedern.
+ // Gemeinsame Flügelform (linke Seite, rechts gespiegelt): vorn gerade Kante, außen gespreizte Finger, hinten gewellt. A = Arm mit den Deckfedern.
+ const VW=[[[15,13],[11,7],[6,2.5],[3,1.2],[3.2,3.5],[1.2,4],[2.2,6.2],[0.8,7.5],[3,8.5],[2.5,11],[5.5,11],[6,13.5],[9,13],[10.5,16],[13,16],[15,20]],
+  [[15,13],[8,11],[1.5,10],[0.5,11.5],[2,12.5],[0.5,14],[2.5,15],[1,16.5],[3.5,17],[3,19],[6,18.5],[7,20.5],[10,19.5],[11.5,21.5],[15,21]],
+  [[15,15],[10,18],[5,22],[2,26.5],[4,26.5],[3.5,29],[5.5,28],[6,30.5],[8,28],[9,30.5],[10.5,27],[12,28],[12.5,24],[15,22]]];
+ const VA=[[[15,13],[11,7],[8,5],[6.5,8],[8,11.5],[11,14.5],[15,19]],[[15,13],[8,11],[6,11],[6,16],[9,17.5],[15,19.5]],[[15,15],[10,18],[7.5,20.5],[9,23.5],[12,23],[15,21]]];
+ if(kind==='adler'){
+  S.poly([[17,22],[23,22],[25,29],[22.5,28.5],[20,30.5],[17.5,28.5],[15,29]],'cream');S.lineIn(18,24,17,28,'cream:2','cream').lineIn(22,24,23,28,'cream:2','cream');
+  S.poly(VW[f],F,{bias:-.38,hard:true});S.poly(M(VW[f]),F,{bias:-.38,hard:true});S.poly(VA[f],F,{bias:.02,hard:true});S.poly(M(VA[f]),F,{bias:.02,hard:true});
+  S.ell(20,18,6,7.5,F);S.px('gold:3',[[17,25],[18,25],[22,25],[23,25]]);
+  S.ell(20,10,5,4.6,'cream');S.ell(20,14,3.4,1.6,'cream',{line:false});
+  S.poly([[18.5,10.5],[21.5,10.5],[21.2,13.6],[20,15],[18.8,13.6]],'gold');S.px('gold:1',[[20,14]]);
+  S.dot(17.6,9.4,1,1.2,'glowY:3').dot(22.4,9.4,1,1.2,'glowY:3');S.px('void:1',[[17,9],[22,9]]);S.line(15,8,18,8,'cream:1').line(22,8,25,8,'cream:1');return;}
+ if(kind==='papagei'){const W2=col==='#cc4455'?'ice':'gold';
+  S.poly([[18.5,21],[21.5,21],[22,28],[20,31],[18,28]],F);S.poly([[18.2,26],[21.8,26],[22,28],[20,31],[18,28]],W2);
+  S.poly(VW[f],W2,{hard:true});S.poly(M(VW[f]),W2,{hard:true});S.poly(VA[f],F,{bias:-.05,hard:true});S.poly(M(VA[f]),F,{bias:-.05,hard:true});
+  S.ell(20,16.5,5.5,6.5,F);
+  S.ell(20,9,4.8,4.4,F,{g:'hd'});S.ell(17.6,8.2,1.6,1.7,'eyeW').ell(22.4,8.2,1.6,1.7,'eyeW');S.px('void:1',[[17,8],[22,8]]);
+  S.poly([[18.3,10],[21.7,10],[21.4,13.4],[20,14.6],[18.6,13.4]],'cream');S.px('void:2',[[19,13],[20,13],[21,13]]);
+  S.px('horn:1',[[18,23],[19,23],[21,23],[22,23]]);return;}
+ if(kind==='drache'){
+  // Flughaut zwischen drei Fingerknochen: Schulter → Handgelenk → Spitzen, dazwischen eingebuchtet.
+  const [SH,WR,T1,S1,T2,S2,T3,RE]=[[[19,15],[14,4],[7,1.6],[9.5,6.5],[4,8],[10,11],[7,14.5],[13,16]],[[19,15],[10,8],[2,7.5],[5.5,11.5],[1,14],[6,15.5],[4,19],[12,19]],[[19,16],[12,23],[5,28.5],[8,25],[3,23],[8.5,21],[7,18],[13,18.5]]][f];
+  if(f===0)S.poly([[22,14],[20,4],[16,2.5],[17,7],[15,9],[19,13]],F,{bias:-.45});
+  S.bez([[11,23],[4,25],[2,19]],2.6,1.2,F);S.poly([[0,19],[4,18],[2,14]],F);
+  S.ell(18.5,20.5,9,5.8,F);S.ell(19.5,24,5.5,1.8,'belly',{line:false});
+  S.ell(12.5,25.5,2.5,2,F,DK).ell(24,25.5,2.3,2,F,DK);S.px('horn:5',[[11,27],[13,27],[23,27],[25,27]]);
+  [[21,14.5],[17,15.5],[13,16.5]].forEach(([x,y])=>S.poly([[x-1.5,y+1],[x+1.5,y+1],[x,y-2]],'horn'));
+  S.bez([[26,9],[26,4],[28.5,1.8]],1.5,.6,'horn').bez([[31,9],[33,4],[35.5,2.2]],1.5,.6,'horn');
+  S.ell(29,13.5,7,6,F,{g:'hd'}).ell(34.5,16,4.4,3.2,F,{g:'hd'});
+  S.dot(30,12.6,1.7,2,'#ffffff').dot(30.5,13,1,1.3,'void:1');S.px(F+':0',[[37,14],[38,15]]).px('fire:4',[[39,16]]);
+  S.poly([SH,WR,T1,S1,T2,S2,T3,RE],F,{bias:-.25,hard:true});S.path([SH,WR,T1],.9,.5,F,{bias:.05});S.path([WR,T2],.6,.4,F,{bias:.05}).path([WR,T3],.6,.4,F,{bias:.05});return;}}
+function pet(kind,col,fl){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp(col);const S=fitSprite(Sprite(40,40),PET_FIT[kind]).style('fur'),F='pf',DK={bias:-.32};
+ if(PET_FLUG[kind]&&fl!=null&&fl>=0){petFlugBild(S,kind,col,fl,F,DK);if(zub)petZubehoer(S,kind+'~',zub,col);return S;}
  const quadFar=(hx,fx,r)=>{S.cap(hx+3.2,31,hx+3,35.8,r-.2,r-.5,F,DK).ell(hx+3.4,36.6,r+.1,1.1,F,DK);S.cap(fx+3,31,fx+3.3,35.8,r-.2,r-.5,F,DK).ell(fx+3.8,36.6,r+.1,1.1,F,DK);};
  const quadNear=(hx,fx,r,toe)=>{S.ell(hx+1.6,30.6,r+2,r+2.3,F);S.cap(hx,32.5,hx-.3,36.6,r,r-.3,F).ell(hx+.2,37.5,r+.4,1.2,F);S.cap(fx,32,fx+.2,36.6,r,r-.3,F).ell(fx+.8,37.5,r+.4,1.2,F);S.px(toe||F+':5',[[Math.round(hx+1),37],[Math.round(fx+1.6),37]]);};
  if(kind==='wolf'||kind==='fuchs'){const fox=kind==='fuchs';
@@ -540,6 +630,8 @@ function pet(kind,col){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp(co
   S.poly([[25.2,12.5],[26,8],[28.3,11.6]],'pink',{line:false}).poly([[31.3,11.6],[33.8,8],[34,12.5]],'pink',{line:false});
   S.ell(29,17.5,7,6.4,F,{g:'hd'}).ell(34.5,20.5,4.6,3.1,F,{g:'hd'});S.ell(34,21.6,3.6,1.9,'cream',{line:false});
   S.px('void:1',[[38,19],[39,19],[38,20]]);S.dot(29.8,16.8,1.2,1.5,'void:1');S.px('#ffffff',[[29,16]]);}
+ // Schnurrhaare dunkel in der Umrissfarbe (18.12.2026, Nutzer: „bei der Katze die Schnurrhaare, macht die schwarz, nicht weiß … sieht aus wie ein
+ // Fehler oder ein Riss“); Hase und Maus genauso.
  if(kind==='katze'){
   S.bez([[10,29],[3,27],[3,17],[7,14]],2,1.6,F);
   quadFar(11.8,22.6,2.1);
@@ -550,7 +642,7 @@ function pet(kind,col){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp(co
   S.ell(29.5,19,7.4,6.8,F);
   S.dot(27,18.6,1.3,1.7,'venom:3').dot(32.6,18.6,1.3,1.7,'venom:3');S.px('void:1',[[27,18],[27,19],[33,18],[33,19]]).px('#ffffff',[[26,17],[32,17]]);
   S.px('pink:3',[[29,21],[30,21]]).px(F+':1',[[29,22],[30,23],[31,22]]);
-  S.line(34,22,39,21,'cream:5').line(34,23,39,24,'cream:5').line(25,22,21,21,'cream:5');}
+  S.line(34,22,39,21,F+':0').line(34,23,39,24,F+':0').line(25,22,21,21,F+':0');}
  if(kind==='biene'){const inB=(x,y)=>((x-18)/10)**2+((y-26)/7.5)**2<=1;
   S.ell(14,13,6.5,4.5,'ice',{bias:.35}).ell(21,11.5,5.5,4,'ice',{bias:.35});
   S.poly([[6,26],[9,23.5],[9,28.5]],'spider');
@@ -604,7 +696,7 @@ function pet(kind,col){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp(co
   S.ell(27,21,6.4,5.8,F,{g:'hd'}).ell(31.5,23,3.2,2.6,F,{g:'hd'});
   S.bez([[27,16],[27,9],[28.5,3]],2.1,1.5,F);S.bez([[27.3,14.5],[27.3,9.5],[28.3,5.5]],.8,.6,'pink',{line:false});
   S.dot(28.2,20,1.2,1.5,'void:1');S.px('#ffffff',[[27,19]]);S.px('pink:3',[[34,22],[29,24],[30,24]]);
-  S.line(33,23,37,22,'cream:5').line(33,24,37,25,'cream:5');}
+  S.line(33,23,37,22,F+':0').line(33,24,37,25,F+':0');}
  if(kind==='frosch'){
   S.ell(8.8,33.2,5.4,4.2,F).ell(31.2,33.2,5.4,4.2,F);
   S.ell(20,29,11,8.4,F,{g:'b'}).ell(14,20,4.4,4.2,F,{g:'b'}).ell(26,20,4.4,4.2,F,{g:'b'});
@@ -642,7 +734,7 @@ function pet(kind,col){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp(co
   S.ell(27,28.6,5.6,5,F,{g:'hd'}).ell(31.8,30,3.1,2.5,F,{g:'hd'});
   S.ell(24.2,22.4,4.2,4.2,F);S.ell(24.2,22.4,2.5,2.5,'pink',{line:false});
   S.dot(28.2,27.6,1.2,1.4,'void:1');S.px('#ffffff',[[27,26]]);S.px('pink:3',[[34,29],[35,29]]);
-  S.line(32,31,37,30,'cream:5').line(32,32,37,33,'cream:5');S.ell(17,37.3,2.2,1.1,'pink').ell(25,37.3,2.2,1.1,'pink');}
+  S.line(32,31,37,30,F+':0').line(32,32,37,33,F+':0');S.ell(17,37.3,2.2,1.1,'pink').ell(25,37.3,2.2,1.1,'pink');}
  if(kind==='axolotl'){
   S.bez([[11,30],[5,29],[2,24]],3.2,1,F);
   S.cap(15.5,32.5,15.2,35.8,1.3,1.1,F,DK).cap(25,32.5,26,35.8,1.3,1.1,F,DK);
@@ -707,7 +799,7 @@ function pet(kind,col){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp(co
   S.bez([[25.2,15],[22.4,17],[22.6,23.2]],2.5,1.7,F,{bias:-.28});
   S.dot(29.6,19.4,1.2,1.5,'void:1');S.px('#ffffff',[[29,18]]);
   S.px('tongue:4',[[34,26],[34,27],[35,27]]);S.px('pink:3',[[31,22]]);}
- if(zub)petZubehoer(S,kind,zub);
+ if(zub)petZubehoer(S,kind,zub,col);
  return S;}
 
 function crop(img,x0,y0,w,h){const col=new Array(w*h).fill(null);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=x+x0,Y=y+y0;if(X>=0&&Y>=0&&X<img.w&&Y<img.h)col[y*w+x]=img.col[Y*img.w+X];}return {w,h,col};}
@@ -964,7 +1056,10 @@ export function toCanvas(img, scale = 1) {
 // cfg: { skin 0–15 (ab 8 Fantasie), hair 0–19, hairC 0–11, eyes 0–11, iris 0–7, mouth 0–11, top 0–11, topC 0–11, top2C 0–11, pants 0–11, pantsC 0–11, build 0–2, gear: GEAR.* } · Gefährte: PETS[0–19], Farbe 0–5
 export const renderHero = (cfg, scale = 2) => toCanvas(hero(cfg).render(), scale);
 export const renderHead = (cfg, scale = 2) => toCanvas(crop(hero(cfg).render(), 10, 0, 34, 34), scale);
-export const renderPet = (kind, color, scale = 2) => toCanvas(pet(kind, color).render(), scale);
+// Fliegende Gefährten zeigen auch als Bild (Kachel, Fach, Auswahl) die Flug-Pose mit Flügeln in der Mitte (FLUG_RUHE).
+export const FLUG_RUHE = 1;
+const _flug = (kind, fl) => (PET_FLUG[kind] ? (fl == null ? FLUG_RUHE : fl) : undefined);
+export const renderPet = (kind, color, scale = 2) => toCanvas(pet(kind, color, _flug(kind)).render(), scale);
 
 export const WEAPON_TYPES = ['schwert', 'dolch', 'speer', 'axt', 'hammer', 'stab', 'bogen', 'streitkolben'];
 // Figur im Kampf in 3/4-Ansicht: dir 1 = schaut nach rechts (zum Gegner), -1 = nach links. Inklusive Pixel-Schatten.
@@ -977,7 +1072,7 @@ export function petSilhouette(img) {
   const G = ['#8f8a7d', '#c9c4b3', '#dad5c5'];
   return { w: img.w, h: img.h, col: img.col.map(c => { if (!c) return null; const r = parseInt(c.slice(1, 3), 16), g = parseInt(c.slice(3, 5), 16), b = parseInt(c.slice(5, 7), 16), l = .299 * r + .587 * g + .114 * b; return l < 90 ? G[0] : l < 175 ? G[1] : G[2]; }) };
 }
-export const renderPetSilhouette = (kind, scale = 2) => { const p = PETS.find(q => q[0] === kind); return toCanvas(petSilhouette(pet(kind, p[2][0]).render()), scale); };
+export const renderPetSilhouette = (kind, scale = 2) => { const p = PETS.find(q => q[0] === kind); return toCanvas(petSilhouette(pet(kind, p[2][0], _flug(kind)).render()), scale); };
 
 // ── Gefährte im Kampf ────────────────────────────────────────────────────────
 // Steht vor dem Helden an derselben Stelle, nur leicht zum Gegner versetzt: Mitte = Fußmitte des Helden + 24 px, Fußlinie 4 px tiefer (weiter vorn).
@@ -987,8 +1082,10 @@ export const PET_BATTLE = { scale: 2, offsetX: 24, offsetY: 4, left: 38, bottom:
 // Kampfansicht der Gefährten: frontal gezeichnete Arten (PET_TURN, Drehung in Grad) werden wie der Held mit turned() zum Gegner gedreht.
 // Alle übrigen sind schon im Profil nach rechts gezeichnet und bleiben unverändert. Menüs (Profil, Freunde, Auswahl) zeigen weiter pet().
 export const PET_TURN = { eule: 24, krake: 24, frosch: 24, pinguin: 24, baer: 24, fledermaus: 24, schleim: 24, hamster: 24, panda: 24 };
+// Im Flug sind Adler und Papagei von vorn gezeichnet (wie Eule und Fledermaus) und werden darum ebenfalls gedreht; Biene und Drache fliegen im Profil.
+export const PET_TURN_FLUG = { eule: 24, fledermaus: 24, adler: 24, papagei: 24 };
 function mirrorImg(img) { const { w, h, col } = img, o = new Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) o[y * w + x] = col[y * w + w - 1 - x]; return { w, h, col: o }; }
-export function petFacing(kind, color, dir = 1) { const d = PET_TURN[kind], img = d ? turned(() => pet(kind, color), 1, d, { sort: true }).render() : pet(kind, color).render(); return dir < 0 ? mirrorImg(img) : img; }
+export function petFacing(kind, color, dir = 1, fl) { const d = fl != null && PET_FLUG[kind] ? PET_TURN_FLUG[kind] : PET_TURN[kind], img = d ? turned(() => pet(kind, color, fl), 1, d, { sort: true }).render() : pet(kind, color, fl).render(); return dir < 0 ? mirrorImg(img) : img; }
 export const renderPetFacing = (kind, color, dir = 1, scale = 2) => toCanvas(petFacing(kind, color, dir), scale);
 // Schatten: steht der Gefährte, liegt er unter den Füßen. Schwebt er (unterstes Pixel mehr als 8 px über dem Boden, z. B. Biene, Fledermaus), liegt ein kleinerer Schatten auf dem Boden.
 function petShadowOf(img) { const { w, h, col } = img; let yb = -1; for (let y = h - 1; y >= 0 && yb < 0; y--) for (let x = 0; x < w; x++) if (col[y * w + x]) { yb = y; break; }
@@ -1032,7 +1129,43 @@ function petFrames(img, anim = 'idle', P = null) {
 }
 const _PP = {};
 const petPosesC = (kind, color) => _PP[kind + color] || (_PP[kind + color] = petPoses(kind, color));
-export const petBattleFrames = (kind, color, anim = 'idle') => petFrames(petFacing(kind, color, 1), anim, (anim === 'die' || anim === 'ko') ? petPosesC(kind, color) : null);
+// Fliegende Gefährten im Kampf (18.12.2026): jedes Bild hat seine eigene Flügelstellung. Stehen = PET_FLUG.folge (8 fps), beim Abschlag 1 px höher;
+// Angriff, Treffer und Jubel wie bei den anderen (gleicher Versatz, gleicher Rand), nur mit schlagenden Flügeln. Niederlage: Blitz in der Luft, dann fallen
+// sie wie bisher (Aufbäumen, Flug, Liegen aus dem Stehbild). FLUG_HOCH = so viele Pixel fliegen sie im Kampf zusätzlich höher (Rand oben wächst mit).
+export const FLUG_HOCH = 8;
+const _SHC = '#1F1F2461';
+const _lite = v => { const n = parseInt(v.slice(1, 7), 16), m = t => Math.round(t + (255 - t) * .6); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(t => m(t).toString(16).padStart(2, '0')).join(''); };
+function flugFrame(img, dx, dy, rs, li, sh, hoch = FLUG_HOCH) {
+  const { w, h, col } = img, PX = 6, PT = 4 + hoch, H = h + 6, W2 = w + 2 * PX, H2 = H + PT, c = new Array(W2 * H2).fill(null);
+  for (let y = 0; y < H; y++) for (let x = -PX; x < w + PX; x++) if (((x + .5 - sh.cx) / (sh.rx * rs)) ** 2 + ((y + .5 - sh.cy) / sh.ry) ** 2 <= 1) c[(y + PT) * W2 + x + PX] = _SHC;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = col[y * w + x]; if (!v) continue; if (li) v = _lite(v); const xx = x + dx + PX, yy = y + dy + PT - hoch; if (xx >= 0 && yy >= 0 && xx < W2 && yy < H2) c[yy * W2 + xx] = v; }
+  return { w: W2, h: H2, col: c, px: PX, pt: PT };
+}
+const _FL = {};
+export function petFlugFrames(kind, color, anim = 'idle') {
+  const k = kind + color + anim; if (_FL[k]) return _FL[k];
+  const I = {}, bild = f => I[f] || (I[f] = petFacing(kind, color, 1, f)), folge = PET_FLUG[kind].folge, hoch = f => (f === 2 ? -1 : 0);
+  const sh = petShadowOf(bild(FLUG_RUHE));   // ein Schatten für alle Flügelstellungen, sonst flackert er mit
+  let out;
+  if (anim === 'idle') out = folge.map(f => flugFrame(bild(f), 0, hoch(f), 1, false, sh));
+  else if (anim === 'attack') out = [2, 0, 2, 1].map((f, i) => flugFrame(bild(f), [0, 2, 4, 1][i], [0, -3, -2, 0][i], [1, .8, .85, 1][i], false, sh));
+  else if (anim === 'hurt') out = [1, 1, 0, 1].map((f, i) => flugFrame(bild(f), [0, -2, -1, 0][i], 0, 1, i === 1, sh));
+  else if (anim === 'win') out = [0, 2, 0, 2].map((f, i) => flugFrame(bild(f), 0, [0, -3, -4, -1][i], [1, .75, .7, .9][i], false, sh));
+  else {
+    // Niederlage: Blitz noch in Flughöhe, dann fällt er (Aufbäumen 2/3, Flug 1/3 der Höhe) und bleibt liegen wie die anderen.
+    out = petFrames(bild(FLUG_RUHE), anim, petPosesC(kind, color));
+    if (anim === 'die') [FLUG_HOCH, Math.round(FLUG_HOCH * 2 / 3), Math.round(FLUG_HOCH / 3)].forEach((d, i) => { out[i] = _heben(out[i], d); });
+  }
+  return (_FL[k] = out);
+}
+// Bild d Pixel anheben (oben d Zeilen Rand dazu), der Schatten bleibt am Boden.
+function _heben(fr, d) {
+  const W = fr.w, H = fr.h + d, c = new Array(W * H).fill(null);
+  for (let y = 0; y < fr.h; y++) for (let x = 0; x < W; x++) { const v = fr.col[y * W + x]; if (v && v.length > 7) c[(y + d) * W + x] = v; }
+  for (let y = 0; y < fr.h; y++) for (let x = 0; x < W; x++) { const v = fr.col[y * W + x]; if (v && v.length === 7) c[y * W + x] = v; }
+  return { w: W, h: H, col: c, px: fr.px, pt: fr.pt + d };
+}
+export const petBattleFrames = (kind, color, anim = 'idle') => PET_FLUG[kind] ? petFlugFrames(kind, color, anim) : petFrames(petFacing(kind, color, 1), anim, (anim === 'die' || anim === 'ko') ? petPosesC(kind, color) : null);
 // Menü-Bühne (Profil 8.1, Freunde 8.2, Fortschritt 8.3): Figur und Gefährte als EIN Bild mit EINEM Pixel-Schatten, beide in Vorderansicht und im selben Maßstab.
 // Der Gefährte steht rechts leicht vor der Figur: dx = linke Kante seines 40er-Bilds in Figur-Pixeln, dy = seine Bodenlinie liegt so viele Pixel tiefer (steht weiter vorn) und er verdeckt das hintere Bein.
 // Schatten wie shadowed() bzw. petFrames() (#1F1F2461, Figur rx = Fußbreite × .58, ry 2,6; schwebende Gefährten kleiner), als Vereinigung in EINEM Ton gemalt, nie doppelt dunkel.
@@ -1056,7 +1189,7 @@ export function heroWithPet(heroImg, petImg, { dx = 24, dy = 3 } = {}) {
 }
 export const renderHeroWithPet = (cfg, kind, color, scale = 2, opts) => toCanvas(heroWithPet(hero(cfg).render(), pet(kind, color).render(), opts), scale);
 // Menü (Profil, Freunde): Vorderansicht mit Pixel-Schatten = erstes Stehen-Bild, ohne den Bewegungsrand.
-export const petMenuImage = (kind, color) => { const f = petFrames(pet(kind, color).render(), 'idle')[0]; return crop(f, f.px, f.pt, f.w - 2 * f.px, f.h - f.pt); };
+export const petMenuImage = (kind, color, fl) => { const f = petFrames(pet(kind, color, _flug(kind, fl)).render(), 'idle')[0]; return crop(f, f.px, f.pt, f.w - 2 * f.px, f.h - f.pt); };
 // Synchron zum Helden: gleiche 16er-Schleife und gleicher Startschritt wie dessen Animation (z. B. attack@4 → start 4, hurt@7 → start 7).
 // Bild f: start ≤ f < start+4 → Aktionsbild, sonst Stehen (Bild ⌊f/2⌋ mod 4). Abspielen mit 8 fps.
 // Gefährte synchron zum Helden, 8 fps. anim = ein Ablauf ('attack' | 'hurt' ab start; 'win' | 'ko' Schleife; 'die' ab start einmal, danach 'ko')
@@ -1067,7 +1200,7 @@ export function petBattleSequence(kind, color, anim, start = 4, loop = 16) {
   const prog = /@/.test(anim || '') ? [...anim.matchAll(/(attack|hurt|win|die)@(\d+)/g)].map(m => [m[1], +m[2]])
     : (!anim || anim === 'idle') ? [] : (anim === 'win' || anim === 'ko') ? [[anim, 0]] : [[anim, start]];
   return Array.from({ length: loop }, (_, f) => {
-    let img = idle[Math.floor(f / 2) % 4];
+    let img = PET_FLUG[kind] ? idle[f % idle.length] : idle[Math.floor(f / 2) % 4];   // Flieger: Flügelschlag im 8-fps-Takt
     for (const [a, s0] of prog) { if (f < s0) continue; const e = f - s0;
       if (a === 'win') img = get('win')[e % 4];
       else if (a === 'ko') img = get('ko')[Math.floor(e / 2) % 4];

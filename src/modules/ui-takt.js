@@ -27,7 +27,8 @@ let _jetzt = 0;
 const idleFrames = (el) => {
   const b = stageFrames(el);
   if (!b || !b.folge) return b;
-  const i = b.folge[Math.floor((_jetzt + (+el.dataset.d || 0)) / 2) % b.folge.length];
+  // bilder.acht (fliegende Gefährten, 18.12.2026): ein Schritt je Takt statt je zwei.
+  const i = b.folge[Math.floor((_jetzt + (+el.dataset.d || 0)) / (b.acht ? 1 : 2)) % b.folge.length];
   const v = b._vier || (b._vier = []);
   return v[i] || (v[i] = [b[i], b[i], b[i], b[i]]);
 };

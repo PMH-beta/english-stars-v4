@@ -17,7 +17,6 @@ import {
   partStates, PART_ANIM, PART_NAMES, FORGE_PANEL,
   ARENAS, CAMPFIRE, CAMPFIRE_FRAMES, CAMPFIRE_FPS,
 } from './pixel-world-fine.js';
-import { holoHTML, holoBild } from './hero.js';
 import { goldSchmuck } from './schmuck-gold.js';
 // Formen ×3 (16.12.2026): überarbeiteter Helm + 30 neue Teile, trägt sich in ITEMS/PART_MAPS/PART_NAMES ein.
 import './pixel-ruestung.js';
@@ -60,39 +59,14 @@ export function itemTag(type, which, scale = 2) {
     const gs = _gold(type, mat);
     if (gs) return _tag(_leinwand(gs.img, s));
     const sp = itemSprite(type, mat);
-    if (sp && _schillert(type, mat)) return _tag(_leinwand(holoBild(_perlmutt(decodeSprite(sp)), 0, HOLO_DING), s));
     return sp ? _tag(spriteToCanvas(sp, s)) : null;
   });
 }
 
-/** Gegenstand mit Holo-Glanz als animiertes Canvas (Schillernder Gefährte, F-97). */
-export function itemHoloHTML(type, which, scale = 2) {
-  const mat = material(which), sp = itemSprite(type, mat);
-  return sp && _schillert(type, mat) ? holoHTML(['item', type, mat], _perlmutt(decodeSprite(sp)), scale, HOLO_DING) : itemTag(type, which, scale);
-}
-
-// ── Schillernder Gefährte als Gegenstand (F-97, 14.10.2026) ─────────────────
-// Statt Gold Perlmutt mit demselben Holo wie das Tier (Wunsch des Nutzers: „soll
-// auch in diesem Holo-Style sein“): helle, kühle Fläche nach der Helligkeit des
-// Golds, die Kontur kühl statt goldbraun, darüber Regenbogen-Hauch, Glanz und
-// schillernder Rand — etwas kräftiger als beim Tier, weil die Fläche keine eigene
-// Farbe hat. Gilt überall, wo der goldene Gefährte als Gegenstand steht.
-const _schillert = (type, mat) => type === 'gefaehrte' && mat === 'pp';
-const HOLO_DING = { ton: 0.16, band: 0.28, bandTon: 0.55, rand: 0.45, randTon: 0.6, funkeln: false };   // Funkeln nur beim Tier
+// Den Schillernden Gefährten (Perlmutt mit Holo-Glanz, F-97) gibt es seit 18.12.2026 nicht mehr
+// (Nutzer: „das Schillernde kann man entfernen, weil wir haben ja nur noch ein Werkstück“).
 const _rgb = (c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
 const _hell = ([r, g, b]) => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-const _misch = (a, b, t) => '#' + a.map((v, k) => Math.round(v + (b[k] - v) * t).toString(16).padStart(2, '0')).join('');
-const PERL = [_rgb('#8F86B0'), _rgb('#FBFAFF')], PERL_KONTUR = [_rgb('#2A2440'), _rgb('#5A5078')];
-function _perlmutt(img, nur = null) {
-  const col = img.col.slice();
-  for (let i = 0; i < col.length; i++) {
-    const c = col[i];
-    if (!c || c.length !== 7 || (nur && !nur(i))) continue;
-    const L = _hell(_rgb(c));
-    col[i] = L < 0.3 ? _misch(...PERL_KONTUR, L / 0.3) : _misch(...PERL, Math.min(1, (L - 0.3) / 0.55));
-  }
-  return { w: img.w, h: img.h, col };
-}
 // Sonnen-Talisman und Kronenring (F-99): eigene, stärkere Gold-Bilder aus
 // schmuck-gold.js statt der Gold-Sprites des Moduls — samt Teile-Karte für die
 // fünf Schmiede-Schritte. Silber bleibt das Modul-Bild.
@@ -144,11 +118,10 @@ export function forgeTag(type, which, fertig, bild = 0, scale = null) {
   const mat = material(which);
   const s = Math.max(1, Math.round(scale ?? forgeScale(type)));
   const zu = partStates(fertig);
-  // Ein unbegonnenes Werkstück steht still — der Glühzustand und der schillernde
-  // Gefährte haben mehrere Bilder. Ein fertiges glänzt alle 4 s einmal auf (Bilder
+  // Ein unbegonnenes Werkstück steht still — der Glühzustand hat mehrere Bilder. Ein fertiges glänzt alle 4 s einmal auf (Bilder
   // 0–3 von 16 des Schmiede-Takts, sonst still; nicht bei „Bewegung reduzieren“).
-  const f = zu.includes('n') || _schillert(type, mat) ? (bild % PART_ANIM.frames) : 0;
-  const g = zu === 'bbbbb' && !_schillert(type, mat) && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const f = zu.includes('n') ? (bild % PART_ANIM.frames) : 0;
+  const g = zu === 'bbbbb' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     ? bild % (PART_ANIM.frames * 4) : -1;
   const glanz = g >= 0 && g < PART_ANIM.frames ? g : -1;
   return _hole(`fp:${type}:${mat}:${zu}:${f}:${glanz}:${s}`, () => {
@@ -215,16 +188,8 @@ export function werkstueckBild(type, mat, zu, f, zuschneiden = true, glanz = -1)
   if (!roh) return null;
   const { w, h } = roh, pm = gs ? gs.pm : partMap(type);
   const box = gs ? _goldGrenzen(type, gs) : (_grenzen(type, mat) || { x: 0, y: 0, w, h });
-  let col = roh.col.slice();
+  const col = roh.col.slice();
   const istN = (i) => pm[i] >= 0 && zu[pm[i]] === 'n';
-  if (_schillert(type, mat)) {
-    const istB = (i) => pm[i] >= 0 && zu[pm[i]] === 'b';
-    // Fertig funkelt er wie das Tier (Wunsch des Nutzers 14.10.2026, Reiter „Formen“) —
-    // nur im Zuschnitt-Rahmen; beim Schmieden nicht, da sprühen die Schmiede-Funken.
-    const fertig = zu === 'bbbbb';
-    const holo = holoBild(_perlmutt({ w, h, col }, istB), f, fertig ? { ...HOLO_DING, funkeln: true, rahmen: box } : HOLO_DING).col;
-    col = col.map((v, i) => (istB(i) || (fertig && !v && holo[i]) ? holo[i] : v));
-  }
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
   for (let i = 0; i < w * h; i++) {
     if (!istN(i) || !col[i]) continue;
