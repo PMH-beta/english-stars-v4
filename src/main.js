@@ -452,6 +452,13 @@ document.addEventListener('dragstart', (e) => { if (e.target && e.target.tagName
 // damit auch alles mitmacht, was später per innerHTML nachgerendert wird. Das
 // Aussehen steckt in style.css (.es-press/.es-press-weich).
 (function pressOnTap() {
+  // Fokus-Rahmen nur, wer mit der Tastatur bedient (Tab, Pfeile). Nach einem Tipp
+  // blieb sonst mitunter ein Rahmen um Knopf oder Regler stehen — etwa wenn ein Fenster
+  // den Fokus selbst auf seinen Knopf setzt (Nutzer 18.12.2026, „Viereck“). Textfelder
+  // behalten ihre Fokus-Anzeige (style.css, html.tastatur).
+  const tastatur = (an) => document.documentElement.classList.toggle('tastatur', an);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) tastatur(true); }, true);
+  document.addEventListener('pointerdown', () => tastatur(false), true);
   const SEL = 'button, a[href], summary, [onclick], [role="button"]';
   const MOVE_TOL = 10;              // ab so vielen px gilt die Geste als Ziehen/Scrollen
   // Seit 13.10.2026 rund ein Viertel schneller (Wunsch des Nutzers: Bedienung „ein Tick schneller“).
@@ -509,6 +516,16 @@ document.addEventListener('dragstart', (e) => { if (e.target && e.target.tagName
     const cs = getComputedStyle(el);
     const m = (cs.backgroundColor.match(/[\d.]+/g) || []).map(Number);
     const [r = 0, g = 0, b = 0, a = m.length ? (m[3] ?? 1) : 0] = m;
+    // Ohne eigene Fläche (weder Farbe noch Rahmen: Textknöpfe wie „Abbrechen“, Links)
+    // sinkt nur der Inhalt ein. Vorher bekam das unsichtbare Feld Tönung und Schatten —
+    // ein eingedrücktes Rechteck, das es sonst nirgends gibt (Nutzer 18.12.2026: „auf einmal
+    // hat er so ein Viereck, der so eingedrückt wurde … dass es alles schön sauber ist“).
+    if (a === 0 && !(parseFloat(cs.borderTopWidth) > 0)) {
+      el.style.setProperty('--es-press-bg', 'transparent');
+      el.style.setProperty('--es-press-sh', cs.boxShadow || 'none');
+      groesse(el);
+      return;
+    }
     let bg, sh = HELL;
     if (a === 0) bg = 'rgba(31,31,36,.05)';
     else if (0.299 * r + 0.587 * g + 0.114 * b < 60) { bg = '#34343C'; sh = DUNKEL; }

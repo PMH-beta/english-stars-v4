@@ -5101,6 +5101,11 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
 .pf-ton-balken input:active::-webkit-slider-thumb{ background:var(--p-gold); }
 .pf-ton-balken input:active::-moz-range-thumb{ background:var(--p-gold); }
 .pf-ton-balken:has(input:focus-visible){ outline:2px solid var(--p-ink); outline-offset:3px; }
+/* Fokus-Rahmen nur bei Tastatur-Bedienung (main.js setzt html.tastatur; Nutzer 18.12.2026:
+   nach dem Antippen stand mitunter ein „Viereck“ um Knopf oder Regler). Textfelder
+   zeigen ihren Fokus weiter über :focus. */
+html:not(.tastatur) :is(button, a, summary, [role], [tabindex], input[type="range"], input[type="checkbox"], input[type="radio"]):focus-visible{ outline:none !important; }
+html:not(.tastatur) .pf-ton-balken:has(input:focus-visible){ outline:none; }
 .pf-ton-wert{ flex:none; width:38px; text-align:right; font:800 12px var(--p-font); color:var(--p-text-2); font-variant-numeric:tabular-nums; }
 .pf-ton-lizenz{ margin-top:4px; }
 /* Schule oder einfach so: zwei Knöpfe, der gewählte golden; darunter das Schuljahr. */
