@@ -249,6 +249,9 @@ export const ICON_NAMES = Object.keys(ICONS);
 // nur das Seitenverhältnis weicht ab.
 export const ICON_BOX = {
   grip: [9, 14],        // 5×7-Maske, schmal und hoch; der Prototyp zeigt sie 18×28
+  // Kalender: 11×9-Maske, mit Kontur 13×11 — im 14er-Raster stand er einen halben Rasterpixel zu weit links
+  // und oben (18.12.2026, Nutzer: „bei Schuljahr der Kalender ist nicht richtig mittig“). 13×13 = genau mittig.
+  calendar: [13, 13],
 };
 const boxOf = (name) => ICON_BOX[name] || [ICON_GRID, ICON_GRID];
 
