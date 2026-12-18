@@ -21,10 +21,11 @@
 // Blende also dem Zwischenwert, die Leiste blendet mit — und darüber festen
 // Ebenen wie dem abgedunkelten Grund eines Dialogs oder dem Kampf. Nach jeder
 // Änderung im DOM wird ein paar Bilder lang nachgeführt (_nachfuehren).
-// Seit 18.12.2026 hart (Nutzer: „machen wir einfach einen hardcut bei der Farbe und das
-// können wir dann ändern, wenn wir es für Android und iOS bauen“): die Leiste springt
-// sofort auf die Farbe, die am Ende dasteht — kein Warten auf das nächste Bild, keine
-// Zwischenwerte, während eine Ebene ein- oder ausblendet.
+// 18.12.2026 erst hart, am selben Tag wieder mit Verlauf (Nutzer: „der Header, der ändert
+// sich schneller … dass du den Input-Lag damit einbaust und dann funktioniert es ja
+// vielleicht auch mit diesem Verlauf“): Der Grundton blendet 0,25 s (style.css,
+// --p-ton-blende), die Leiste läuft Bild für Bild mit — auf Android um LEISTE_NACH_MS
+// verzögert, weil das System die Leiste schneller umfärbt, als die Seite ihr Bild zeigt.
 
 export const GRUNDTOENE = ['lila', 'mint', 'amber', 'rosa', 'blau', 'pfirsich'];
 
@@ -32,10 +33,10 @@ const _rgba = (s) => {
   const m = (String(s).match(/[\d.]+/g) || []).map(Number);
   return [m[0] || 0, m[1] || 0, m[2] || 0, m.length > 3 ? m[3] : (m.length ? 1 : 0)];
 };
-// Hart: sichtbar (auch halb eingeblendet) zählt voll, ausgeblendet gar nicht.
 function _deckkraft(el) {
-  for (let e = el; e && e.nodeType === 1; e = e.parentElement) if (!(parseFloat(getComputedStyle(e).opacity) > 0)) return 0;
-  return 1;
+  let o = 1;
+  for (let e = el; e && e.nodeType === 1; e = e.parentElement) o *= parseFloat(getComputedStyle(e).opacity) || 0;
+  return o;
 }
 // Der Kampfplatz ist ein Bild ohne Zeiger (pointer-events:none) — elementsFromPoint
 // liefert ihn nicht. Seine Farbe am oberen Rand wird direkt gelesen: Mittel eines
@@ -94,16 +95,27 @@ function _obenFarbe() {
   }
   return '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 }
-let _lauf = 0, _bis = 0, _farbe = '', _beob = null;
-function _nachfuehren() {
-  _bis = performance.now() + 400;   // Kampf-Overlay und Dialoge blenden noch
+const _hex = ([r, g, b]) => '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+// Farbe des Screens (er liegt oben über dem body und blendet beim Screen-Wechsel ein Bild
+// später los), sonst des body.
+const _tonFarbe = (el) => {
+  const f = el && el.isConnected ? _rgba(getComputedStyle(el).backgroundColor) : null;
+  return _hex(f && f[3] > 0 ? f : _rgba(getComputedStyle(document.body).backgroundColor));
+};
+// nurTon: Es liegt nichts über dem Screen, nur der Grundton blendet — dann reicht je Bild
+// die Farbe des Screens (billig), statt oben den ganzen Stapel zu messen (13.12.2026).
+let _lauf = 0, _bis = 0, _farbe = '', _beob = null, _nurTon = null;
+function _nachfuehren(nurTon = null) {
+  _bis = performance.now() + 400;   // Grundton-Verlauf 0,25 s, Kampf-Overlay und Dialoge
+  _nurTon = nurTon && (!_lauf || _nurTon) ? nurTon : null;
   if (_lauf) return;
   const bild = () => {
     if (document.body.classList.contains('p-app')) {
-      const f = _obenFarbe();
+      const f = _nurTon ? _tonFarbe(_nurTon.el) : _obenFarbe();
       if (f !== _farbe) { _farbe = f; _leisteFaerben(f); }
     }
     _lauf = performance.now() < _bis ? requestAnimationFrame(bild) : 0;
+    if (!_lauf) _nurTon = null;
   };
   _lauf = requestAnimationFrame(bild);
 }
@@ -138,15 +150,38 @@ function setThemeColor(hex) {
   m.setAttribute('content', hex);
 }
 
-// Leiste sofort färben (18.12.2026, harter Wechsel). Bis dahin wartete Android zwei Bilder
-// (14./15.12.2026), damit die Leiste nicht vor dem neuen Kopf umspringt.
-function _leisteFaerben(hex) { setThemeColor(hex); }
+// Android reicht theme-color sofort an das System weiter, das Bild der Seite kommt erst
+// später auf den Schirm. Die Handy-Aufnahme vom 15.12.2026 (bugs/farbe-oben-2026-12-15)
+// zeigte die Leiste 40–80 ms vor der Seite, obwohl sie schon ein Bild wartete; zwei Bilder
+// (15.12.) sind auf 120-Hz-Handys nur 17 ms. Darum eine feste Zeit, wie der Druck-Verzug
+// der Knöpfe (main.js). Jeder Wert kommt genau so viel später, auch die Zwischenwerte des
+// Verlaufs — die Leiste blendet so im Takt der Seite. Das iPhone nimmt die Farbe mit dem
+// nächsten Bild der Seite mit, dort geht es direkt.
+const LEISTE_NACH_MS = 70;
+const _android = /Android/i.test(navigator.userAgent);
+function _leisteFaerben(hex) {
+  if (!_android || document.hidden) { setThemeColor(hex); return; }
+  setTimeout(() => setThemeColor(hex), LEISTE_NACH_MS);
+}
 
 // ton: einer aus GRUNDTOENE. el: das .p-screen-Element des Screens (optional).
 export function setGrundton(ton, el) {
   if (!GRUNDTOENE.includes(ton)) { console.warn('[screen-shell] unbekannter Grundton "' + ton + '"'); return; }
-  // Seit 30.11.2026 wechselt der Grundton hart (style.css, body.p-app): die Blende
-  // ließ oben eine Kante zur verzögert nachziehenden Statusleiste stehen.
+  // Ganzer Screen-Wechsel (z. B. ins Profil): Der neue Screen ist noch versteckt und
+  // käme sonst hart im neuen Ton, während body und Leiste noch blenden — oben stünde
+  // eine Kante. Er beginnt deshalb im bisherigen Ton und blendet mit (wie bis 30.11.2026).
+  // Bei „Bewegung reduzieren“ bleibt es ein harter Schnitt (style.css).
+  const vorher = document.body.classList.contains('p-app') ? getComputedStyle(document.body).backgroundColor : '';
+  if (vorher && el?.classList.contains('p-screen') && getComputedStyle(el).display === 'none'
+      && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    el.style.transition = 'none';
+    el.style.backgroundColor = vorher;
+    requestAnimationFrame(() => {
+      void getComputedStyle(el).backgroundColor;   // Startfarbe festhalten, dann blenden
+      el.style.transition = '';
+      el.style.backgroundColor = '';
+    });
+  }
   for (const ziel of [document.body, el]) {
     if (!ziel) continue;
     GRUNDTOENE.forEach(t => ziel.classList.remove('p-ton-' + t));
@@ -159,9 +194,9 @@ export function setGrundton(ton, el) {
   const eigene = (m) => m.type === 'attributes' && (m.target === document.body || m.target === el);
   const offen = _beob.takeRecords().filter((m) => !eigene(m));
   if (!offen.some((m) => _amBody(m.target)) && !_lauf && !_ebeneOffen()) {
-    const [r, g, b] = _rgba(getComputedStyle(document.body).backgroundColor);
-    const f = '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+    const f = _tonFarbe(el);
     if (f !== _farbe) { _farbe = f; _leisteFaerben(f); }
+    _nachfuehren({ el });   // der Verlauf läuft noch 0,25 s
     return;
   }
   const f = _obenFarbe();
