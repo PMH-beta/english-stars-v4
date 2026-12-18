@@ -24,8 +24,8 @@
 // 18.12.2026 erst hart, am selben Tag wieder mit Verlauf (Nutzer: „der Header, der ändert
 // sich schneller … dass du den Input-Lag damit einbaust und dann funktioniert es ja
 // vielleicht auch mit diesem Verlauf“): Der Grundton blendet 0,25 s (style.css,
-// --p-ton-blende), die Leiste läuft Bild für Bild mit — auf Android um LEISTE_NACH_MS
-// verzögert, weil das System die Leiste schneller umfärbt, als die Seite ihr Bild zeigt.
+// --p-ton-blende), die Leiste läuft Bild für Bild mit — im Takt der Seite, ohne Timer
+// (_leisteFaerben), und ein neuer Screen blendet erst, wenn die Seite ruhig zeichnet (_ruhig).
 
 export const GRUNDTOENE = ['lila', 'mint', 'amber', 'rosa', 'blau', 'pfirsich'];
 
@@ -96,8 +96,8 @@ function _obenFarbe() {
   return '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 }
 const _hex = ([r, g, b]) => '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
-// Farbe des Screens (er liegt oben über dem body und blendet beim Screen-Wechsel ein Bild
-// später los), sonst des body.
+// Farbe des Screens (er liegt oben über dem body und blendet beim Screen-Wechsel erst im
+// ruhigen Bild los, _ruhig), sonst des body.
 const _tonFarbe = (el) => {
   const f = el && el.isConnected ? _rgba(getComputedStyle(el).backgroundColor) : null;
   return _hex(f && f[3] > 0 ? f : _rgba(getComputedStyle(document.body).backgroundColor));
@@ -109,15 +109,41 @@ function _nachfuehren(nurTon = null) {
   _bis = performance.now() + 400;   // Grundton-Verlauf 0,25 s, Kampf-Overlay und Dialoge
   _nurTon = nurTon && (!_lauf || _nurTon) ? nurTon : null;
   if (_lauf) return;
-  const bild = () => {
+  const bild = (t) => {
+    _taktMessen(t);
     if (document.body.classList.contains('p-app')) {
       const f = _nurTon ? _tonFarbe(_nurTon.el) : _obenFarbe();
       if (f !== _farbe) { _farbe = f; _leisteFaerben(f); }
     }
     _lauf = performance.now() < _bis ? requestAnimationFrame(bild) : 0;
-    if (!_lauf) _nurTon = null;
+    if (!_lauf) { _nurTon = null; _letztesBild = 0; }
   };
   _lauf = requestAnimationFrame(bild);
+}
+
+// Bildtakt des Geräts (60, 90, 120 Hz …): kürzester gemessener Abstand zweier Bilder.
+let _takt = 1000 / 60, _letztesBild = 0;
+function _taktMessen(t) {
+  if (_letztesBild && t - _letztesBild > 4) _takt = Math.min(_takt, t - _letztesBild);
+  _letztesBild = t;
+}
+// fn erst, wenn die Seite wieder im Takt zeichnet: zwei Bilder hintereinander höchstens
+// 2,5 Takte lang (ein einzelnes ausgelassenes Bild zählt noch als ruhig). Ein neuer Screen braucht für sein erstes Bild (und die Figur noch einige
+// mehr) ein Vielfaches; begänne der Verlauf darin, zeigte die Leiste ihre Farbe, während
+// die Seite noch zeichnet (Aufnahme 15.12.: 40–80 ms vorher). Spätestens nach maxMs.
+function _ruhig(fn, maxMs = 250) {
+  const t0 = performance.now();
+  let vorher = 0, ruhig = 0;
+  const bild = (t) => {
+    if (vorher) {
+      const dt = t - vorher;
+      if (dt > 4) _takt = Math.min(_takt, dt);
+      ruhig = dt <= _takt * 2.5 ? ruhig + 1 : 0;
+    }
+    vorher = t;
+    if (ruhig >= 2 || t - t0 >= maxMs) fn(); else requestAnimationFrame(bild);
+  };
+  requestAnimationFrame(bild);
 }
 // Nur was direkt am body hängt, kann die Farbe oben ändern: Screens, Dialoge,
 // Overlays (und die Klassen des body). Vorher startete jede Klassenänderung
@@ -150,36 +176,33 @@ function setThemeColor(hex) {
   m.setAttribute('content', hex);
 }
 
-// Android reicht theme-color sofort an das System weiter, das Bild der Seite kommt erst
-// später auf den Schirm. Die Handy-Aufnahme vom 15.12.2026 (bugs/farbe-oben-2026-12-15)
-// zeigte die Leiste 40–80 ms vor der Seite, obwohl sie schon ein Bild wartete; zwei Bilder
-// (15.12.) sind auf 120-Hz-Handys nur 17 ms. Darum eine feste Zeit, wie der Druck-Verzug
-// der Knöpfe (main.js). Jeder Wert kommt genau so viel später, auch die Zwischenwerte des
-// Verlaufs — die Leiste blendet so im Takt der Seite. Das iPhone nimmt die Farbe mit dem
-// nächsten Bild der Seite mit, dort geht es direkt.
-const LEISTE_NACH_MS = 70;
-const _android = /Android/i.test(navigator.userAgent);
-function _leisteFaerben(hex) {
-  if (!_android || document.hidden) { setThemeColor(hex); return; }
-  setTimeout(() => setThemeColor(hex), LEISTE_NACH_MS);
-}
+// Die Leiste bekommt jede Farbe im selben Bild, in dem die Seite sie zeichnet — kein
+// Timer. Handy-Aufnahme 18.12.2026 (bugs/farbe-oben-2026-12-15/versatz.cjs): mit 70 ms
+// Timer lag die Leiste beim Verlauf 51–85 ms HINTER der Seite, also ohne ihn etwa
+// gleichauf; und während ein neuer Screen zeichnet, stellt Chrome Timer hintan (bei der
+// Figur bis 151 ms), die Leiste stand dann bis zu 240 ms. Ein Bild-Takt passt sich jeder
+// Bildrate an.
+function _leisteFaerben(hex) { setThemeColor(hex); }
 
 // ton: einer aus GRUNDTOENE. el: das .p-screen-Element des Screens (optional).
 export function setGrundton(ton, el) {
   if (!GRUNDTOENE.includes(ton)) { console.warn('[screen-shell] unbekannter Grundton "' + ton + '"'); return; }
   // Ganzer Screen-Wechsel (z. B. ins Profil): Der neue Screen ist noch versteckt und
   // käme sonst hart im neuen Ton, während body und Leiste noch blenden — oben stünde
-  // eine Kante. Er beginnt deshalb im bisherigen Ton und blendet mit (wie bis 30.11.2026).
-  // Bei „Bewegung reduzieren“ bleibt es ein harter Schnitt (style.css).
+  // eine Kante. Er erscheint deshalb im bisherigen Ton und blendet erst, wenn die Seite
+  // ihn fertig gezeichnet hat und wieder im Takt läuft (_ruhig). Bei „Bewegung reduzieren“
+  // wechselt er dann hart (style.css) — ebenfalls erst im ruhigen Bild.
   const vorher = document.body.classList.contains('p-app') ? getComputedStyle(document.body).backgroundColor : '';
-  if (vorher && el?.classList.contains('p-screen') && getComputedStyle(el).display === 'none'
-      && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  if (vorher && el?.classList.contains('p-screen') && getComputedStyle(el).display === 'none') {
     el.style.transition = 'none';
     el.style.backgroundColor = vorher;
-    requestAnimationFrame(() => {
+    const marke = el.dataset.tonHalt = String((+el.dataset.tonHalt || 0) + 1);
+    _ruhig(() => {
+      if (el.dataset.tonHalt !== marke) return;   // inzwischen neu gesetzt: der spätere zählt
       void getComputedStyle(el).backgroundColor;   // Startfarbe festhalten, dann blenden
       el.style.transition = '';
       el.style.backgroundColor = '';
+      _nachfuehren({ el });
     });
   }
   for (const ziel of [document.body, el]) {
