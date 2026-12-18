@@ -67,6 +67,23 @@ const P_TON = {
   'end-screen': 'amber',
 };
 
+// Welchen Grundton steuert ein Knopf an? Für die Farbe im Knopfdruck (main.js →
+// screen-shell.js tonVorab, 18.12.2026): nur die Wege, die sicher sofort den Screen oder
+// Reiter wechseln. Alles andere (Fenster, Spiele, Rückfragen) färbt wie bisher erst danach.
+export function zielTon(el) {
+  const k = el?.closest?.('[onclick]');
+  const a = k?.getAttribute('onclick') || '';
+  const modus = /\bsetActiveMode\(\s*'(\w+)'/.exec(a);
+  if (modus) return MENU_TON[modus[1]] || null;
+  if (/\bshowMenu\(\)/.test(a)) return MENU_TON[window.SD?.activeMode || 'free'] || 'mint';
+  if (/\bshowProfile\(\)/.test(a)) return P_TON['profile-screen'];
+  if (/\bshowEinstellungen\(\)/.test(a)) return P_TON['settings-screen'];
+  if (/\bshowCharacter\(\)/.test(a)) return P_TON['character-screen'];
+  // Figur-Editor zu: ohne Änderungen sofort ins Profil, sonst kommt erst die Rückfrage.
+  if (/\bcloseCharacter\(\)/.test(a)) return charEditorGeaendert() ? null : P_TON['profile-screen'];
+  return null;
+}
+
 export function showScreen(id) {
   window.stopConfetti?.();   // Konfetti fällt, bis weitergetippt wird (index.html)
   // App-Tour läuft nur auf dem Menü: übernimmt ein anderer Screen (z. B. die

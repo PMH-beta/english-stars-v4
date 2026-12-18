@@ -117,15 +117,80 @@ function _ease(p) {
   for (let i = 0; i < 18; i++) { t = (lo + hi) / 2; if (bz(t, 0.25, 0.25) < p) lo = t; else hi = t; }
   return bz(t, 0.1, 1);
 }
-let _blende = null;   // { ziele, von, nach, los, start }
+// { ziele, von: [Farbe je Ziel], nach, los, start, dauer, vorab, fertig }
+let _blende = null;
 const _faerben = (ziele, farbe) => ziele.forEach((z) => { z.style.backgroundColor = farbe; });
+const _mischen = (a, b, e) => _hex(a.map((v, i) => v + (b[i] - v) * e));
+// Laufende Blende abbrechen (ein neuer Ton kommt): wer auf sie wartet (Knopf), darf los.
+function _blendeAus() { const b = _blende; _blende = null; b?.fertig?.(); }
 function _blendeSchritt(t) {
   const b = _blende;
   if (!b || !b.los) return;
-  const p = Math.min(1, (t - b.start) / BLENDE_MS);
-  if (p >= 1) { _faerben(b.ziele, ''); _blende = null; return; }   // ab jetzt gilt die Klasse
+  if (!b.start) b.start = t;
+  const p = Math.min(1, (t - b.start) / b.dauer);
+  if (p >= 1) {
+    // Vorab-Farbe bleibt stehen, bis der neue Screen seinen Ton setzt; sonst gilt jetzt die Klasse.
+    _faerben(b.ziele, b.vorab ? _hex(b.nach) : '');
+    _blende = null;
+    if (b.fertig) requestAnimationFrame(() => requestAnimationFrame(b.fertig));   // Leiste ist nach
+    return;
+  }
   const e = _ease(p);
-  _faerben(b.ziele, _hex(b.von.map((v, i) => v + (b.nach[i] - v) * e)));
+  b.ziele.forEach((z, i) => { z.style.backgroundColor = _mischen(b.von[i], b.nach, e); });
+}
+const _tonWert = (ton) => {
+  const s = getComputedStyle(document.documentElement).getPropertyValue('--p-' + ton).trim();
+  const h = s.replace('#', '');
+  if (/^[0-9a-f]{6}$/i.test(h)) return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  if (/^[0-9a-f]{3}$/i.test(h)) return [0, 1, 2].map((i) => parseInt(h[i] + h[i], 16));
+  return _rgba(s);
+};
+const _reduziert = () => document.hidden || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+// ── Farbe im Knopfdruck (18.12.2026 spät, Nutzer: „wenn man am Anfang hakt, weil … er muss
+// den ganzen Content laden, dann passt es nicht zusammen … Wahrscheinlich der Hintergrund
+// zuerst kurz die Farbe und dann erst der andere Teil“; Auswahl „Farbe im Knopfdruck“) ──
+// Ein Knopf, der Screen oder Reiter wechselt, ist nach dem Antippen noch ~0,2 s eingedrückt,
+// bevor er auslöst (main.js). In der Zeit blendet der Grundton schon zur neuen Farbe (Seite,
+// Screen und Reiter-Schieber) — die Seite zeichnet da nur Farbe, Leiste und Seite bleiben im
+// Takt. Erst wenn die Farbe steht, löst der Knopf aus und der Inhalt wird gebaut; die schweren
+// Bilder ändern die Farbe nicht mehr.
+// Gibt ein Versprechen zurück, das erfüllt ist, wenn Seite und Leiste die Farbe haben.
+const VORAB_MIN_MS = 150;
+let _vorab = null;   // { ziele, fertig } — bis setGrundton kommt
+export function tonVorab(ton, el, dauerMs = 0) {
+  const body = document.body;
+  if (!GRUNDTOENE.includes(ton) || !body.classList.contains('p-app')) return null;
+  const nach = _tonWert(ton);
+  const jetzt = _rgba(getComputedStyle(body).backgroundColor);
+  if (_hex(jetzt) === _hex(nach)) return null;
+  const screen = el?.classList.contains('p-screen') ? el : null;
+  const ziele = [body, screen, screen?.querySelector('.p-tabs-schieber')].filter(Boolean);
+  if (_blende) { _faerben(_blende.ziele.filter((z) => !ziele.includes(z)), ''); _blendeAus(); }
+  const von = ziele.map((z) => _rgba(getComputedStyle(z).backgroundColor));
+  const fertig = new Promise((r) => {
+    if (_reduziert()) { _faerben(ziele, _hex(nach)); requestAnimationFrame(() => requestAnimationFrame(r)); return; }
+    // Fertig, solange der Knopf noch unten ist: drei Bilder Luft (Start, Leiste dahinter, Bestätigung).
+    _blende = { ziele, von, nach, los: true, start: 0, dauer: Math.max(dauerMs - 3 * _takt, VORAB_MIN_MS), vorab: true, fertig: r };
+  });
+  _vorab = { ziele, fertig };
+  _nachfuehren(_ebeneOffen() ? null : { el: ziele[1] || body });
+  return fertig;
+}
+// Kam nach der Vorab-Farbe doch kein neuer Ton (Knopf hat z. B. erst ein Fenster geöffnet)?
+// Dann zurück zur Farbe, die zum Screen gehört. fertig: das Versprechen dieses Knopfdrucks —
+// ein späterer Knopfdruck wird nicht zurückgedreht.
+export function tonVorabEnde(fertig) {
+  if (!_vorab || (fertig && _vorab.fertig !== fertig)) return;
+  const { ziele } = _vorab;
+  _vorab = null;
+  if (_blende?.vorab) _blendeAus();
+  const von = ziele.map((z) => _rgba(getComputedStyle(z).backgroundColor));
+  _faerben(ziele, '');
+  const nach = _rgba(getComputedStyle(document.body).backgroundColor);
+  ziele.forEach((z, i) => { z.style.backgroundColor = _hex(von[i]); });
+  _blende = { ziele, von, nach, los: true, start: 0, dauer: _reduziert() ? 1 : BLENDE_MS };
+  _nachfuehren();
 }
 
 // nurTon: Es liegt nichts über dem Screen, nur der Grundton blendet — dann reicht je Bild
@@ -226,10 +291,16 @@ function _leisteBild() {
 export function setGrundton(ton, el) {
   if (!GRUNDTOENE.includes(ton)) { console.warn('[screen-shell] unbekannter Grundton "' + ton + '"'); return; }
   const body = document.body;
-  // Farbe, die oben gerade steht — mitten in einem Verlauf dessen Zwischenwert.
-  const von = body.classList.contains('p-app') ? _rgba(getComputedStyle(body).backgroundColor) : null;
-  const ziele = [body, el, el?.querySelector('.p-tabs-schieber')].filter(Boolean);
-  if (_blende) { _faerben(_blende.ziele.filter((z) => !ziele.includes(z)), ''); _blende = null; }
+  // Farbe, die oben gerade steht — mitten in einem Verlauf dessen Zwischenwert, nach einer
+  // Vorab-Farbe (Knopfdruck) schon die neue. Der Screen erscheint in ihr; der Reiter-Schieber
+  // behält seine eigene und blendet beim Gleiten.
+  const war = body.classList.contains('p-app');
+  const oben = war ? _rgba(getComputedStyle(body).backgroundColor) : null;
+  const schieber = el?.querySelector('.p-tabs-schieber');
+  const ziele = [body, el, schieber].filter(Boolean);
+  const von = war ? ziele.map((z) => (z === schieber ? _rgba(getComputedStyle(z).backgroundColor) : oben)) : null;
+  if (_vorab) { _faerben(_vorab.ziele.filter((z) => !ziele.includes(z)), ''); _vorab = null; }
+  if (_blende) { _faerben(_blende.ziele.filter((z) => !ziele.includes(z)), ''); _blendeAus(); }
   _faerben(ziele, '');
   for (const ziel of [body, el]) {
     if (!ziel) continue;
@@ -241,10 +312,10 @@ export function setGrundton(ton, el) {
   // Neuer Ton: Der Screen erscheint in der bisherigen Farbe und blendet erst, wenn die Seite
   // ihn fertig gezeichnet hat und wieder im Takt läuft (_ruhig) — auch beim Reiterwechsel.
   // Bei „Bewegung reduzieren“ (oder App im Hintergrund) wechselt er dann hart.
-  if (von && _hex(von) !== _hex(nach)) {
-    _faerben(ziele, _hex(von));
-    const b = _blende = { ziele, von, nach, los: false, start: 0 };
-    const hart = document.hidden || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (von && von.some((v) => _hex(v) !== _hex(nach))) {
+    ziele.forEach((z, i) => { z.style.backgroundColor = _hex(von[i]); });
+    const b = _blende = { ziele, von, nach, los: false, start: 0, dauer: BLENDE_MS };
+    const hart = _reduziert();
     _ruhig((t) => {
       if (_blende !== b) return;   // inzwischen neu gesetzt: der spätere zählt
       if (hart) { _faerben(ziele, ''); _blende = null; } else { b.los = true; b.start = t; }
@@ -269,7 +340,8 @@ export function setGrundton(ton, el) {
 
 // Zurück auf das alte Layout — für Screens, die noch nicht umgestellt sind.
 export function clearGrundton() {
-  if (_blende) { _faerben(_blende.ziele, ''); _blende = null; }
+  if (_blende) { _faerben(_blende.ziele, ''); _blendeAus(); }
+  if (_vorab) { _faerben(_vorab.ziele, ''); _vorab = null; }
   GRUNDTOENE.forEach(t => document.body.classList.remove('p-ton-' + t));
   document.body.classList.remove('p-app');
   _farbe = '';

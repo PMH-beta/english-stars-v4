@@ -9,8 +9,9 @@ import { buildPool, startGame, testFortsetzen, confirmHome, goHomeSaving, nextQu
 import { syncMirrorFromActiveDeck, activeDeck, switchDeck, createDeck, deleteDeck, renameDeck, deckProgress, renderDecks, deckIdGetauscht, toggleDeck, toggleSchuljahr, activateDeck, startGameWithDeck, newDeckPrompt, renameDeckPrompt, confirmDeleteDeck, resetDeckProgress, vmDeleteWord, vmEditWord, vmAddManual, vmAddEingabe, vmAddVerlassen, vmAddRueckgaengig, openDeckStats } from './modules/decks.js';
 import { charReiter, charOption, charSchritt, charFarbe } from './modules/avatar.js';
 import { tourAnsehen } from './modules/tour.js';
-import { showScreen, saveName, showMenu, showProfile, showEinstellungen, editPlayerName, showCharacter, showCharacterOnboarding, finishCharacterOnboarding, closeCharacter, charSpeichern, charNameBearbeiten, charZurSchmiede, showStats, showFriendStats, closeFriendStats, confirmReset, showFeedback, hideFeedback, exportData, importData, showAuth, authToggleMode, authSubmit, authResend, authLogout, authGoogleSignIn, handleLogin, handleLogout, showPasswordReset, submitPasswordReset, showNewPasswordScreen, submitNewPassword, cancelNewPassword, setActiveMode, renderModeContent, openProbetestPicker, toggleProbetestHistory, deleteProbetestEntry, uvFlip, uvInfo, uvWaffenInfo, uvTeilFertig, uvOpenFill, uvTestForge, uvTestForgeRandom, toggleUvTraining, uvTrainOpenCreate, uvTrainDelete, uvTrainToggleDeck, uvTrainChooseForms, uvTrainReset, uvTrainOpenStats, uvTrainRename, onAppResume, resumeNachholen, checkForRemoteChange, softRefresh, softRefreshMoeglich } from './modules/ui.js';
+import { zielTon, showScreen, saveName, showMenu, showProfile, showEinstellungen, editPlayerName, showCharacter, showCharacterOnboarding, finishCharacterOnboarding, closeCharacter, charSpeichern, charNameBearbeiten, charZurSchmiede, showStats, showFriendStats, closeFriendStats, confirmReset, showFeedback, hideFeedback, exportData, importData, showAuth, authToggleMode, authSubmit, authResend, authLogout, authGoogleSignIn, handleLogin, handleLogout, showPasswordReset, submitPasswordReset, showNewPasswordScreen, submitNewPassword, cancelNewPassword, setActiveMode, renderModeContent, openProbetestPicker, toggleProbetestHistory, deleteProbetestEntry, uvFlip, uvInfo, uvWaffenInfo, uvTeilFertig, uvOpenFill, uvTestForge, uvTestForgeRandom, toggleUvTraining, uvTrainOpenCreate, uvTrainDelete, uvTrainToggleDeck, uvTrainChooseForms, uvTrainReset, uvTrainOpenStats, uvTrainRename, onAppResume, resumeNachholen, checkForRemoteChange, softRefresh, softRefreshMoeglich } from './modules/ui.js';
 import { pwaInstall } from './modules/pwa.js';
+import { tonVorab, tonVorabEnde } from './modules/screen-shell.js';
 import { zeigeWochenkarte } from './modules/lernwoche.js';
 import { renderWochenBanner, fortschrittJahr, schuljahrWechseln, schuljahrEinstellen, startProbetestWeiter, deleteProbetestPause } from './modules/ui.js';
 import { startConstellationStar, startConstellationForm, startUvTraining, uvProgress, uvTeilMeldung } from './modules/irregular-game.js';
@@ -687,13 +688,20 @@ document.addEventListener('dragstart', (e) => { if (e.target && e.target.tagName
     e.stopPropagation();
     e.preventDefault();
     const { clientX, clientY } = e;
-    setTimeout(() => {
-      if (!t.isConnected) return;
+    // Farbe im Knopfdruck (18.12.2026): Wechselt der Knopf Screen oder Reiter, blendet der
+    // Grundton schon jetzt, solange der Knopf unten ist; die Aktion (und damit das Bauen des
+    // Inhalts) kommt erst, wenn die Farbe oben und in der Leiste steht — höchstens 0,4 s.
+    const ton = zielTon(t);
+    const farbe = ton ? tonVorab(ton, t.closest('.p-screen'), w) : null;
+    setTimeout(async () => {
+      if (farbe) await Promise.race([farbe, new Promise((r) => setTimeout(r, 400))]);
+      if (!t.isConnected) { if (farbe) tonVorabEnde(farbe); return; }
       // Der Klickton kam schon beim echten Klick (index.html); der nachgereichte
       // löst nur die Aktion aus — sonst klang jeder verzögerte Knopf doppelt.
       const nach = new MouseEvent('click', { bubbles: true, cancelable: true, view: window, detail: 1, clientX, clientY });
       nach.esNachDruck = true;
       t.dispatchEvent(nach);
+      if (farbe) setTimeout(() => tonVorabEnde(farbe), 500);   // kein neuer Ton gekommen: zurück
     }, w);
   }, true);
   const OPTS = { capture: true, passive: true };
