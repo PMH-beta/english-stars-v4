@@ -23,9 +23,9 @@
 // Änderung im DOM wird ein paar Bilder lang nachgeführt (_nachfuehren).
 // 18.12.2026 erst hart, am selben Tag wieder mit Verlauf (Nutzer: „der Header, der ändert
 // sich schneller … dass du den Input-Lag damit einbaust und dann funktioniert es ja
-// vielleicht auch mit diesem Verlauf“): Der Grundton blendet 0,25 s (style.css,
-// --p-ton-blende), die Leiste läuft Bild für Bild mit — im Takt der Seite, ohne Timer
-// (_leisteFaerben), und ein neuer Screen blendet erst, wenn die Seite ruhig zeichnet (_ruhig).
+// vielleicht auch mit diesem Verlauf“): Der Grundton blendet 0,25 s, Bild für Bild selbst
+// gesetzt (_blende), die Leiste läuft im selben Takt ein Bild dahinter mit (_leisteFaerben),
+// und ein neuer Ton blendet erst, wenn die Seite ruhig zeichnet (_ruhig).
 
 export const GRUNDTOENE = ['lila', 'mint', 'amber', 'rosa', 'blau', 'pfirsich'];
 
@@ -96,41 +96,66 @@ function _obenFarbe() {
   return '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 }
 const _hex = ([r, g, b]) => '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
-// Farbe des Screens (er liegt oben über dem body und blendet beim Screen-Wechsel erst im
-// ruhigen Bild los, _ruhig), sonst des body.
+// Farbe des Screens (er liegt oben über dem body), sonst des body.
 const _tonFarbe = (el) => {
   const f = el && el.isConnected ? _rgba(getComputedStyle(el).backgroundColor) : null;
   return _hex(f && f[3] > 0 ? f : _rgba(getComputedStyle(document.body).backgroundColor));
 };
+
+// ── Verlauf des Grundtons, Bild für Bild selbst gesetzt (18.12.2026 abends) ──
+// Ein CSS-Farbverlauf läuft in Chrome an der Seite vorbei (Compositor): Im Test lief er
+// gleichmäßig weiter, während das Programm 0,5 s stand. Die Leiste kann aber nur das
+// Programm setzen — hakte es, stand die Leiste, und die Farbe darunter lief weiter
+// (Handy-Aufnahme 17:25: bis drei Videobilder). Darum setzt der Verlauf die Farbe selbst,
+// im selben Bild wie die Leiste: Hakt es, warten beide. body, Screen und der Reiter-
+// Schieber des Menüs bekommen dieselbe Farbe (style.css: dort kein Farb-Übergang mehr).
+const BLENDE_MS = 250;
+// CSS „ease“ = cubic-bezier(.25, .1, .25, 1)
+function _ease(p) {
+  const bz = (t, a, b) => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t;
+  let lo = 0, hi = 1, t = p;
+  for (let i = 0; i < 18; i++) { t = (lo + hi) / 2; if (bz(t, 0.25, 0.25) < p) lo = t; else hi = t; }
+  return bz(t, 0.1, 1);
+}
+let _blende = null;   // { ziele, von, nach, los, start }
+const _faerben = (ziele, farbe) => ziele.forEach((z) => { z.style.backgroundColor = farbe; });
+function _blendeSchritt(t) {
+  const b = _blende;
+  if (!b || !b.los) return;
+  const p = Math.min(1, (t - b.start) / BLENDE_MS);
+  if (p >= 1) { _faerben(b.ziele, ''); _blende = null; return; }   // ab jetzt gilt die Klasse
+  const e = _ease(p);
+  _faerben(b.ziele, _hex(b.von.map((v, i) => v + (b.nach[i] - v) * e)));
+}
+
 // nurTon: Es liegt nichts über dem Screen, nur der Grundton blendet — dann reicht je Bild
 // die Farbe des Screens (billig), statt oben den ganzen Stapel zu messen (13.12.2026).
-let _lauf = 0, _bis = 0, _farbe = '', _beob = null, _nurTon = null;
+let _lauf = 0, _bis = 0, _farbe = '', _beob = null, _nurTon = null, _imBild = false;
 function _nachfuehren(nurTon = null) {
   _bis = performance.now() + 400;   // Grundton-Verlauf 0,25 s, Kampf-Overlay und Dialoge
   _nurTon = nurTon && (!_lauf || _nurTon) ? nurTon : null;
   if (_lauf) return;
   const bild = (t) => {
-    _taktMessen(t);
+    _blendeSchritt(t);
     if (document.body.classList.contains('p-app')) {
       const f = _nurTon ? _tonFarbe(_nurTon.el) : _obenFarbe();
+      _imBild = true;
       if (f !== _farbe) { _farbe = f; _leisteFaerben(f); }
+      _imBild = false;
     }
-    _lauf = performance.now() < _bis ? requestAnimationFrame(bild) : 0;
-    if (!_lauf) { _nurTon = null; _letztesBild = 0; }
+    _lauf = performance.now() < _bis || _blende ? requestAnimationFrame(bild) : 0;
+    if (!_lauf) _nurTon = null;
   };
   _lauf = requestAnimationFrame(bild);
 }
 
 // Bildtakt des Geräts (60, 90, 120 Hz …): kürzester gemessener Abstand zweier Bilder.
-let _takt = 1000 / 60, _letztesBild = 0;
-function _taktMessen(t) {
-  if (_letztesBild && t - _letztesBild > 4) _takt = Math.min(_takt, t - _letztesBild);
-  _letztesBild = t;
-}
-// fn erst, wenn die Seite wieder im Takt zeichnet: zwei Bilder hintereinander höchstens
-// 2,5 Takte lang (ein einzelnes ausgelassenes Bild zählt noch als ruhig). Ein neuer Screen braucht für sein erstes Bild (und die Figur noch einige
-// mehr) ein Vielfaches; begänne der Verlauf darin, zeigte die Leiste ihre Farbe, während
-// die Seite noch zeichnet (Aufnahme 15.12.: 40–80 ms vorher). Spätestens nach maxMs.
+let _takt = 1000 / 60;
+// fn(t) erst, wenn die Seite wieder im Takt zeichnet: zwei Bilder hintereinander höchstens
+// 2,5 Takte lang (ein einzelnes ausgelassenes Bild zählt noch als ruhig). Ein neuer Screen
+// braucht für sein erstes Bild (und die Figur noch einige mehr) ein Vielfaches; begänne der
+// Verlauf darin, zeigte die Leiste ihre Farbe, während die Seite noch zeichnet (Aufnahme
+// 15.12.: 40–80 ms vorher). Spätestens nach maxMs.
 function _ruhig(fn, maxMs = 250) {
   const t0 = performance.now();
   let vorher = 0, ruhig = 0;
@@ -141,7 +166,7 @@ function _ruhig(fn, maxMs = 250) {
       ruhig = dt <= _takt * 2.5 ? ruhig + 1 : 0;
     }
     vorher = t;
-    if (ruhig >= 2 || t - t0 >= maxMs) fn(); else requestAnimationFrame(bild);
+    if (ruhig >= 2 || t - t0 >= maxMs) fn(t); else requestAnimationFrame(bild);
   };
   requestAnimationFrame(bild);
 }
@@ -176,50 +201,65 @@ function setThemeColor(hex) {
   m.setAttribute('content', hex);
 }
 
-// Die Leiste bekommt jede Farbe im selben Bild, in dem die Seite sie zeichnet — kein
-// Timer. Handy-Aufnahme 18.12.2026 (bugs/farbe-oben-2026-12-15/versatz.cjs): mit 70 ms
-// Timer lag die Leiste beim Verlauf 51–85 ms HINTER der Seite, also ohne ihn etwa
-// gleichauf; und während ein neuer Screen zeichnet, stellt Chrome Timer hintan (bei der
-// Figur bis 151 ms), die Leiste stand dann bis zu 240 ms. Ein Bild-Takt passt sich jeder
-// Bildrate an.
-function _leisteFaerben(hex) { setThemeColor(hex); }
+// Die Leiste bekommt jede Farbe LEISTE_NACH_BILDER Bilder nach dem Bild, in dem die Seite
+// sie zeichnet — gezählt in Bildern, nicht in ms, damit es bei 60, 90 und 120 Hz gleich
+// passt. Handy-Aufnahmen 18.12.2026 (bugs/farbe-oben-2026-12-15/versatz.cjs): mit 70-ms-
+// Timer 51–85 ms hinten (Timer werden beim Zeichnen hintangestellt, bis 240 ms), im selben
+// Bild im Mittel 11 ms vorn — etwa ein Bild. Außerhalb eines Bildes gesetzt (Klick), zeigt
+// die Seite die Farbe erst im nächsten Bild: dann eines mehr.
+const LEISTE_NACH_BILDER = 1;
+let _leisteKette = [];   // [{ hex, n }] — n = Bilder bis zum Setzen
+function _leisteFaerben(hex) {
+  const n = LEISTE_NACH_BILDER + (_imBild ? 0 : 1);
+  if (document.hidden || (n <= 0 && !_leisteKette.length)) { _leisteKette = []; setThemeColor(hex); return; }
+  _leisteKette.push({ hex, n });
+  if (_leisteKette.length === 1) requestAnimationFrame(_leisteBild);
+}
+function _leisteBild() {
+  let ab = -1;
+  _leisteKette.forEach((e, i) => { if (--e.n <= 0) ab = i; });
+  if (ab >= 0) { setThemeColor(_leisteKette[ab].hex); _leisteKette = _leisteKette.slice(ab + 1); }
+  if (_leisteKette.length) requestAnimationFrame(_leisteBild);
+}
 
 // ton: einer aus GRUNDTOENE. el: das .p-screen-Element des Screens (optional).
 export function setGrundton(ton, el) {
   if (!GRUNDTOENE.includes(ton)) { console.warn('[screen-shell] unbekannter Grundton "' + ton + '"'); return; }
-  // Ganzer Screen-Wechsel (z. B. ins Profil): Der neue Screen ist noch versteckt und
-  // käme sonst hart im neuen Ton, während body und Leiste noch blenden — oben stünde
-  // eine Kante. Er erscheint deshalb im bisherigen Ton und blendet erst, wenn die Seite
-  // ihn fertig gezeichnet hat und wieder im Takt läuft (_ruhig). Bei „Bewegung reduzieren“
-  // wechselt er dann hart (style.css) — ebenfalls erst im ruhigen Bild.
-  const vorher = document.body.classList.contains('p-app') ? getComputedStyle(document.body).backgroundColor : '';
-  if (vorher && el?.classList.contains('p-screen') && getComputedStyle(el).display === 'none') {
-    el.style.transition = 'none';
-    el.style.backgroundColor = vorher;
-    const marke = el.dataset.tonHalt = String((+el.dataset.tonHalt || 0) + 1);
-    _ruhig(() => {
-      if (el.dataset.tonHalt !== marke) return;   // inzwischen neu gesetzt: der spätere zählt
-      void getComputedStyle(el).backgroundColor;   // Startfarbe festhalten, dann blenden
-      el.style.transition = '';
-      el.style.backgroundColor = '';
-      _nachfuehren({ el });
-    });
-  }
-  for (const ziel of [document.body, el]) {
+  const body = document.body;
+  // Farbe, die oben gerade steht — mitten in einem Verlauf dessen Zwischenwert.
+  const von = body.classList.contains('p-app') ? _rgba(getComputedStyle(body).backgroundColor) : null;
+  const ziele = [body, el, el?.querySelector('.p-tabs-schieber')].filter(Boolean);
+  if (_blende) { _faerben(_blende.ziele.filter((z) => !ziele.includes(z)), ''); _blende = null; }
+  _faerben(ziele, '');
+  for (const ziel of [body, el]) {
     if (!ziel) continue;
     GRUNDTOENE.forEach(t => ziel.classList.remove('p-ton-' + t));
     ziel.classList.add('p-ton-' + ton);
   }
-  document.body.classList.add('p-app');
+  body.classList.add('p-app');
+  const nach = _rgba(getComputedStyle(body).backgroundColor);
+  // Neuer Ton: Der Screen erscheint in der bisherigen Farbe und blendet erst, wenn die Seite
+  // ihn fertig gezeichnet hat und wieder im Takt läuft (_ruhig) — auch beim Reiterwechsel.
+  // Bei „Bewegung reduzieren“ (oder App im Hintergrund) wechselt er dann hart.
+  if (von && _hex(von) !== _hex(nach)) {
+    _faerben(ziele, _hex(von));
+    const b = _blende = { ziele, von, nach, los: false, start: 0 };
+    const hart = document.hidden || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    _ruhig((t) => {
+      if (_blende !== b) return;   // inzwischen neu gesetzt: der spätere zählt
+      if (hart) { _faerben(ziele, ''); _blende = null; } else { b.los = true; b.start = t; }
+      _nachfuehren({ el });
+    });
+  }
   _beobachten();
   // Was vorher schon anstand (z. B. ein eben geschlossener Dialog), zählt weiter; die
   // Klassenwechsel von hier nicht.
-  const eigene = (m) => m.type === 'attributes' && (m.target === document.body || m.target === el);
+  const eigene = (m) => m.type === 'attributes' && (m.target === body || m.target === el);
   const offen = _beob.takeRecords().filter((m) => !eigene(m));
   if (!offen.some((m) => _amBody(m.target)) && !_lauf && !_ebeneOffen()) {
     const f = _tonFarbe(el);
     if (f !== _farbe) { _farbe = f; _leisteFaerben(f); }
-    _nachfuehren({ el });   // der Verlauf läuft noch 0,25 s
+    _nachfuehren({ el });
     return;
   }
   const f = _obenFarbe();
@@ -229,6 +269,7 @@ export function setGrundton(ton, el) {
 
 // Zurück auf das alte Layout — für Screens, die noch nicht umgestellt sind.
 export function clearGrundton() {
+  if (_blende) { _faerben(_blende.ziele, ''); _blende = null; }
   GRUNDTOENE.forEach(t => document.body.classList.remove('p-ton-' + t));
   document.body.classList.remove('p-app');
   _farbe = '';

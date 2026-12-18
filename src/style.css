@@ -66,7 +66,6 @@
   --p-ls-titel:.02em;           /* Screen-Titel in Versalien */
   --p-ls-kicker:0;          /* Sektions-Kicker */
   --p-ls-mikro:0;           /* Mikro-Label in Kacheln */
-  --p-ton-blende:.25s;          /* Grundton-Verlauf (body, Screen, Reiter-Schieber) */
   /* Der einzige Schatten im Design: angehobene Sammlung im Sortiermodus */
   --p-schatten-angehoben:6px 8px 0 rgba(31,31,36,.28);
 }
@@ -900,11 +899,10 @@ body.in-game .mode-progress{display:block;}
 body.p-app{
   padding:0; background-image:none; background-color:var(--p-ton,var(--p-lila));
   align-items:stretch; font-family:var(--p-font);
-  /* Grundton blendet wieder (Nutzer 18.12.2026, „Verlauf wieder an“): Die Kante oben
-     kam daher, dass die Handyleiste schneller umsprang als die Seite. Sie folgt jetzt mit
-     derselben Verzögerung (screen-shell.js). Body, Screen und Reiter-Schieber blenden
-     gleich lang und gleich weich, sonst stünde oben wieder eine Kante. */
-  transition:background-color var(--p-ton-blende) ease;
+  /* Kein CSS-Übergang: Den Verlauf des Grundtons (0,25 s, Nutzer 18.12.2026 „Verlauf
+     wieder an“) setzt screen-shell.js Bild für Bild selbst — ein CSS-Verlauf liefe an der
+     Handyleiste vorbei, sobald das Programm kurz hakt. */
+  transition:none;
 }
 
 /* Der Screen füllt die Höhe und ist auf Tablet-Breite begrenzt. Der Prototyp ist
@@ -918,10 +916,8 @@ body.p-app{
   font-family:var(--p-font);
   display:flex; flex-direction:column;
   overflow-x:clip;                  /* faengt die -2px des Blatts ab */
-  transition:background-color var(--p-ton-blende) ease;   /* Grundton blendet, s. body.p-app */
+  transition:none;                  /* Grundton-Verlauf setzt screen-shell.js, s. body.p-app */
 }
-/* Wer Bewegung reduziert haben will, bekommt den Wechsel hart (nach .p-screen, sonst gewinnt dessen Übergang). */
-@media (prefers-reduced-motion:reduce){ body.p-app, .p-screen{ transition:none; } }
 /* Kopfbereich: liegt auf dem Grundton, über dem Blatt. Seitliches Polster
    relativ (16px von 402px Referenzbreite = 4%), damit es auf schmalen und
    breiten Handys gleich wirkt. Oben kommt die Sicherheitszone der Notch dazu —
@@ -1080,9 +1076,9 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
   position:absolute; z-index:0; left:4px; top:4px; height:42px; width:calc((100% - 16px) / 3);
   border:var(--p-rahmen); border-radius:var(--p-r-kachel); background:var(--p-ton,var(--p-mint));
   transform:translateX(calc(var(--i, 1) * (100% + 4px)));
-  /* langsam – schnell – langsam; die Farbe blendet genau wie der Grundton (18.12.2026,
-     vorher zog sie 0,32 s nach und oben war schon die neue Farbe) */
-  transition:transform .32s cubic-bezier(.65,0,.35,1), background-color var(--p-ton-blende) ease;
+  /* langsam – schnell – langsam; die Farbe blendet mit dem Grundton, Bild für Bild aus
+     screen-shell.js (18.12.2026; vorher zog sie 0,32 s nach, oben war schon die neue Farbe) */
+  transition:transform .32s cubic-bezier(.65,0,.35,1);
   pointer-events:none; will-change:transform;   /* eigene Ebene: gleitet ohne Neuzeichnen */
 }
 @media (prefers-reduced-motion:reduce){ .p-tabs-schieber{ transition:none; } }
