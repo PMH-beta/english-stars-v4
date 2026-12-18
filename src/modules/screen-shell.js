@@ -21,6 +21,10 @@
 // Blende also dem Zwischenwert, die Leiste blendet mit — und darüber festen
 // Ebenen wie dem abgedunkelten Grund eines Dialogs oder dem Kampf. Nach jeder
 // Änderung im DOM wird ein paar Bilder lang nachgeführt (_nachfuehren).
+// Seit 18.12.2026 hart (Nutzer: „machen wir einfach einen hardcut bei der Farbe und das
+// können wir dann ändern, wenn wir es für Android und iOS bauen“): die Leiste springt
+// sofort auf die Farbe, die am Ende dasteht — kein Warten auf das nächste Bild, keine
+// Zwischenwerte, während eine Ebene ein- oder ausblendet.
 
 export const GRUNDTOENE = ['lila', 'mint', 'amber', 'rosa', 'blau', 'pfirsich'];
 
@@ -28,10 +32,10 @@ const _rgba = (s) => {
   const m = (String(s).match(/[\d.]+/g) || []).map(Number);
   return [m[0] || 0, m[1] || 0, m[2] || 0, m.length > 3 ? m[3] : (m.length ? 1 : 0)];
 };
+// Hart: sichtbar (auch halb eingeblendet) zählt voll, ausgeblendet gar nicht.
 function _deckkraft(el) {
-  let o = 1;
-  for (let e = el; e && e.nodeType === 1; e = e.parentElement) o *= parseFloat(getComputedStyle(e).opacity) || 0;
-  return o;
+  for (let e = el; e && e.nodeType === 1; e = e.parentElement) if (!(parseFloat(getComputedStyle(e).opacity) > 0)) return 0;
+  return 1;
 }
 // Der Kampfplatz ist ein Bild ohne Zeiger (pointer-events:none) — elementsFromPoint
 // liefert ihn nicht. Seine Farbe am oberen Rand wird direkt gelesen: Mittel eines
@@ -134,28 +138,9 @@ function setThemeColor(hex) {
   m.setAttribute('content', hex);
 }
 
-// Leiste und Seite im selben Moment färben (14.12.2026). Android reicht theme-color sofort
-// an das System weiter, das Bild der Seite kommt aber erst, wenn der neue Inhalt
-// fertig gezeichnet ist — bei einem vollen Screen war die Leiste deshalb früher dran
-// als der Kopf darunter. Darum dort erst melden, wenn das neue Bild abgegeben ist. Das
-// iPhone nimmt die Farbe mit dem nächsten Bild der Seite mit, dort geht es direkt.
-// Seit 15.12.2026 erst im ÜBERNÄCHSTEN Bild: Abgegeben heißt noch nicht gezeichnet. Die
-// Handy-Aufnahme des Nutzers zeigte die Leiste bei vollen Wechseln (Profil, Kampagne,
-// App-Start, Wochenziel) noch bis zu 80 ms vor dem Kopf. Das nächste Bild fängt erst an,
-// wenn das vorige gezeichnet ist — so wartet die Leiste genau so lange wie nötig.
-const _android = /Android/i.test(navigator.userAgent);
-let _leisteNeu = '', _leisteWartet = false;
-function _leisteFaerben(hex) {
-  if (!_android || document.hidden) { setThemeColor(hex); return; }
-  _leisteNeu = hex;
-  if (_leisteWartet) return;
-  _leisteWartet = true;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    const k = new MessageChannel();
-    k.port1.onmessage = () => { _leisteWartet = false; setThemeColor(_leisteNeu); };
-    k.port2.postMessage(0);
-  }));
-}
+// Leiste sofort färben (18.12.2026, harter Wechsel). Bis dahin wartete Android zwei Bilder
+// (14./15.12.2026), damit die Leiste nicht vor dem neuen Kopf umspringt.
+function _leisteFaerben(hex) { setThemeColor(hex); }
 
 // ton: einer aus GRUNDTOENE. el: das .p-screen-Element des Screens (optional).
 export function setGrundton(ton, el) {
