@@ -284,7 +284,7 @@ export function kurzWerte(z) {
   const best = _staerke(z);
   return {
     bilanz: z.fragen ? `${z.quote}% richtig` : '',
-    lernen: best ? `${best.name} ${_q(z.cp[best.m].c, z.cp[best.m].p)}%` : '',
+    lernen: best ? `Stärke: ${best.name}` : '',
     probetest: z.tests.n ? `Schnitt ${z.tests.schnitt.toFixed(1).replace('.', ',')}` : '',
     uv: z.uv.teileMax ? `${_fmt(z.uv.teile)} von ${_fmt(z.uv.teileMax)} Teilen` : '',
   };
@@ -322,24 +322,53 @@ const ARTEN = [
   { m: 'pronounce', icon: 'mic', name: 'Aussprache' },
   { m: 'mixed_vocab', icon: 'test', name: 'Probetest' },
 ];
-// Stärke: beste Quote unter den drei Übungsarten mit mindestens 10 Fragen.
-const _staerke = (z) => ARTEN.filter((a) => a.m !== 'mixed_vocab' && z.cp[a.m].p >= 10)
-  .sort((x, y) => _q(z.cp[y.m].c, z.cp[y.m].p) - _q(z.cp[x.m].c, z.cp[x.m].p))[0];
+// „So lernst du“ neu (18.12.2026, Nutzer: „Vokabeln 100 %, 49 sicher. Und Rechtschreibung
+// am besten, und da ist 90 % … so lernst du, das checkt man gar nicht … ein bisschen cooler
+// … dass man es halt mehr versteht“). Vorher standen Prozent richtiger Antworten und sichere
+// Wörter in einer Zeile, und „am besten“ zählte nur Arten ab 10 Antworten — eine Art mit
+// 3 von 3 zeigte 100 %, war aber nicht „am besten“. Jetzt:
+// - je Art zehn Kästchen: „9 von 10 richtig“ (abgerundet, 10 nur bei wirklich allen);
+// - unter WERTUNG_AB Antworten steht „Noch wenig geübt“ statt einer Wertung;
+// - „Stärke“ und „Mehr üben“ gibt es nur, wenn mindestens zwei Arten gewertet sind und
+//   sie sich unterscheiden — dieselbe Zahl, die man sieht, entscheidet;
+// - darunter klein die genauen Zahlen und wie viele Wörter in dieser Art gelernt sind.
+const WERTUNG_AB = 10;
+const _zehntel = (c, p) => (!p ? 0 : c >= p ? 10 : Math.floor(c / p * 10));
+function _wertung(z) {
+  const gewertet = ARTEN.filter((a) => a.m !== 'mixed_vocab' && z.cp[a.m].p >= WERTUNG_AB);
+  if (gewertet.length < 2) return { staerke: null, ueben: null };
+  const q = (a) => z.cp[a.m].c / z.cp[a.m].p;
+  const reihe = [...gewertet].sort((x, y) => q(y) - q(x) || z.cp[y.m].p - z.cp[x.m].p);
+  const oben = reihe[0], unten = reihe[reihe.length - 1];
+  if (_zehntel(z.cp[oben.m].c, z.cp[oben.m].p) === _zehntel(z.cp[unten.m].c, z.cp[unten.m].p)) return { staerke: null, ueben: null };
+  return { staerke: oben, ueben: unten };
+}
+const _staerke = (z) => _wertung(z).staerke;
 
-/** „So lernst du": je Übungsart, wie viel davon richtig war, dazu die Stärke. */
+/** „So lernst du": je Übungsart zehn Kästchen „x von 10 richtig“, Stärke und was noch geübt werden kann. */
 export function faehigkeitenHTML(z) {
-  const q = (m) => _q(z.cp[m].c, z.cp[m].p);
-  const staerke = _staerke(z);
+  const { staerke, ueben } = _wertung(z);
   // Probetests haben ihren eigenen Abschnitt; hier stehen sie nur, wenn es noch Zahlen
   // aus den früheren Prüfungen je Sammlung gibt (sonst stand immer „Noch nicht geübt“).
   const zeilen = ARTEN.filter((a) => a.m !== 'mixed_vocab' || z.cp[a.m].p).map((a) => {
     const { p, c } = z.cp[a.m];
-    const sicher = SUF[a.m] ? ` · ${_fmt(z.sicherJe[a.m])} ${_plural(z.sicherJe[a.m], 'Wort', 'Wörter')} sicher` : '';
-    const sub = p ? `${_fmt(c)} von ${_fmt(p)} richtig${sicher}` : 'Noch nicht geübt';
-    const best = staerke === a ? `<span class="fs-best fs-best--klein">${iconHTML('star', 14)}am besten</span>` : '';
-    return `<div class="fs-art">${artZeileHTML(a.icon, a.name, p ? q(a.m) / 100 : null, p ? `${_zahl(q(a.m))}%` : '–', sub, best)}</div>`;
+    const zt = _zehntel(c, p);
+    const wenig = p > 0 && p < WERTUNG_AB;
+    const marke = staerke === a ? `<span class="fs-best fs-best--klein">${iconHTML('star', 14)}Stärke</span>`
+      : ueben === a ? `<span class="fs-best fs-best--klein fs-best--ueben">${iconHTML('target', 14)}Mehr üben</span>`
+      : wenig ? '<span class="fs-best fs-best--klein fs-best--wenig">Noch wenig geübt</span>' : '';
+    const kaesten = `<div class="fs-zehn${wenig ? ' is-wenig' : ''}" aria-hidden="true">`
+      + Array.from({ length: 10 }, (_, i) => `<i${i < zt ? ' class="an"' : ''}></i>`).join('') + '</div>';
+    const gelernt = SUF[a.m] ? ` · ${_fmt(z.sicherJe[a.m])} ${_plural(z.sicherJe[a.m], 'Wort', 'Wörter')} gelernt` : '';
+    const haupt = p ? `<b>${zt} von 10</b> richtig` : 'Noch nicht geübt';
+    const sub = p ? `${_fmt(c)} von ${_fmt(p)} ${_plural(p, 'Antwort', 'Antworten')} richtig${gelernt}` : '';
+    return `<div class="fs-art"><span class="fs-art-kachel" style="background:${_ART_TON[a.icon] || 'var(--p-lila)'}">${iconHTML(a.icon, 28)}</span>`
+      + `<div class="fs-art-text"><div class="fs-art-kopf"><span class="fs-art-name"><span>${a.name}</span></span>${marke}</div>`
+      + `<div class="fs-zehn-zeile">${p ? kaesten : ''}<span class="fs-zehn-text">${haupt}</span></div>`
+      + `${sub ? `<div class="fs-art-sub">${sub}</div>` : ''}</div></div>`;
   }).join('');
-  return `<div class="fs-tafel"><div class="fs-tafel-kopf"><span>Richtige Antworten je Übungsart</span></div>${zeilen}</div>`;
+  return `<div class="fs-tafel"><div class="fs-tafel-kopf"><span>Richtige Antworten je Übungsart</span></div>${zeilen}`
+    + `<div class="fs-fuss">${iconHTML('star', 14)}<span>Ab ${WERTUNG_AB} Antworten zählt eine Übungsart für die Stärke.</span></div></div>`;
 }
 
 // Noten-Verlauf als Linie: oben Note 1, unten Note 6, je Test ein Punkt.
