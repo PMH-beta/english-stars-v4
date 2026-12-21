@@ -2,9 +2,10 @@
 // Cloud-Sync: Read/Write zwischen Supabase und window.SD
 import { supabase } from './supabase.js';
 import { persist } from './storage.js';
-import { lernTageFrom, ZIEL_STANDARD } from './lernwoche.js';
+import { lernTageFrom, ZIEL_STANDARD, WOCHE_TALER } from './lernwoche.js';
 import { wiederFrom } from './stats.js';   // LU-15   // LU-14 (Kreis-Import: nur zur Laufzeit gelesen)
 import { schuljahrBereinigt } from './schuljahr.js';
+import { zusammenfuehren, basisLesen, basisAus, basisSichern, basisLoeschen, basisVorlagenWeg, vorDemHochladen, deckZeile, wortSigs } from './zusammen.js';   // U-01
 
 // ────────────────────────────────────────────────
 //  UTILS
@@ -184,12 +185,14 @@ async function _cloudLoadOnce(userId, signal) {
   // damit ein Netz-/Auth-Fehler NICHT als leeres Profil durchrutscht.
   if (decksRes.error)   throw new Error('[sync] cloudLoad decks: '   + decksRes.error.message);
   if (profileRes.error) throw new Error('[sync] cloudLoad profile: ' + profileRes.error.message);
+  // U-01: Auch Wortstände und Rundenzähler müssen vollständig sein. Fehlten sie, galt der
+  // Stand als leer, und das nächste Speichern überschrieb die echten Werte in der Cloud.
+  for (const r of [wordStatsRes, presetStatsRes, presetCatProgRes]) if (r.error) throw new Error('[sync] cloudLoad Stände: ' + r.error.message);
 
   const profile = profileRes.data || {};
 
   // Globale Vorlage-Stats aufbauen
   const globalPresetStats = { wordStats: {}, categoryProgress: {} };
-  if (presetStatsRes.error) console.error('[cloudLoad] preset_stats:', presetStatsRes.error.message);
   for (const ps of (presetStatsRes.data || [])) {
     globalPresetStats.wordStats[ps.stat_key] = {
       asked:   Number(ps.asked)   || 0,
@@ -200,7 +203,6 @@ async function _cloudLoadOnce(userId, signal) {
     const w = wiederFrom(ps.wieder);   // LU-15
     if (w !== undefined) globalPresetStats.wordStats[ps.stat_key].wieder = w;
   }
-  if (presetCatProgRes.error) console.error('[cloudLoad] preset_category_progress:', presetCatProgRes.error.message);
   for (const pcp of (presetCatProgRes.data || [])) {
     globalPresetStats.categoryProgress[pcp.preset_id] = {
       played:     Number(pcp.played)      || 0,
@@ -219,14 +221,14 @@ async function _cloudLoadOnce(userId, signal) {
     ...(presetCatProgRes.data || []),
   ].filter(Boolean));
   // S-2: Diese Schlüssel kennt das Gerät jetzt aus der Cloud (Spiegel-Abgleich).
-  // Scheiterte nur die preset_stats-Abfrage, kennt es keine — dann wird nichts
-  // gespiegelt (vorher: lokal leer → beim nächsten Rundenende ALLES gelöscht).
-  _presetCloudKeys = new Set(presetStatsRes.error ? [] : Object.keys(globalPresetStats.wordStats));
+  _presetCloudKeys = new Set(Object.keys(globalPresetStats.wordStats));
+  // U-01: wann zuletzt geändert wurde (für „das zuletzt Geänderte gilt“).
+  const zeiten = { profil: profile.updated_at, decks: Object.fromEntries((decksRes.data || []).map((d) => [d.id, d.updated_at])) };
 
   if (!decksRes.data?.length) {
     // No decks yet. If profile has a name this is a returning user (e.g. after cloud reset).
     if (!profile.player_name) return { status: 'new' }; // truly new user (Cloud bestätigt leer)
-    return { status: 'ok', signature, state: {
+    return { status: 'ok', signature, zeiten, state: {
       _version:     4,
       playerName:   profile.player_name,
       highscore:    profile.highscore    || 0,
@@ -280,7 +282,7 @@ async function _cloudLoadOnce(userId, signal) {
 
   const activeDeckId = profile.active_deck_id || decksRes.data[0]?.id || null;
 
-  return { status: 'ok', signature, state: {
+  return { status: 'ok', signature, zeiten, state: {
     _version:         4,
     playerName:       profile.player_name || '',
     highscore:        profile.highscore || 0,
@@ -389,6 +391,7 @@ export async function saveProfile(sd, userId) {
         && !(c.archiv && typeof c.archiv === 'object' && Object.keys(c.archiv).length)
         && !c.schuljahr);
   if (!campTrivial) payload.campaign = c;
+  const angekommen = vorDemHochladen(userId, 'profil', payload);   // U-01
   const { data, error } = await fetchWithRetry(() => supabase
     .from('profiles')
     .update(payload)
@@ -397,6 +400,7 @@ export async function saveProfile(sd, userId) {
   if (error) throw new Error('[sync] saveProfile: ' + error.message);
   _merkeTs('profiles', data);
   if (!data?.length) console.warn('[sync] saveProfile: 0 rows updated — Auth oder RLS?');
+  else angekommen();
 }
 
 /**
@@ -423,6 +427,7 @@ export async function saveDeck(deck, userId) {
     // Writes unberührt, falls die Spalte (Migration) noch fehlt.
     ...(deck.mode === 'training' ? { uv_forms: deck.uvForms || null } : {}),
   };
+  const angekommen = vorDemHochladen(userId, 'deck', deckZeile(deck), deck.id);   // U-01
   console.log('[sync] saveDeck →', deck.id, '| vocab:', deck.vocab?.length ?? '?', 'words');   // S-6: nicht mehr die ganze Zeile samt Wortliste
 
   if (isUUID(deck.id)) {
@@ -430,6 +435,7 @@ export async function saveDeck(deck, userId) {
       .from('decks').update(row).eq('id', deck.id).eq('user_id', userId).select('updated_at'));
     if (error) throw new Error('[sync] saveDeck update: ' + error.message);
     _merkeTs('decks', data);   // S-3
+    if (data?.length) angekommen();
     console.log('[sync] saveDeck update OK:', deck.id);
     return;
   }
@@ -444,6 +450,7 @@ export async function saveDeck(deck, userId) {
   _merkeTs('decks', [data]);   // S-3
 
   const newId = data.id;
+  angekommen(newId);
   if (window.SD?.decks[deck.id]) {
     window.SD.decks[newId] = { ...window.SD.decks[deck.id], id: newId };
     delete window.SD.decks[deck.id];
@@ -496,6 +503,7 @@ export async function deleteCloudPresetStats(statKeys, presetIds, userId) {
     const { data, error } = await supabase
       .from('preset_category_progress').delete().eq('user_id', userId).in('preset_id', presetIds).select();
     if (error) throw new Error('[sync] deleteCloudPresetCatProgress: ' + error.message);
+    basisVorlagenWeg(userId, presetIds);   // U-01
     console.log('[sync] deleteCloudPresetCatProgress OK:', data?.length ?? 0, 'von', presetIds.length, 'IDs gelöscht');
   }
 }
@@ -518,12 +526,14 @@ export async function saveWordStats(deckCloudId, stats, userId) {
     wieder:   wiederFrom(s.wieder) ?? null,   // LU-15
   }));
   if (!rows.length) return;
+  const angekommen = vorDemHochladen(userId, 'ws', wortSigs(stats), deckCloudId);   // U-01
   const { data, error } = await fetchWithRetry(() => supabase
     .from('word_stats')
     .upsert(rows, { onConflict: 'user_id,deck_id,stat_key' })
     .select('updated_at'));   // S-3: je Zeile nur der Zeitstempel
   if (error) throw new Error('[sync] saveWordStats: ' + error.message);
   _merkeTs('word_stats', data);
+  angekommen();
 }
 
 // S-2 (24.11.2026): preset_stats-Schlüssel, die dieses Gerät in der Cloud weiß —
@@ -550,12 +560,14 @@ export async function saveGlobalPresetStats(stats, userId) {
     wieder:     wiederFrom(s.wieder) ?? null,   // LU-15
   }));
   if (wordRows.length) {
+    const angekommen = vorDemHochladen(userId, 'pws', wortSigs(stats.wordStats));   // U-01
     const { data, error } = await fetchWithRetry(() => supabase
       .from('preset_stats')
       .upsert(wordRows, { onConflict: 'user_id,stat_key' })
       .select('updated_at'));   // S-3
     if (error) throw new Error('[sync] saveGlobalPresetStats words: ' + error.message);
     _merkeTs('preset_stats', data);
+    angekommen();
     wordRows.forEach((r) => _presetCloudKeys.add(r.stat_key));
   }
   // Cloud = SPIEGEL des lokalen Stands: Keys, die lokal nicht (mehr) existieren,
@@ -578,12 +590,14 @@ export async function saveGlobalPresetStats(stats, userId) {
     best_streak: cp.bestStreak || 0,
   }));
   if (catRows.length) {
+    const angekommen = vorDemHochladen(userId, 'pcp', stats.categoryProgress);   // U-01
     const { data, error } = await fetchWithRetry(() => supabase
       .from('preset_category_progress')
       .upsert(catRows, { onConflict: 'user_id,preset_id' })
       .select('updated_at'));   // S-3
     if (error) throw new Error('[sync] saveGlobalPresetStats cats: ' + error.message);
     _merkeTs('preset_category_progress', data);
+    angekommen();
   }
 }
 
@@ -654,6 +668,7 @@ export async function cloudReset(userId) {
     .update({ highscore: 0, total_points: 0, active_deck_id: null, active_mode: 'free', uv_active: null })
     .eq('id', userId);
   if (profErr) throw new Error('[sync] cloudReset profile: ' + profErr.message);
+  basisLoeschen();   // U-01: der alte gemeinsame Stand gilt nicht mehr
 }
 
 // ────────────────────────────────────────────────
@@ -727,6 +742,19 @@ export function ausstehendesAnwenden(state, alt) {
   return state;
 }
 
+/**
+ * U-01: Der frisch geladene Cloud-Stand (res aus cloudLoad), zusammengeführt mit dem,
+ * was dieses Gerät noch nicht hochgeladen hat (Regeln in zusammen.js). basis ist der
+ * neue gemeinsame Stand; der Aufrufer sichert sie zusammen mit dem Spielstand.
+ */
+export function mitGeraetZusammenfuehren(res, lokal, userId) {
+  const offen = readPending();
+  const basis = basisAus(userId, res.state);
+  if (lokal?.playerName && offen.length) {
+    zusammenfuehren({ state: res.state, lokal, basis: basisLesen(userId), offen, zeiten: res.zeiten, istNeu: (id) => !isUUID(id), wochenTaler: WOCHE_TALER });
+  }
+  return { state: ausstehendesAnwenden(res.state, lokal), basisSichern: () => basisSichern(basis) };
+}
 
 /** True, wenn eine Profil-Änderung (z.B. Namensänderung) auf Sync wartet. */
 export function hasPendingProfile() {
@@ -754,6 +782,23 @@ export function flushPendingSync() {
   return _flushLauf;
 }
 
+// U-01: Hat ein anderes Gerät geschrieben, seit dieses zuletzt geladen hat? Dann erst
+// laden und zusammenführen, nie blind darüberschreiben. Jede Runde und jeder Kampf
+// ändert das Profil, eine Zeile genügt; Sammlungen nur, wenn hier eine ansteht.
+let _beiNeuerCloud = null;
+export function beiNeuerCloud(fn) { _beiNeuerCloud = fn; }
+async function _cloudIstNeuer(userId, mitDecks) {
+  const bekannt = _maxTs([_knownSig, ...Object.values(_eigenTs)].map((t) => ({ updated_at: t })));
+  if (!bekannt) return false;
+  const [prof, decks] = await withTimeout(Promise.all([
+    supabase.from('profiles').select('updated_at').eq('id', userId).maybeSingle(),
+    mitDecks ? supabase.from('decks').select('updated_at').eq('user_id', userId).order('updated_at', { ascending: false }).limit(1) : { data: [] },
+  ]), SIG_TIMEOUT_MS, 'cloudIstNeuer');
+  if (prof.error || decks.error) throw new Error((prof.error || decks.error).message);
+  const jetzt = _maxTs([prof.data, ...(decks.data || [])]);
+  return !!jetzt && Date.parse(jetzt) > Date.parse(bekannt);
+}
+
 async function _flushEinmal() {
   if (!window.currentUser) return;
   // Empty-Write-Schutz: kein Replay, bevor der Cloud-Stand bestätigt ist.
@@ -766,6 +811,18 @@ async function _flushEinmal() {
   if (window._tourDemoAktiv || sd?._tourDemo) return;   // App-Tour: nie den Demo-Stand hochladen
   if (sd?._freundAnsicht) return;   // Freundes-Ansicht (D-4): Merkliste bleibt, läuft nach der Rückkehr
   const failed = [];
+
+  try {
+    if (await _cloudIstNeuer(userId, pending.some((p) => p.type === 'deck' || p.type === 'deck_sort'))) {
+      console.log('[sync] anderes Gerät war schneller → erst laden, dann zusammenführen');
+      if (_beiNeuerCloud) setTimeout(_beiNeuerCloud, 0);
+      return;   // Merkliste bleibt, nach dem Laden geht sie hoch
+    }
+  } catch (e) {
+    console.warn('[sync] Hochladen verschoben, Cloud nicht erreichbar:', e?.message);
+    return;     // wie bisher ohne Netz: Merkliste bleibt
+  }
+  if (window.SD !== sd) return _flushEinmal();   // während der Abfrage neu geladen
 
   for (const item of pending) {
     try { await withTimeout((async () => {

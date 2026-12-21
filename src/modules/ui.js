@@ -5,7 +5,7 @@ import { syncMirrorFromActiveDeck, renderDecks, renderModeSubBy, migrateStatKeys
 import { getPresetCategories, entwurfAnbieten } from './vocab.js';
 import { releaseMicStream, stopVisualizer, voskStop, speakWord, aufnahmeBeenden, _shouldUseVosk } from './speech.js';
 import { signIn, signUp, signOut, resendConfirmation, requestPasswordReset, updatePassword, signInWithGoogle } from './auth.js';
-import { cloudLoad, cloudReset, saveDeck, saveWordStats, saveExam, markDirty, flushPendingSync, setCloudConfirmed, getPendingCount, setKnownSig, cloudChangedRemotely, queuePresetStatDelete, ausstehendesAnwenden, isUUID, isCloudConfirmed } from './sync.js';
+import { cloudLoad, cloudReset, saveDeck, saveWordStats, saveExam, markDirty, flushPendingSync, setCloudConfirmed, getPendingCount, setKnownSig, cloudChangedRemotely, queuePresetStatDelete, mitGeraetZusammenfuehren, beiNeuerCloud, isUUID, isCloudConfirmed } from './sync.js';
 import { commitDirty } from './dialog.js';
 import { isIOS, isStandalone, probetestFragen } from './config.js';
 import { vorleseWort } from './aussprache-pruefen.js';
@@ -2804,7 +2804,9 @@ export async function authResend() {
 // der Merkliste, wird es vorher hochgeladen; klappt das nicht, warnt der Dialog.
 export async function authLogout() {
   if (getPendingCount() > 0 && isCloudConfirmed() && navigator.onLine !== false) {
-    await Promise.race([flushPendingSync().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+    // Bleibt etwas liegen, war ein anderes Gerät schneller: laden, zusammenführen, hochladen (U-01).
+    const hoch = flushPendingSync().then(() => (getPendingCount() > 0 ? loadFromCloud() : null)).catch(() => {});
+    await Promise.race([hoch, new Promise((r) => setTimeout(r, 4000))]);
   }
   const offen = getPendingCount() > 0;
   const ok = await window.esConfirm({
@@ -2977,25 +2979,41 @@ export async function handleLogin(user) {
   }
 }
 
-// Hart aus der Cloud laden und übernehmen. Vorher offline-Nachzügler hochschieben
-// (nur bei gültigem lokalem Stand → Empty-Write-Schutz), damit der harte Load sie
-// nicht verwirft. Rückgabe: 'ok' | 'new' | 'failed'.
+// Hart aus der Cloud laden und übernehmen. Steht hier noch etwas in der Merkliste, wird
+// es mit dem geladenen Stand zusammengeführt und danach hochgeladen (U-01, 21.12.2026;
+// vorher umgekehrt, und ein Gerät ohne Netz überschrieb den neueren Stand).
+// Rückgabe: 'ok' | 'new' | 'failed'.
 async function loadFromCloud() {
   const uid = window.currentUser?.id;
   if (!uid) return 'failed';
-  if (window.SD?.playerName && getPendingCount() > 0) {
+  const offen = () => !!window.SD?.playerName && getPendingCount() > 0;
+  if (offen() && isCloudConfirmed()) await flushPendingSync().catch(() => {});   // ist die Cloud neuer, schreibt das nichts
+  let res = await cloudLoad(uid);   // ensureFreshToken + Timeout/Retry intern
+  if (res.status === 'new' && offen()) {   // Cloud noch leer, hier wurde schon etwas angelegt
     setCloudConfirmed(true);
     await flushPendingSync().catch(() => {});
+    res = await cloudLoad(uid);
   }
-  const res = await cloudLoad(uid);   // ensureFreshToken + Timeout/Retry intern
-  if (res.status === 'ok')  { adoptCloudState(ausstehendesAnwenden(res.state, window.SD), res.signature); return 'ok'; }
+  if (res.status === 'ok') {
+    const neu = mitGeraetZusammenfuehren(res, window.SD, uid);
+    adoptCloudState(neu.state, res.signature, neu.basisSichern);
+    if (getPendingCount() > 0) await flushPendingSync().catch(() => {});
+    return 'ok';
+  }
   if (res.status === 'new') { setCloudConfirmed(true); return 'new'; }
   return 'failed';
 }
 
-// DIE einzige Stelle, die window.SD aus der Cloud setzt — 1:1, kein Merge.
-function adoptCloudState(state, signature) {
+// U-01: Beim Hochladen fiel auf, dass ein anderes Gerät inzwischen gespielt hat. Im Menü
+// gleich laden, sonst sobald es wieder frei ist (nie mitten in Runde oder Kampf).
+beiNeuerCloud(() => { onAppResume().catch(() => {}); });
+
+// DIE einzige Stelle, die window.SD aus der Cloud setzt — 1:1 (zusammengeführt ist der
+// Stand da schon). basisSichern: legt den gemeinsamen Stand dazu ab (zusammen.js).
+function adoptCloudState(state, signature, basisSichern) {
   window.SD = state;
+  persist(window.SD);
+  basisSichern();
   setCloudConfirmed(true);
   setKnownSig(signature);   // bekannte Cloud-Signatur merken (für Minuten-Check)
   // Einmalige Migration: Schüler-Vokabelsammlungen → „Vokabeln" (Freier Modus).
