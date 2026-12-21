@@ -5,7 +5,7 @@ import { persist } from './storage.js';
 import { markDirty } from './sync.js';
 import { commitDirty } from './dialog.js';
 import { supabase } from './supabase.js';
-import { effectivePct, statKeyFor, wortScore, spellingStand, SP_TEILE } from './stats.js';
+import { statKeyFor, wortScore, spellingStand, SP_TEILE } from './stats.js';
 import { MAX_PRESET_CATEGORIES } from './config.js';
 import { iconHTML } from './pixel-icons.js';
 import { deckUebersichtHTML, zahlenAnimieren, artZeileHTML, zahlHTML, knopfHTML } from './profil-statistik.js';
@@ -335,9 +335,10 @@ function _wordTablesHtml(deck) {
   // 30.11.2026 (Wunsch „ein Ticken schöner, weniger listenhaft“): jede Übungsart
   // als einklappbare Tafel mit Ring und „x von N sicher“; die Wörter stehen darin.
   function makeTable(suf, icon, title) {
-    let sicher = 0;
+    let sicher = 0, punkte = 0;
     const rows = vocab.map(v => {
       const ws = (v._presetId ? presetWs : deck.wordStats) || {};   // neue Sammlung: noch keine wordStats
+      punkte += wortScore(ws, v, suf, v._presetId || null).score;
       const sp = suf === '_sp' ? spStat(ws, v) : null;
       const s = sp ? sp.s : ws[statKeyFor(v.de, v.en, suf, v._presetId || null)];
       const st = sp ? sp.st : wordStatus(s, 3);
@@ -352,7 +353,9 @@ function _wordTablesHtml(deck) {
         : '<span class="vm-st-rf is-leer">– / –</span>';
       return `<div class="vm-st-zeile"><span class="vm-st-en">${window.escHtml(v.en)}</span><span class="vm-st-de">${window.escHtml(v.de)}</span><span>${stand}</span>${rf}</div>`;
     }).join('');
-    const pct = vocab.length ? Math.round(sicher / vocab.length * 100) : 0;
+    // U-19 (Nutzer 21.12.2026): dieselbe Zahl wie auf der Karte im Menü (_modusZeile); wie viele
+    // Wörter sicher sind, steht darunter. Vorher 50 % hier und 79 % dort.
+    const pct = vocab.length ? Math.min(100, Math.round(punkte / vocab.length * 100)) : 0;
     // 1.12.2026 (Nutzer: Deck-Statistik „noch schöner“): wie „So lernst du“ im
     // Profil — Name, Prozent, Balken; nur der runde Knopf rechts sinkt beim Antippen ein.
     return `<details class="fs-tafel vm-st-klapp"><summary class="vm-st-sum">`
@@ -449,11 +452,7 @@ function _wortStand(deck, v) {
   const presetWs = window.SD?.globalPresetStats?.wordStats || {};
   const ws = (v._presetId ? presetWs : deck.wordStats) || {};   // neue Sammlung: noch keine wordStats
   let summe = 0;
-  for (const suffix of ['_mc', '_sp', '_pr']) {
-    if (suffix === '_sp') { summe += wortScore(ws, v, '_sp', v._presetId || null).score; continue; }
-    const st = ws[statKeyFor(v.de, v.en, suffix, v._presetId || null)];
-    if (st && st.asked) summe += effectivePct(st);
-  }
+  for (const suffix of ['_mc', '_sp', '_pr']) summe += wortScore(ws, v, suffix, v._presetId || null).score;   // U-19: vorher Quote statt Punkte
   return Math.round(summe / 3 * 100);
 }
 
