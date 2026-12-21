@@ -10,6 +10,16 @@ import { onAuthChange } from './auth.js';
 let _startupComplete = false;
 // Gesetzt wenn URL-Hash type=recovery enthält ODER Supabase PASSWORD_RECOVERY event feuert
 let _pendingRecovery = (window.location.hash || '').includes('type=recovery');
+// U-10: Link aus der Mail abgelaufen oder schon benutzt (Supabase hängt den Grund an die Adresse)
+let _linkAbgelaufen = /error_code=otp_expired/.test((window.location.hash || '') + (window.location.search || ''));
+function _linkHinweis() {
+  if (!_linkAbgelaufen) return;
+  _linkAbgelaufen = false;
+  try { history.replaceState(history.state, '', window.location.pathname); } catch (e) {}   // nach dem Neuladen nicht noch einmal
+  window.esAlert({ icon: '🔑', title: 'Link abgelaufen', body: window.currentUser
+    ? 'Der Link aus der Mail gilt nicht mehr. Du bist schon angemeldet.'
+    : 'Der Link aus der Mail gilt nicht mehr. Versuch dich anzumelden. Klappt das nicht, tippe auf „Passwort vergessen?“.' });
+}
 // true, solange der "Los geht's"-Gate auf das Tippen wartet
 let _gateOpen = false;
 
@@ -63,9 +73,10 @@ export async function startupSequence() {
   await resolveSession();
 
   if (_pendingRecovery) { _startupComplete = true; showNewPasswordScreen(); return; }
-  if (!window.currentUser) { _startupComplete = true; showScreen('auth-screen'); return; }
+  if (!window.currentUser) { _startupComplete = true; showScreen('auth-screen'); _linkHinweis(); return; }
 
   showStartGate();
+  _linkHinweis();
 }
 
 // ── Ring + Prozentanzeige ein-/ausblenden ──

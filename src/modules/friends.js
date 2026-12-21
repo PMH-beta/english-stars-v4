@@ -24,7 +24,7 @@ export async function searchUsers(q) {
 }
 async function listFriends() {
   const { data, error } = await supabase.rpc('list_friends');
-  if (error) { console.warn('[friends] list_friends:', error.message); return []; }
+  if (error) { console.warn('[friends] list_friends:', error.message); return null; }   // U-11: null = keine Verbindung
   return data || [];
 }
 async function listRequests() {
@@ -221,6 +221,10 @@ async function _loadFriends() {
   const box = document.getElementById('friend-list');
   if (!box) return;
   const friends = await listFriends();
+  if (!friends) {   // U-11: ohne Netz nicht „Noch keine Freunde“ sagen; eine schon geladene Liste bleibt
+    if (!box.querySelector('.fr-zeile')) box.innerHTML = '<div class="fr-leer">Keine Verbindung – versuch es später nochmal.</div>';
+    return;
+  }
   _friendsCache = friends;
   if (!friends.length) {
     box.innerHTML = `<div class="fr-leer">Noch keine Freunde</div>`;

@@ -580,6 +580,11 @@ export function testFortsetzen(p) {
 
 // ── Game Flow ──
 export function startGame(m) {
+  // U-15: leere Sammlung — sonst stünde hier „Modus gemeistert!“.
+  if(!window.isUV&&!window.VOCAB?.length){
+    window.esAlert({ icon:'📚', title:'Noch keine Wörter', body:'Füge zuerst Wörter hinzu, dann kannst du üben.' });
+    return;
+  }
   window.mode=m;
   window.points=0;window.streak=0;window.bestStreak=0;window.totalCorrect=0;
   window.isExamMode=(m==='mixed_vocab');
@@ -1558,6 +1563,7 @@ function saveProgress() {
     persist();
     if(window.currentUser && deck) {
       markDirty('word_stats', deck.id);
+      markDirty('deck', deck.id);   // U-18: Rundenzähler liegen in der Sammlung, sonst nach dem Neustart weg
       if(deck.presetCategories?.length > 0) markDirty('global_preset');
       markDirty('profile');
     }

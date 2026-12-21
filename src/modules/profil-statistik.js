@@ -10,7 +10,7 @@
 // SD.campaign.archiv (Gesamt-Zähler, keine Wörter, nur Zahlen). Das Feld steht
 // in der Whitelist von sync.js (_campaignFrom).
 
-import { wortScore } from './stats.js';
+import { wortScore, statKeyFor, SP_TEILE } from './stats.js';
 import { iconHTML } from './pixel-icons.js';
 import { uvLernstand, uvTrainProgress } from './irregular-game.js';
 import { schuljahrVon, jahrZu } from './schuljahr.js';
@@ -36,8 +36,16 @@ export function archivLesen(c) {
   };
 }
 
+// Welche Wortstände zu einer Übungsart gehören (Rechtschreibung: drei Aufgaben).
+const STAENDE = { vocab: ['_mc'], spelling: SP_TEILE, pronounce: ['_pr'] };
+const _anteil = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : 0; };
+
 // Zahlen EINER Vokabel-Sammlung (für die Anzeige und fürs Archiv).
-function _deckZahlen(deck, presetWs) {
+// U-18 (21.12.2026): Die Rundenzähler eigener Sammlungen gingen bis v4.0.683 bei jedem
+// Neustart verloren, die Antworten je Wort nicht. Darum gilt je Übungsart die größere
+// Zahl. Gespeichert wird nichts: Zwei Geräte zählten eine Nachbuchung sonst doppelt.
+// gesehen: Vorlagen-Wörter teilen ihren Stand über alle Sammlungen, sie zählen einmal.
+function _deckZahlen(deck, presetWs, gesehen = new Set()) {
   const z = { woerter: 0, sicher: 0, angefangen: 0, sicherJe: { vocab: 0, spelling: 0, pronounce: 0 }, cp: {}, serie: 0 };
   const cpd = (deck.categoryProgress && typeof deck.categoryProgress === 'object') ? deck.categoryProgress : {};
   for (const m of MODI) {
@@ -45,12 +53,20 @@ function _deckZahlen(deck, presetWs) {
     z.cp[m] = { p: _n(x.played), c: Math.min(_n(x.correct), _n(x.played)) };
     z.serie = Math.max(z.serie, _n(x.bestStreak));
   }
+  const summe = { vocab: { p: 0, c: 0 }, spelling: { p: 0, c: 0 }, pronounce: { p: 0, c: 0 } }, eigene = new Set();
   for (const v of (Array.isArray(deck.vocab) ? deck.vocab : [])) {
     if (!v || typeof v !== 'object') continue;
     const pid = v._presetId || null;
     const ws = pid ? presetWs : (deck.wordStats || {});
+    const schon = pid ? gesehen : eigene;
     let alle = true, irgendwas = false;
     for (const m of Object.keys(SUF)) {
+      for (const suf of STAENDE[m]) {
+        const k = statKeyFor(v.de, v.en, suf, pid), s = ws[k];
+        if (!s || schon.has(k)) continue;
+        schon.add(k);
+        summe[m].p += _anteil(s.asked); summe[m].c += _anteil(s.correct);
+      }
       const w = wortScore(ws, v, SUF[m], pid);
       if (w.mastered) z.sicherJe[m]++; else alle = false;
       if (w.gefragt) irgendwas = true;
@@ -58,6 +74,10 @@ function _deckZahlen(deck, presetWs) {
     z.woerter++;
     if (alle) z.sicher++;
     else if (irgendwas) z.angefangen++;
+  }
+  for (const m of Object.keys(summe)) {
+    const p = _n(summe[m].p);
+    if (p > z.cp[m].p) z.cp[m] = { p, c: Math.min(_n(summe[m].c), p) };
   }
   return z;
 }
@@ -111,9 +131,10 @@ export function statistikZahlen(SD, jahr = null) {
     cp: Object.fromEntries(MODI.map((m) => [m, { ...a.cp[m] }])),
     sammlungen: a.decks, geloescht: a.decks, fertig: 0, offen: 0,
   };
+  const gesehen = new Set();
   for (const d of decks) {
     if (_mode(d) !== 'free') continue;
-    const dz = _deckZahlen(d, presetWs);
+    const dz = _deckZahlen(d, presetWs, gesehen);
     z.sammlungen++;
     if (dz.woerter && dz.sicher === dz.woerter) z.fertig++; else z.offen++;
     z.woerter += dz.woerter; z.sicher += dz.sicher; z.serie = Math.max(z.serie, dz.serie);

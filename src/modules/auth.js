@@ -1,6 +1,7 @@
 // src/modules/auth.js
 import { supabase } from './supabase.js';
 
+const KEIN_NETZ = 'Keine Verbindung. Bitte Internet prüfen.';
 const ERR_MAP = {
   'Invalid login credentials':  'E-Mail oder Passwort falsch.',
   'User already registered':    'Diese E-Mail ist bereits registriert.',
@@ -9,14 +10,30 @@ const ERR_MAP = {
   'Unable to validate email address: invalid format': 'Ungültige E-Mail-Adresse.',
   'signup disabled':            'Registrierung momentan deaktiviert.',
   'issued at future':           'Systemuhr nicht synchron. Bitte Datum/Uhrzeit prüfen.',
+  // U-09 (21.12.2026): was Supabase und der Browser sonst auf Englisch melden.
+  'Failed to fetch':            KEIN_NETZ,   // Chrome
+  'Load failed':                KEIN_NETZ,   // Safari
+  'NetworkError':               KEIN_NETZ,   // Firefox
+  'email rate limit':           'Es wurden gerade zu viele Mails verschickt. Versuch es in einer Stunde noch einmal.',
+  'rate limit':                 'Zu viele Versuche. Warte ein paar Minuten.',
+  'should be different from the old password': 'Das ist dein altes Passwort. Nimm ein neues.',
+  'Auth session missing':       'Der Link ist abgelaufen. Fordere einen neuen an.',
+  'Password should':            'Das Passwort ist zu einfach. Nimm ein längeres mit Zahlen.',
+  'Password is known to be weak': 'Das Passwort ist zu einfach. Nimm ein längeres mit Zahlen.',
+  'Error sending':              'Die Mail konnte nicht verschickt werden. Versuch es später noch einmal.',
+  'is invalid':                 'Ungültige E-Mail-Adresse.',
 };
 
 function mapErr(msg) {
   if (!msg) return 'Unbekannter Fehler.';
+  const klein = String(msg).toLowerCase();
+  const warten = /only request this after (\d+) second/.exec(klein);
+  if (warten) return `Bitte warte noch ${warten[1]} ${warten[1] === '1' ? 'Sekunde' : 'Sekunden'}.`;
   for (const [key, val] of Object.entries(ERR_MAP)) {
-    if (msg.includes(key)) return val;
+    if (klein.includes(key.toLowerCase())) return val;
   }
-  return msg;
+  console.warn('[auth] ohne Übersetzung:', msg);
+  return 'Das hat nicht geklappt. Versuch es gleich noch einmal.';
 }
 
 function _redirectTo() {

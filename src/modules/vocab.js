@@ -126,6 +126,10 @@ export function openVocabManager(deckId) {
   }
 }
 
+// Startreiter: die Liste, sobald eine Sammlung Wörter hat (U-22, Nutzer 21.12.2026);
+// leer oder neu angelegt weiter der Scan (10.11.2026).
+const _startReiter = () => (!window._draftDeck && (_vmDeck()?.vocab || []).some((v) => !v._presetId) ? 'list' : 'scan');
+
 function _renderVmTabsForMode() {
   const mode = window.SD?.activeMode || 'free';
   const tabsEl = document.querySelector('.vm-tabs');
@@ -146,7 +150,7 @@ function _renderVmTabsForMode() {
         <button class="vm-tab" data-tab="add" onclick="vmTab('add')">Hinzufügen</button>
         <button class="vm-tab" data-tab="list" onclick="vmTab('list')">Liste<span id="vm-count" class="vm-count">0</span></button>
       `;
-      vmTab('scan');   // Startreiter Scan (10.11.2026)
+      vmTab(_startReiter());
     } else {
       tabsEl.innerHTML = '';
     }
@@ -158,7 +162,7 @@ function _renderVmTabsForMode() {
       <button class="vm-tab" data-tab="add" onclick="vmTab('add')">Hinzufügen</button>
       <button class="vm-tab" data-tab="list" onclick="vmTab('list')">Liste<span id="vm-count" class="vm-count">0</span></button>
     `;
-    vmTab('scan');   // Startreiter Scan (10.11.2026)
+    vmTab(_startReiter());
   }
   _updateVmCount();
   // Umbenennen sitzt direkt unter dem Sammlungsnamen (siehe openVocabManager).
@@ -1333,7 +1337,7 @@ export async function renderPresetsTab() {
   const claimed = _getClaimedPresets();
 
   if (categories.length === 0) {
-    pane.innerHTML = '<div class="vm-empty">Noch keine Vorlagen verfügbar.</div>';
+    pane.innerHTML = '<div class="vm-empty">Keine Verbindung. Bitte Internet prüfen.</div>';
     return;
   }
 

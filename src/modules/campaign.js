@@ -216,6 +216,19 @@ export function isModeComplete(prog) {
   return !!prog && prog.total > 0 && prog.mastered === prog.total;
 }
 
+// Wie viele Übungsarten noch einen Taler bringen können (U-20): Ist keine mehr offen,
+// hilft „Bring … auf 100 %“ nicht, dann braucht es eine neue Sammlung.
+function _offeneUebungsarten() {
+  const geholt = new Set(_camp().claimed);
+  let n = 0;
+  for (const [id, deck] of Object.entries(window.SD?.decks || {})) {
+    const mode = deck?.mode || 'free';
+    if (mode === 'free' && (deck.vocab?.length || 0) >= TALER_MIN_WOERTER) n += TALER_MODES.filter((m) => !geholt.has(id + '|' + m.key)).length;
+    else if (mode === 'training' && deck.vocab?.length) n += TALER_TRAIN_DISCS.filter((t) => !geholt.has(id + '|' + t.key)).length;
+  }
+  return n;
+}
+
 // Prüft alle Vokabeln-Decks × 3 Arten und schreibt neu-fertige in claimed. Idempotent →
 // zählt auch bestehenden Fortschritt rückwirkend. Räumt alte (Kategorie-)Claims weg.
 export async function refreshClaimedTaler() {
@@ -914,9 +927,9 @@ function _startScreenHtml() {
       ${canStart ? '<div class="p-kstart-text" style="margin-top:3px">Verlierst du, ist der Einsatz weg.</div>' : ''}
       <div class="p-kstart-taler"><span>Deine Taler</span><b>${iconHTML('coin', 14)}${avail}</b></div>
       <button onclick="startCampaignRun()" ${canStart ? '' : 'disabled'} class="p-kstart-btn${canStart ? '' : ' is-aus'}">${iconHTML(canStart ? 'coin' : 'lock', 14)}Kampagne starten · ${STAKE_COST} Taler</button>
-      ${canStart ? '' : `<div class="p-kstart-fehlt">${fehlt === 1
-        ? 'Dir fehlt 1 Taler. Bring eine Übungsart auf 100 %.'
-        : `Dir fehlen ${fehlt} Taler. Bring ${fehlt} Übungsarten auf 100 %.`}</div>`}
+      ${canStart ? '' : `<div class="p-kstart-fehlt">${fehlt === 1 ? 'Dir fehlt 1 Taler.' : `Dir fehlen ${fehlt} Taler.`} ${_offeneUebungsarten() < fehlt
+        ? `Leg eine neue Sammlung mit mindestens ${TALER_MIN_WOERTER} Wörtern an.`
+        : fehlt === 1 ? 'Bring eine Übungsart auf 100 %.' : `Bring ${fehlt} Übungsarten auf 100 %.`}</div>`}
     </div>`;
   }
   return _vorschauHtml() + box;

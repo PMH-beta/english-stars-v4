@@ -57,13 +57,33 @@ function _halter(sel, obenVorher) {
   };
 }
 
+// Geht die angetippte Karte weit unten auf, lagen ihre Knöpfe unter dem Bildschirmrand,
+// und es sah aus, als passiere nichts (U-21, Nutzer 21.12.2026). Die Seite rutscht dann so
+// weit mit, dass die Karte ganz zu sehen ist, höchstens bis ihr Kopf oben ankommt.
+const RAND_OBEN = 56, RAND_UNTEN = 16;   // oben liegt der farbige Kopf der Seite
+// obenBild: wo die Karte vor dem Umbau im Bild stand und durch _halter auch bleibt.
+function _mitzug(sel, hoeheVorher, obenBild = null) {
+  const el = sel && document.querySelector(sel);
+  if (!el) return null;
+  const r = el.getBoundingClientRect(), oben = obenBild ?? r.top;   // schon neu gezeichnet: volle Höhe
+  if (r.height - hoeheVorher < 1) return null;
+  const weit = Math.min(oben + r.height + RAND_UNTEN - window.innerHeight, oben - RAND_OBEN);
+  if (weit < 1) return null;
+  let schon = 0;
+  return (anteil) => {
+    const y0 = window.scrollY;
+    window.scrollBy(0, Math.round(weit * anteil) - schon);
+    schon += Math.round(window.scrollY - y0);
+  };
+}
+
 // Solange eine Karte wächst oder schrumpft, verschiebt der Browser den Scroll nicht
 // selbst (Scroll-Anker) — das übernimmt _halter, sonst ruckt es doppelt.
 const _anker = (an) => { for (const e of [document.documentElement, document.body]) e.style.overflowAnchor = an ? '' : 'none'; };
 
 // liste: [{ k: Element, h0, h1 }] in Dokument-Reihenfolge. danach läuft am Ende,
 // bevor die feste Höhe fällt.
-function _animiere(liste, danach, halten) {
+function _animiere(liste, danach, halten, mitzug) {
   // Alles nach der ersten Karte kann sich bewegen; was sich wirklich bewegt (auch
   // durch den Scroll-Ausgleich), verwischt — gemessen, nicht gerechnet.
   const folgende = liste.length ? _folgende(liste[0].k) : [];
@@ -80,12 +100,14 @@ function _animiere(liste, danach, halten) {
     for (const x of liste) { x.k.style.height = ''; x.k.style.overflow = ''; }
     for (const s of folgende) loescheUnschaerfe(s);
     if (halten) halten();
+    if (mitzug) mitzug(1);
     _anker(true);
   };
   const bild = (jetzt) => {
     const t = jetzt - t0;
     for (const x of liste) x.k.style.height = (x.h0 + (x.h1 - x.h0) * sanft(Math.min(1, t / DAUER))) + 'px';
     if (halten) halten();
+    if (mitzug) mitzug(sanft(Math.min(1, t / DAUER)));
     if (t < DAUER) raf = requestAnimationFrame(bild); else fertig();
   };
   raf = requestAnimationFrame(bild);
@@ -119,7 +141,8 @@ export function weichUmbauen(sel, umbau, halte) {
   if (_lauf) _lauf.fertig();
   const fest = halte && document.querySelector(halte);
   const obenVorher = fest ? fest.getBoundingClientRect().top + window.scrollY : null;
-  if (ruhig()) { umbau(); _halter(halte, obenVorher)?.(); return; }
+  const hoeheVorher = fest ? fest.getBoundingClientRect().height : 0, obenBild = fest ? fest.getBoundingClientRect().top : null;
+  if (ruhig()) { umbau(); _halter(halte, obenVorher)?.(); _mitzug(halte, hoeheVorher)?.(1); return; }
   const alt = [...document.querySelectorAll(sel)];
   const vorher = alt.map((k) => k.getBoundingClientRect().height);
   umbau();
@@ -127,9 +150,10 @@ export function weichUmbauen(sel, umbau, halte) {
   if (!vorher.length || karten.length !== vorher.length) { _halter(halte, obenVorher)?.(); return; }
   const geaendert = karten.map((k, i) => ({ k, h0: vorher[i], h1: k.getBoundingClientRect().height, alt: alt[i] }))
     .filter((x) => Math.abs(x.h1 - x.h0) >= 1);
+  const mitzug = _mitzug(halte, hoeheVorher, obenBild);   // vor dem Leihen: das macht zugehende Karten wieder hoch
   const geliehen = _altenInhaltLeihen(geaendert);
   const halten = _halter(halte, obenVorher);
-  if (geaendert.length) _animiere(geaendert, () => geliehen.forEach((c) => c.remove()), halten); else halten?.();
+  if (geaendert.length) _animiere(geaendert, () => geliehen.forEach((c) => c.remove()), halten, mitzug); else halten?.();
 }
 
 // Klappkarten (<details>, z. B. Fortschritt-Seite, „Wörter anzeigen“): der Browser
