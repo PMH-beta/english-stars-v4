@@ -2097,6 +2097,22 @@ export function showEinstellungen() {
       : zeile('Nicht eingeloggt', 'Damit lernst du auf allen Geräten weiter',
           '<button onclick="showAuth()" class="pf-cloud-knopf">Anmelden</button>');
   }
+  fehlerZeigen();
+}
+
+// Die letzten Fehler dieses Geräts klein ganz unten, damit ein Screenshot reicht
+// (Entscheidung 21.12.2026; gemerkt wird in index.html). Nach 14 Tagen verschwinden sie.
+function fehlerZeigen() {
+  const el = document.getElementById('pf-fehler');
+  if (!el) return;
+  let liste = [];
+  try { liste = JSON.parse(localStorage.getItem('es_fehler') || '[]'); } catch (e) {}
+  liste = (Array.isArray(liste) ? liste : []).filter((f) => f && f.m && Date.now() - f.t < 14 * 86400000);
+  el.style.display = liste.length ? '' : 'none';
+  el.innerHTML = liste.length ? '<div class="pf-fehler-titel">Letzte Fehler</div>' + liste.map((f) => {
+    const wann = new Date(f.t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return `<div>${window.escHtml(`${wann} · ${f.v} · ${f.m}${f.n > 1 ? ` (${f.n}×)` : ''}`)}</div>`;
+  }).join('') : '';
 }
 
 // Charakter-Editor (1.9, 1.10, 8.4–8.12). Bearbeitet wird ein Entwurf

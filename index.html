@@ -343,6 +343,8 @@
 
   <!-- CLOUD-KONTO — gefüllt durch showEinstellungen() -->
   <div id="prof-cloud-section" class="pf-cloud"></div>
+  <!-- LETZTE FEHLER (21.12.2026): nur wenn es welche gab, statt des roten Kastens -->
+  <div id="pf-fehler" class="pf-fehler" style="display:none"></div>
   </div>
 </div>
 
@@ -612,9 +614,26 @@
      Tesseract beim Scannen, Vosk bei der Aussprache-Übung. -->
 <script>
 // ── Globaler Fehler-Anzeiger ──
+// Der rote Kasten kommt nur am Test-Rechner. In der echten App sieht ihn niemand mehr:
+// Jeder Fehler wird nur auf dem Gerät gemerkt (es_fehler, die letzten 5) und steht klein
+// ganz unten in den Einstellungen (Entscheidung 21.12.2026, ui.js fehlerZeigen).
 (function(){
   let box=null;
+  const TEST=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  function merken(msg){
+    let l=[];
+    try{ const alt=JSON.parse(localStorage.getItem('es_fehler')||'[]'); if(Array.isArray(alt)) l=alt; }catch(e){}
+    try{
+      const m=msg.slice(0,300), v=window.APP_VERSION||'';
+      const da=l.findIndex(f=>f&&f.m===m&&f.v===v);
+      const n=da>=0?(l.splice(da,1)[0].n||1)+1:1;
+      l.unshift({t:Date.now(),v,m,n});
+      localStorage.setItem('es_fehler',JSON.stringify(l.slice(0,5)));
+    }catch(e){}
+  }
   function show(msg){
+    merken(msg);
+    if(!TEST) return;
     if(!box){
       box=document.createElement('div');
       box.style.cssText='position:fixed;top:0;left:0;right:0;background:#ffd0d0;border-bottom:3px solid #b00;color:#900;padding:8px 12px;font:11px monospace;z-index:99999;max-height:30vh;overflow:auto;white-space:pre-wrap;';
