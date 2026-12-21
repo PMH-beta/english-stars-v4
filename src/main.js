@@ -458,7 +458,9 @@ document.addEventListener('dragstart', (e) => { if (e.target && e.target.tagName
   // den Fokus selbst auf seinen Knopf setzt (Nutzer 18.12.2026, „Viereck“). Textfelder
   // behalten ihre Fokus-Anzeige (style.css, html.tastatur).
   const tastatur = (an) => document.documentElement.classList.toggle('tastatur', an);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) tastatur(true); }, true);
+  // Füllt der Passwort-Manager die Anmeldung aus, schickt Chrome je Feld ein keydown OHNE
+  // key — daher das ?. (Nutzer 21.12.2026: roter Fehlerkasten oben).
+  document.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key?.startsWith('Arrow')) tastatur(true); }, true);
   document.addEventListener('pointerdown', () => tastatur(false), true);
   const SEL = 'button, a[href], summary, [onclick], [role="button"]';
   const MOVE_TOL = 10;              // ab so vielen px gilt die Geste als Ziehen/Scrollen
