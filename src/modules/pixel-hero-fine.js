@@ -530,21 +530,26 @@ const PET_HALS={
 // Band rot, bei rötlichem oder rosa Fell blau (sonst verschwindet es); Beutel aus hellem Stoff, bei hellem Fell aus Leder.
 const _fell=c=>{const n=parseInt(String(c).slice(1,7),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
  let h=0;if(d)h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return {h:h*60,s:mx?d/mx:0,l:.299*r+.587*g+.114*b};};
-function petZubehoer(S,kind,zub,col){const N=PET_HALS[kind];if(!N)return;const [zt,zw]=zub.split(':'),m=zw==='pp'?'gold':'steel',[a,c,b,[hx,hy],vorn]=N,Q=[a,c,b];
+function petZubehoer(S,kind,zub,col){const N=PET_HALS[kind];if(!N)return;const [zt,zw]=zub.split(':'),m=zw==='pp'?'gold':'steel',[a,c,b,[ox,oy],vorn]=N,Q=[a,c,b];
+ // Kampfansicht der Tiere von vorn (21.12.2026): Anhänger, Schlitz und Verschluss wandern gemeinsam 3 px zum Gegner. Vorher rechnete turned() jedes
+ // Teil einzeln um, dann saß der Schlitz neben dem Glöckchen. nw = nicht umrechnen, side = nie hinter dem Körper, px(…,1) = Pixel fest.
+ const dr=vorn&&S.gedreht,o=dr?{nw:1,side:-1}:undefined,fx=dr?1:0,hx=ox+(dr?3:0);
+ // Anhänger höher setzen, wenn er sonst unten aus dem Bild ragt (21.12.2026: Schleim, Maus, Frosch waren angeschnitten).
+ const hy=Math.min(oy,39-({halsband:4.5,gloeckchen:5.1,pfeife:5.4,futterbeutel:6.5}[zt]||0));
  // Von vorn (vorn=1) ist das Band etwas schmaler, damit es unter dem Gesicht nicht wie ein Mund wirkt. Roter Papagei: Flügel sind blau, Band darum braun.
  const f=_fell(col||'#888888'),rot=f.s>.3&&(f.h<28||f.h>320),B=rot?(kind.startsWith('papagei')?'leather':'ice'):'red',X=Math.round(hx),Y=Math.round(hy);
  // Halsband: breites Lederband mit zwei Nieten und runder Marke.
- if(zt==='halsband'){S.bez(Q,vorn?1.05:1.25,vorn?1.05:1.25,B);S.px(m+':4',[.18,.82].map(t=>bezPt(Q,t).map(Math.round)));
-  S.ell(hx,hy+2.4,2.1,2.1,m);S.px(m+':5',[[X-1,Y+1]]).px(m+':1',[[X,Y+3]]);return;}
- S.bez(Q,vorn?.7:.8,vorn?.7:.8,B);
+ if(zt==='halsband'){S.bez(Q,vorn?1.05:1.25,vorn?1.05:1.25,B,o);S.px(m+':4',[.18,.82].map(t=>bezPt(Q,t).map(Math.round)),fx);
+  S.ell(hx,hy+2.4,2.1,2.1,m,o);S.px(m+':5',[[X-1,Y+1]],fx).px(m+':1',[[X,Y+3]],fx);return;}
+ S.bez(Q,vorn?.7:.8,vorn?.7:.8,B,o);
  // Glöckchen: runde Schelle mit Schlitz quer und Loch darunter (wie am Katzenhalsband).
- if(zt==='gloeckchen'){S.ell(hx,hy+2.7,2.4,2.4,m);S.px('void:1',[[X-1,Y+3],[X,Y+3],[X+1,Y+3],[X,Y+4]]).px(m+':5',[[X-1,Y+1]]);return;}
+ if(zt==='gloeckchen'){S.ell(hx,hy+2.7,2.4,2.4,m,o);S.px('void:1',[[X-1,Y+3],[X,Y+3],[X+1,Y+3],[X,Y+4]],fx).px(m+':5',[[X-1,Y+1]],fx);return;}
  // Pfeife (Trillerpfeife): runde Kammer, links das flache Mundstück, oben am Übergang das dunkle Fenster.
- if(zt==='pfeife'){S.rect(hx-4.6,hy+1.4,hx-1,hy+2.4,m).ell(hx+1.4,hy+3,2.6,2.4,m);
-  S.px('void:1',[[X,Y+1],[X,Y+2]]).px(m+':5',[[X+1,Y+2],[X-3,Y+2]]);return;}
+ if(zt==='pfeife'){S.rect(hx-4.6,hy+1.4,hx-1,hy+2.4,m,o).ell(hx+1.4,hy+3,2.6,2.4,m,o);
+  S.px('void:1',[[X,Y+1],[X,Y+2]],fx).px(m+':5',[[X+1,Y+2],[X-3,Y+2]],fx);return;}
  // Futterbeutel: bauchiger Beutel, oben zugebunden, mit Metallschließe.
- if(zt==='futterbeutel'){const P=f.l>.62?'leather':'cream';S.ell(hx,hy+3.8,2.8,2.7,P).poly([[hx-1.6,hy+.4],[hx+1.6,hy+.4],[hx+2.2,hy+1.8],[hx-2.2,hy+1.8]],P);
-  S.rect(hx-1.8,hy+1.6,hx+.8,hy+1.8,m);S.px(m+':4',[[X,Y+4]]).px(P+':5',[[X-2,Y+3]]);}}
+ if(zt==='futterbeutel'){const P=f.l>.62?'leather':'cream';S.ell(hx,hy+3.8,2.8,2.7,P,o).poly([[hx-1.6,hy+.4],[hx+1.6,hy+.4],[hx+2.2,hy+1.8],[hx-2.2,hy+1.8]],P,o);
+  S.rect(hx-1.8,hy+1.6,hx+.8,hy+1.8,m,o);S.px(m+':4',[[X,Y+4]],fx).px(P+':5',[[X-2,Y+3]],fx);}}
 // Fliegende Gefährten (18.12.2026, Nutzer: „die Biene, die Eule, der Adler, Fledermaus … in der Luft fliegen … ganz leichte Animation mit den Flügeln.
 // Die fliegen neben einem. Und im Kampf auch“; Auswahl „Alle mit Flügeln“): Flugbild in derselben 40er-Leinwand, nur höher gezeichnet (unterstes Pixel
 // ≈ 10 px über dem Boden). So gelten Schatten (schwebend), Bühne, Kampf und Umfallen unverändert. f = Flügel: 0 oben, 1 Mitte, 2 unten.
@@ -815,7 +820,7 @@ function buildAll(gears){const O={};const put=(k,img)=>O[k]=enc(img);
  PETS.forEach(([k],a)=>{if(PET_TURN[k])PETS[a][2].forEach((col,b)=>put('Pr'+a+'_'+b,petFacing(k,col,1)));});
  return O;}
 
-function turned(fn,dir,deg,op){deg=deg||34;op=Object.assign({sort:true},op||{});const calls=[];let W=0,H=0;const P={};
+function turned(fn,dir,deg,op){deg=deg||34;op=Object.assign({sort:true},op||{});const calls=[];let W=0,H=0;const P={gedreht:1};
  ['ell','rect','poly','path','cap','bez','add','erase','eraseEll','px','line','lineIn','dot','style','mark'].forEach(k=>{P[k]=(...a)=>{calls.push([k,a]);return P;};});
  const real=Sprite;let ret;Sprite=(w,h)=>{W=w;H=h;return P;};try{ret=fn();}finally{Sprite=real;}
  if(!W)return null;
@@ -865,7 +870,7 @@ function turned(fn,dir,deg,op){deg=deg||34;op=Object.assign({sort:true},op||{});
     const hs2=h.hset,cl=o2.clip;o2.clip=(x,y)=>hs2.has(Math.floor(y)*W+Math.floor(x))&&(!cl||cl(x,y));
     S.add((x,y)=>s.t(inv(x),y),s.m,o2,[nx-(fx-s.bb[0])*kk-1,s.bb[1],nx+(s.bb[2]-fx)*kk+1,s.bb[3]]);return;}
    if(k==='style'){S.style(a[0]);return;}if(k==='mark'){S.mark(a[0]);return;}if(k==='erase'){S.erase(a[0]);return;}if(k==='eraseEll'){S.eraseEll(a[0],a[1],a[2],a[3]);return;}
-   if(k==='px'){const out=[];a[1].forEach(([x,y])=>{const q=mp(x,y);if(q)out.push(q);});S.px(a[0],out);return;}
+   if(k==='px'){if(a[2]){S.px(a[0],a[1]);return;}const out=[];a[1].forEach(([x,y])=>{const q=mp(x,y);if(q)out.push(q);});S.px(a[0],out);return;}
    if(k==='line'||k==='lineIn'){const p0=mp(a[0],a[1]),p1=mp(a[2],a[3]);if(!p0||!p1)return;if(k==='line')S.line(p0[0],p0[1],p1[0],p1[1],a[4]);else S.lineIn(p0[0],p0[1],p1[0],p1[1],a[4],a[5]);return;}
    if(k==='dot'){const [cx,cy,rx,ry,c]=a;const h=hostPt(cx,cy);if(!h){S.dot(cx,cy,rx,ry,c);return;}if(h.far){S.dot(cx+fdx,cy+fdy,rx,ry,c);return;}const r=mapX(h,cx,cy);if(!r)return;S.dot(r.x,cy,Math.max(.6,rx*r.k),ry,c);}});
   return S.render();};
@@ -1153,10 +1158,17 @@ export function petFlugFrames(kind, color, anim = 'idle') {
   else if (anim === 'win') out = [0, 2, 0, 2].map((f, i) => flugFrame(bild(f), 0, [0, -3, -4, -1][i], [1, .75, .7, .9][i], false, sh));
   else {
     // Niederlage: Blitz noch in Flughöhe, dann fällt er (Aufbäumen 2/3, Flug 1/3 der Höhe) und bleibt liegen wie die anderen.
-    out = petFrames(bild(FLUG_RUHE), anim, petPosesC(kind, color));
+    out = petFrames(bild(FLUG_RUHE), anim, _amBoden(petPosesC(kind, color), Math.floor(sh.cy - sh.ry) + 1));
     if (anim === 'die') [FLUG_HOCH, Math.round(FLUG_HOCH * 2 / 3), Math.round(FLUG_HOCH / 3)].forEach((d, i) => { out[i] = _heben(out[i], d); });
   }
   return (_FL[k] = out);
+}
+// Liegebild bis zum Schatten absenken (21.12.2026): Biene und Fledermaus schwebten beim K.O. 5 px darüber, weil ihr Stehbild schon in der Luft ist.
+function _amBoden(P, boden) {
+  const D = P && P.down; if (!D) return P;
+  let u = -1; for (let i = D.col.length - 1; i >= 0 && u < 0; i--) if (D.col[i]) u = Math.floor(i / D.w);
+  const d = boden - ((D.oy || 0) + u);
+  return d > 1 ? { ...P, down: { ...D, oy: (D.oy || 0) + d } } : P;
 }
 // Bild d Pixel anheben (oben d Zeilen Rand dazu), der Schatten bleibt am Boden.
 function _heben(fr, d) {
