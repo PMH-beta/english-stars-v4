@@ -61,8 +61,11 @@ function dist(m,W,H){const d=new Float32Array(W*H);for(let i=0;i<W*H;i++)d[i]=m[
 function Sprite(W,H){
  const N=W*H,vis=new Int16Array(N).fill(-1),parts=[],groups={},deco=[];let zc=0;const S={W,H};
  S.add=(test,m,o,bb)=>{o=o||{};let p;if(o.g!==undefined&&groups[o.g]!==undefined)p=parts[groups[o.g]];else{p={id:parts.length,m,o,mask:new Uint8Array(N)};parts.push(p);if(o.g!==undefined)groups[o.g]=p.id;}
+  // auf (21.12.2026, Halsband): nur dort, wo schon Körper ist, plus 1 px Rand – so reicht das Band von Kante zu Kante.
+  const da=o.auf?vis.slice():null,liegt=(x,y)=>da[y*W+x]>=0||(x>0&&da[y*W+x-1]>=0)||(x<W-1&&da[y*W+x+1]>=0)||(y>0&&da[(y-1)*W+x]>=0)||(y<H-1&&da[(y+1)*W+x]>=0);
   p.z=zc++;const x0=Math.max(0,Math.floor(bb[0])),y0=Math.max(0,Math.floor(bb[1])),x1=Math.min(W-1,Math.ceil(bb[2])),y1=Math.min(H-1,Math.ceil(bb[3]));
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const cx=x+.5,cy=y+.5;if(o.clip&&!o.clip(cx,cy))continue;if(test(cx,cy)){const i=y*W+x;p.mask[i]=1;vis[i]=p.id;}}return S;};
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const cx=x+.5,cy=y+.5;if(o.clip&&!o.clip(cx,cy))continue;if(da&&!liegt(x,y))continue;if(test(cx,cy)){const i=y*W+x;p.mask[i]=1;vis[i]=p.id;}}
+  if(da)for(const d of deco)d[2]=d[2].filter(([x,y])=>x<0||y<0||x>=W||y>=H||!p.mask[y*W+x]);return S;};
  S.ell=(cx,cy,rx,ry,m,o)=>S.add((x,y)=>((x-cx)/rx)**2+((y-cy)/ry)**2<=1,m,o,[cx-rx-1,cy-ry-1,cx+rx+1,cy+ry+1]);
  S.rect=(a,b,c,d,m,o)=>S.add((x,y)=>x>=a&&x<=c+1&&y>=b&&y<=d+1,m,o,[a-1,b-1,c+1,d+1]);
  S.poly=(P,m,o)=>{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);return S.add((x,y)=>inPoly(P,x,y),m,o,[Math.min(...xs)-1,Math.min(...ys)-1,Math.max(...xs)+1,Math.max(...ys)+1]);};
@@ -506,49 +509,56 @@ function fitSprite(S,f){if(!f)return S;const k=f.k||1,dx=f.dx||0,dy=f.dy||0,cx=2
  P.eraseEll=(x,y,rx,ry)=>{S.eraseEll(X(x),y+dy,rx*k,ry);return P;};P.px=(c,l)=>{S.px(c,l.map(p=>[Math.floor(X(p[0]+.5)),p[1]+dy]));return P;};
  P.line=(a,b,c,d,col)=>{S.line(Math.round(X(a)),b+dy,Math.round(X(c)),d+dy,col);return P;};P.lineIn=(a,b,c,d,col,m)=>{S.lineIn(Math.round(X(a)),b+dy,Math.round(X(c)),d+dy,col,m);return P;};
  P.dot=(x,y,rx,ry,c)=>{S.dot(X(x),y+dy,rx*k,ry,c);return P;};P.render=()=>S.render();return P;}
-// Gefährten-Zubehör, überarbeitet 18.12.2026 (Nutzer: „die Halsbänder … sitzen nicht richtig am Hals … teilweise zu klein, teilweise an der
-// falschen Position, teilweise nicht am Hals … für alle Teile, die es gibt“). Je Tierart [a, c, b, p]: Band als Bogen von a über c nach b, p = Öse
-// des Anhängers. Seitlich liegt das Band als Bogen dicht unter dem Kopf vom Nacken zur Kehle (_halsBogen auf dem Kopf-Umriss), von vorn als flacher
-// Bogen mit Abstand unter Schnauze bzw. Schnabel, damit es nicht wie ein Mund wirkt. 'kind~' = Flugbild. Die Bandfarbe richtet sich nach dem Fell.
-const _halsBogen=(hx,hy,rx,ry,t1,t2,e=.6,tp=t1+6)=>{const q=t=>{const r=t*Math.PI/180;return [hx+(rx+e)*Math.cos(r),hy+(ry+e)*Math.sin(r)];},a=q(t1),b=q(t2),m=q((t1+t2)/2);
- return [a,[2*m[0]-(a[0]+b[0])/2,2*m[1]-(a[1]+b[1])/2],b,q(tp)];};
-const PET_HALS={
- wolf:_halsBogen(29,17.5,7,6.4,100,148),fuchs:_halsBogen(29,17.5,7,6.4,100,148),katze:_halsBogen(29.5,19,7.4,6.8,104,142),
- drache:_halsBogen(29,18.5,7,6.2,100,142),hase:_halsBogen(27,21,6.4,5.8,98,150),maus:_halsBogen(27,28.6,5.6,5,100,162),
- welpe:_halsBogen(27.6,20.6,7,6.4,96,140),axolotl:_halsBogen(28.5,25,7.4,6.4,96,168),gecko:_halsBogen(29,27,6.2,4.9,100,176),
- igel:_halsBogen(28.2,31.5,5.6,4.6,140,250,.6,196),biene:_halsBogen(28.5,24,5,5,100,206),schildkroete:_halsBogen(34,27,4.6,4.2,112,232),
- adler:_halsBogen(23,14,6.2,5.6,64,170,.4,72),papagei:_halsBogen(22,15,5.8,5.4,58,172,.4,66),
- schlange:[[30.2,19.6],[27.2,21.4],[24.2,18.8],[28.6,20.4]],
- eule:[[11.6,29],[20,32.4],[28.4,29],[20,30.6],1],krake:[[11.6,25.4],[20,29],[28.4,25.4],[20,27.2],1],
- frosch:[[12,31.4],[20,34.6],[28,31.4],[20,32.6],1],pinguin:[[12.4,26.6],[20,29.8],[27.6,26.6],[20,28],1],
- baer:[[12.8,23.2],[20,26.6],[27.2,23.2],[20,24.8],1],panda:[[12.8,23.2],[20,26.6],[27.2,23.2],[20,24.8],1],
- hamster:[[10.6,29.6],[20,33.6],[29.4,29.6],[20,31.4],1],fledermaus:[[14,28.2],[20,31.6],[26,28.2],[20,29.8],1],
- schleim:[[8.8,33.6],[20,38],[31.2,33.6],[20,35.2],1],
- 'eule~':[[11.6,21.4],[20,25.4],[28.4,21.4],[20,23.4],1],'fledermaus~':[[14.4,22],[20,25.6],[25.6,22],[20,23.8],1],
- 'adler~':[[14.6,13.8],[20,19.4],[25.4,13.8],[20,16.8],1],'papagei~':[[15.4,13],[20,18.6],[24.6,13],[20,15.8],1],
- 'biene~':_halsBogen(28.5,16,5,5,100,206),'drache~':_halsBogen(29,13.5,7,6,100,142)};
+// Gefährten-Zubehör, Band neu 21.12.2026 (Nutzer: „die Halsbänder … irgendwo mitten im Hals, hören die einfach auf … dass es wirklich schön um den
+// Hals geht“). Das Band wird nicht mehr zum Schluss als kurzer Strich aufgemalt, sondern beim Zeichnen des Tiers eingesetzt (HB() in pet und
+// petFlugBild): über dem Körper, unter Kopf, Ohren und Kinn, mit auf:1 von Kante zu Kante. Je Tierart, 'kind~' = Flugbild:
+//  k = Kopf-Ellipse, das Band ist der Rand rundherum (nur wo Körper ist); w = Winkel der Öse, reg = nur auf diesem Körperteil, ab = erst ab dieser Zeile.
+//  q = Tier ohne Hals (Gesicht auf dem Körper): Körper-Ellipse, Höhe des Bands außen, Durchhang; das Band geht einmal quer herum.
+//  n = echter Hals: Bogen quer darüber, reg = Halsstück; o = Öse.
+const PET_BAND={
+ wolf:{k:[29,17.5,7,6.4],w:90},fuchs:{k:[29,17.5,7,6.4],w:90},katze:{k:[29.5,19,7.4,6.8],w:95},drache:{k:[29,18.5,7,6.2],w:92},
+ hase:{k:[27,21,6.4,5.8],w:98,ab:19.5},maus:{k:[27,28.6,5.6,5],w:105,reg:[18.5,31,8.5,6.3]},welpe:{k:[27.6,20.6,7,6.4],w:95},axolotl:{k:[28.5,25,7.4,6.4],w:100,reg:[19,30.5,9,5.4]},
+ gecko:{k:[29,27,6.2,4.9],w:108,reg:[19,30.6,8.8,4.5]},igel:{k:[28.2,31.5,5.6,4.6],w:140,reg:[18.5,30,10.5,7.4]},biene:{k:[28.5,24,5,5],w:118},
+ adler:{k:[23,14,6.2,5.6],w:80},papagei:{k:[22,15,5.8,5.4],w:78},baer:{k:[20,16.5,8.2,7.4],w:90,ab:19,vorn:1},panda:{k:[20,16.5,8.4,7.4],w:90,ab:19,vorn:1},
+ schildkroete:{n:[[32.6,21.4],[28.6,27],[32.6,32.6]],reg:[34,27,4.6,4.2],o:[31.6,30.6]},schlange:{n:[[21.5,20],[27.3,23.8],[33,20.4]],o:[28,22]},
+ eule:{q:[20,25,10.5,12.5],y:27.2,d:3,vorn:1},krake:{q:[20,24,9,4],y:23.8,d:3,vorn:1},frosch:{q:[20,29,11,8.4],y:29,d:3.2,vorn:1},
+ pinguin:{q:[20,25.5,9,11.2],y:23.8,d:2.8,vorn:1},hamster:{q:[20,26.6,11.2,10.2],y:27.6,d:3.2,vorn:1},fledermaus:{q:[20,25,7,8.4],y:27.4,d:2.8,vorn:1},
+ schleim:{q:[20,31.5,12.5,6.6],y:33.6,d:2.8,vorn:1},'eule~':{q:[20,16.5,10,11],y:19.6,d:3,vorn:1},'fledermaus~':{q:[20,18,7,8.4],y:20.4,d:2.8,vorn:1},
+ 'adler~':{k:[20,10.1,5,4.7],w:90,reg:[20,18,6,7.5],vorn:1},'papagei~':{k:[20,9.3,4.8,4.7],w:90,reg:[20,16.5,5.5,6.5],vorn:1},
+ 'biene~':{k:[28.5,16,5,5],w:118},'drache~':{k:[29,13.5,7,6],w:92}};
 // Band rot, bei rötlichem oder rosa Fell blau (sonst verschwindet es); Beutel aus hellem Stoff, bei hellem Fell aus Leder.
 const _fell=c=>{const n=parseInt(String(c).slice(1,7),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
  let h=0;if(d)h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return {h:h*60,s:mx?d/mx:0,l:.299*r+.587*g+.114*b};};
-function petZubehoer(S,kind,zub,col){const N=PET_HALS[kind];if(!N)return;const [zt,zw]=zub.split(':'),m=zw==='pp'?'gold':'steel',[a,c,b,[ox,oy],vorn]=N,Q=[a,c,b];
+const _bandFarbe=(kind,col)=>{const f=_fell(col||'#888888'),rot=f.s>.3&&(f.h<28||f.h>320);return rot?(kind.startsWith('papagei')?'leather':'ice'):'red';};
+const _inEll=([cx,cy,rx,ry],d,x,y)=>((x-cx)/(rx+d))**2+((y-cy)/(ry+d))**2<=1;
+// Höhe des quer laufenden Bands an der Stelle x (q-Tiere): flacher Bogen, vorn am tiefsten.
+const _bandY=(B,x)=>{const [cx,cy,rx,ry]=B.q,R=rx*Math.sqrt(Math.max(.05,1-((B.y-cy)/ry)**2))+.8;return B.y+B.d*(1-Math.min(1,((x-cx)/R)**2));};
+function petBand(S,kind,zub,col){const B=PET_BAND[kind];if(!B)return;const hb=zub.startsWith('halsband'),M=_bandFarbe(kind,col),o={auf:1,nw:1,side:-1};
+ const reg=(x,y)=>(!B.reg||_inEll(B.reg,.9,x,y))&&(!B.ab||y>=B.ab);
+ if(B.k){const T=hb?3.3:2.5,[cx,cy,rx,ry]=B.k;S.add((x,y)=>_inEll(B.k,T,x,y)&&reg(x,y),M,o,[cx-rx-T-1,cy-ry-T-1,cx+rx+T+1,cy+ry+T+1]);}
+ else if(B.q){const w=hb?1.35:1,[cx,,rx]=B.q;S.add((x,y)=>_inEll(B.q,.9,x,y)&&Math.abs(y-_bandY(B,x))<=w,M,o,[cx-rx-2,B.y-3,cx+rx+2,B.y+B.d+3]);}
+ else S.bez(B.n,hb?1.35:1,hb?1.35:1,M,B.reg?{...o,clip:reg}:o);}
+// Mitte des Bands an der Öse bzw. um a (Grad oder px) daneben.
+function _bandPunkt(B,hb,a){
+ if(B.k){const [cx,cy,rx,ry]=B.k,m=hb?2.2:1.8,t=(B.w+a)*Math.PI/180;return [cx+(rx+m)*Math.cos(t),cy+(ry+m)*Math.sin(t)];}
+ if(B.q){const x=B.q[0]+a;return [x,_bandY(B,x)];}
+ return a?bezPt(B.n,a<0?.24:.76):B.o;}
+// Anhänger: kommt ganz zum Schluss, hängt also vor Brust und Beinen.
+function petZubehoer(S,kind,zub,col){const B=PET_BAND[kind];if(!B)return;const [zt,zw]=zub.split(':'),m=zw==='pp'?'gold':'steel',hb=zt==='halsband';
  // Kampfansicht der Tiere von vorn (21.12.2026): Anhänger, Schlitz und Verschluss wandern gemeinsam 3 px zum Gegner. Vorher rechnete turned() jedes
  // Teil einzeln um, dann saß der Schlitz neben dem Glöckchen. nw = nicht umrechnen, side = nie hinter dem Körper, px(…,1) = Pixel fest.
- const dr=vorn&&S.gedreht,o=dr?{nw:1,side:-1}:undefined,fx=dr?1:0,hx=ox+(dr?3:0);
+ const dr=B.vorn&&S.gedreht,o=dr?{nw:1,side:-1}:undefined,fx=dr?1:0,[ox,oy]=_bandPunkt(B,hb,0),hx=ox+(dr?3:0);
  // Anhänger höher setzen, wenn er sonst unten aus dem Bild ragt (21.12.2026: Schleim, Maus, Frosch waren angeschnitten).
- const hy=Math.min(oy,39-({halsband:4.5,gloeckchen:5.1,pfeife:5.4,futterbeutel:6.5}[zt]||0));
- // Von vorn (vorn=1) ist das Band etwas schmaler, damit es unter dem Gesicht nicht wie ein Mund wirkt. Roter Papagei: Flügel sind blau, Band darum braun.
- const f=_fell(col||'#888888'),rot=f.s>.3&&(f.h<28||f.h>320),B=rot?(kind.startsWith('papagei')?'leather':'ice'):'red',X=Math.round(hx),Y=Math.round(hy);
- // Halsband: breites Lederband mit zwei Nieten und runder Marke.
- if(zt==='halsband'){S.bez(Q,vorn?1.05:1.25,vorn?1.05:1.25,B,o);S.px(m+':4',[.18,.82].map(t=>bezPt(Q,t).map(Math.round)),fx);
-  S.ell(hx,hy+2.4,2.1,2.1,m,o);S.px(m+':5',[[X-1,Y+1]],fx).px(m+':1',[[X,Y+3]],fx);return;}
- S.bez(Q,vorn?.7:.8,vorn?.7:.8,B,o);
+ const hy=Math.min(oy,39-({halsband:4.5,gloeckchen:5.1,pfeife:5.4,futterbeutel:6.5}[zt]||0)),f=_fell(col||'#888888'),X=Math.round(hx),Y=Math.round(hy);
+ // Halsband: breites Lederband mit runder Marke.
+ if(hb){S.ell(hx,hy+2.4,2.1,2.1,m,o);S.px(m+':5',[[X-1,Y+1]],fx).px(m+':1',[[X,Y+3]],fx);return;}
  // Glöckchen: runde Schelle mit Schlitz quer und Loch darunter (wie am Katzenhalsband).
  if(zt==='gloeckchen'){S.ell(hx,hy+2.7,2.4,2.4,m,o);S.px('void:1',[[X-1,Y+3],[X,Y+3],[X+1,Y+3],[X,Y+4]],fx).px(m+':5',[[X-1,Y+1]],fx);return;}
  // Pfeife (Trillerpfeife): runde Kammer, links das flache Mundstück, oben am Übergang das dunkle Fenster.
  if(zt==='pfeife'){S.rect(hx-4.6,hy+1.4,hx-1,hy+2.4,m,o).ell(hx+1.4,hy+3,2.6,2.4,m,o);
   S.px('void:1',[[X,Y+1],[X,Y+2]],fx).px(m+':5',[[X+1,Y+2],[X-3,Y+2]],fx);return;}
  // Futterbeutel: bauchiger Beutel, oben zugebunden, mit Metallschließe.
- if(zt==='futterbeutel'){const P=f.l>.62?'leather':'cream';S.ell(hx,hy+3.8,2.8,2.7,P,o).poly([[hx-1.6,hy+.4],[hx+1.6,hy+.4],[hx+2.2,hy+1.8],[hx-2.2,hy+1.8]],P,o);
+ if(zt==='futterbeutel'){const P=f.l>.62||kind==='panda'||kind==='pinguin'?'leather':'cream';S.ell(hx,hy+3.8,2.8,2.7,P,o).poly([[hx-1.6,hy+.4],[hx+1.6,hy+.4],[hx+2.2,hy+1.8],[hx-2.2,hy+1.8]],P,o);
   S.rect(hx-1.8,hy+1.6,hx+.8,hy+1.8,m,o);S.px(m+':4',[[X,Y+4]],fx).px(P+':5',[[X-2,Y+3]],fx);}}
 // Fliegende Gefährten (18.12.2026, Nutzer: „die Biene, die Eule, der Adler, Fledermaus … in der Luft fliegen … ganz leichte Animation mit den Flügeln.
 // Die fliegen neben einem. Und im Kampf auch“; Auswahl „Alle mit Flügeln“): Flugbild in derselben 40er-Leinwand, nur höher gezeichnet (unterstes Pixel
@@ -556,7 +566,7 @@ function petZubehoer(S,kind,zub,col){const N=PET_HALS[kind];if(!N)return;const [
 // folge = Flügelstellung je Takt (8 fps), dy = Körper je Stellung (beim Abschlag 1 px höher).
 export const PET_FLUG={biene:{folge:[0,2]},fledermaus:{folge:[0,1,2,1]},eule:{folge:[0,0,1,2,2,1]},adler:{folge:[0,0,1,2,2,1]},papagei:{folge:[0,1,2,1]},drache:{folge:[0,0,1,2,2,1]}};
 export const petFliegt=k=>!!PET_FLUG[k];
-function petFlugBild(S,kind,col,f,F,DK){
+function petFlugBild(S,kind,col,f,F,DK,HB){
  const M=Q=>Q.map(([x,y])=>[40-x,y]);
  const feder=(L,m)=>L.forEach(([a,b,c,d])=>S.lineIn(a,b,c,d,m+':1',m));
  if(kind==='fledermaus'){
@@ -566,7 +576,7 @@ function petFlugBild(S,kind,col,f,F,DK){
   S.poly([[14.5,12],[13,2.5],[18.5,8.5]],F).poly([[25.5,12],[27,2.5],[21.5,8.5]],F);
   S.poly([[15,10],[14.2,5],[17.4,8.4]],'pink',{line:false}).poly([[25,10],[25.8,5],[22.6,8.4]],'pink',{line:false});
   S.ell(20,18,7,8.4,F);S.ell(20,21.6,4,4.2,F,{line:false,bias:.3});
-  S.dot(17.5,16,1.4,1.7,'void:1').dot(22.5,16,1.4,1.7,'void:1');S.px('#ffffff',[[17,15],[22,15]]);
+  HB();S.dot(17.5,16,1.4,1.7,'void:1').dot(22.5,16,1.4,1.7,'void:1');S.px('#ffffff',[[17,15],[22,15]]);
   S.line(18,19,22,19,F+':0');S.px('eyeW:5',[[19,20],[21,20]]);S.px('pink:3',[[15,19],[25,19]]);S.px(F+':1',[[18,27],[22,27]]);return;}
  if(kind==='biene'){const inB=(x,y)=>((x-18)/10)**2+((y-18)/7.5)**2<=1;
   // Flügel: schmale, helle Ellipsen an der Wurzel oben auf dem Körper; oben = hochgeschlagen, sonst nach hinten.
@@ -576,7 +586,7 @@ function petFlugBild(S,kind,col,f,F,DK){
   fl(lg(T[1][0]-21,T[1][1]-11)/2,2.2,[21,11],T[1],{bias:.15});
   S.poly([[6,18],[9,15.5],[9,20.5]],'spider');
   S.ell(18,18,10,7.5,F);[13,18,23].forEach(x=>S.rect(x-1,11,x,25,'spider',{line:false,clip:inB}));
-  S.ell(28.5,16,5,5,'spider');S.dot(30.5,15,1.4,1.7,'#ffffff');S.px('void:1',[[31,15],[31,16]]);
+  HB();S.ell(28.5,16,5,5,'spider');S.dot(30.5,15,1.4,1.7,'#ffffff');S.px('void:1',[[31,15],[31,16]]);
   S.path([[27,12],[26,7],[24,5]],.6,.6,'spider').path([[30,12],[32,7],[34,6]],.6,.6,'spider');S.dot(24,5,1.2,1.2,F+':3').dot(34,6,1.2,1.2,F+':3');
   fl(lg(T[0][0]-18,T[0][1]-11)/2,2.5,[18,11],T[0],{bias:.35});
   S.px('spider:3',[[15,26],[15,27],[21,26],[21,27]]).px('pink:3',[[32,19],[33,19]]);return;}
@@ -585,7 +595,7 @@ function petFlugBild(S,kind,col,f,F,DK){
   const FL=[[[10,6,5,10],[8,8,4,13],[8,11,5,17]],[[9,15,3,15],[9,17,4,19],[10,19,6,21]],[[9,18,5,24],[10,19,7,26],[11,20,9,26]]][f];
   S.poly(W,F,{bias:-.25});S.poly(M(W),F,{bias:-.25});feder(FL,F);feder(FL.map(([a,b,c,d])=>[40-a,b,40-c,d]),F);
   S.ell(20,16.5,10,11,F);S.ell(20,21,6,6.4,'cream',{line:false,tex:(x,y)=>((y%3===0)&&(x%2===0))?-1:0});
-  S.poly([[11.5,9],[10,1.5],[16,7]],F).poly([[28.5,9],[30,1.5],[24,7]],F);
+  HB();S.poly([[11.5,9],[10,1.5],[16,7]],F).poly([[28.5,9],[30,1.5],[24,7]],F);
   S.ell(15.5,12,4.4,4.2,'cream').ell(24.5,12,4.4,4.2,'cream');
   S.ell(15.5,12,2.5,2.5,'glowY',{emit:true}).ell(24.5,12,2.5,2.5,'glowY',{emit:true});S.dot(15.8,12.3,1.2,1.2,'void:1').dot(24.8,12.3,1.2,1.2,'void:1');S.px('#ffffff',[[15,11],[24,11]]);
   S.poly([[18.5,15],[21.5,15],[20,19]],'gold');S.px('gold:3',[[16,28],[17,28],[23,28],[24,28]]);return;}
@@ -600,14 +610,14 @@ function petFlugBild(S,kind,col,f,F,DK){
   S.poly([[17,22],[23,22],[25,29],[22.5,28.5],[20,30.5],[17.5,28.5],[15,29]],'cream');S.lineIn(18,24,17,28,'cream:2','cream').lineIn(22,24,23,28,'cream:2','cream');
   S.poly(VW[f],F,{bias:-.38,hard:true});S.poly(M(VW[f]),F,{bias:-.38,hard:true});S.poly(VA[f],F,{bias:.02,hard:true});S.poly(M(VA[f]),F,{bias:.02,hard:true});
   S.ell(20,18,6,7.5,F);S.px('gold:3',[[17,25],[18,25],[22,25],[23,25]]);
-  S.ell(20,10,5,4.6,'cream');S.ell(20,14,3.4,1.6,'cream',{line:false});
+  HB();S.ell(20,10,5,4.6,'cream');S.ell(20,14,3.4,1.6,'cream',{line:false});
   S.poly([[18.5,10.5],[21.5,10.5],[21.2,13.6],[20,15],[18.8,13.6]],'gold');S.px('gold:1',[[20,14]]);
   S.dot(17.6,9.4,1,1.2,'glowY:3').dot(22.4,9.4,1,1.2,'glowY:3');S.px('void:1',[[17,9],[22,9]]);S.line(15,8,18,8,'cream:1').line(22,8,25,8,'cream:1');return;}
  if(kind==='papagei'){const W2=col==='#cc4455'?'ice':'gold';
   S.poly([[18.5,21],[21.5,21],[22,28],[20,31],[18,28]],F);S.poly([[18.2,26],[21.8,26],[22,28],[20,31],[18,28]],W2);
   S.poly(VW[f],W2,{hard:true});S.poly(M(VW[f]),W2,{hard:true});S.poly(VA[f],F,{bias:-.05,hard:true});S.poly(M(VA[f]),F,{bias:-.05,hard:true});
   S.ell(20,16.5,5.5,6.5,F);
-  S.ell(20,9,4.8,4.4,F,{g:'hd'});S.ell(17.6,8.2,1.6,1.7,'eyeW').ell(22.4,8.2,1.6,1.7,'eyeW');S.px('void:1',[[17,8],[22,8]]);
+  HB();S.ell(20,9,4.8,4.4,F,{g:'hd'});S.ell(17.6,8.2,1.6,1.7,'eyeW').ell(22.4,8.2,1.6,1.7,'eyeW');S.px('void:1',[[17,8],[22,8]]);
   S.poly([[18.3,10],[21.7,10],[21.4,13.4],[20,14.6],[18.6,13.4]],'cream');S.px('void:2',[[19,13],[20,13],[21,13]]);
   S.px('horn:1',[[18,23],[19,23],[21,23],[22,23]]);return;}
  if(kind==='drache'){
@@ -618,12 +628,13 @@ function petFlugBild(S,kind,col,f,F,DK){
   S.ell(18.5,20.5,9,5.8,F);S.ell(19.5,24,5.5,1.8,'belly',{line:false});
   S.ell(12.5,25.5,2.5,2,F,DK).ell(24,25.5,2.3,2,F,DK);S.px('horn:5',[[11,27],[13,27],[23,27],[25,27]]);
   [[21,14.5],[17,15.5],[13,16.5]].forEach(([x,y])=>S.poly([[x-1.5,y+1],[x+1.5,y+1],[x,y-2]],'horn'));
-  S.bez([[26,9],[26,4],[28.5,1.8]],1.5,.6,'horn').bez([[31,9],[33,4],[35.5,2.2]],1.5,.6,'horn');
+  HB();S.bez([[26,9],[26,4],[28.5,1.8]],1.5,.6,'horn').bez([[31,9],[33,4],[35.5,2.2]],1.5,.6,'horn');
   S.ell(29,13.5,7,6,F,{g:'hd'}).ell(34.5,16,4.4,3.2,F,{g:'hd'});
   S.dot(30,12.6,1.7,2,'#ffffff').dot(30.5,13,1,1.3,'void:1');S.px(F+':0',[[37,14],[38,15]]).px('fire:4',[[39,16]]);
   S.poly([SH,WR,T1,S1,T2,S2,T3,RE],F,{bias:-.25,hard:true});S.path([SH,WR,T1],.9,.5,F,{bias:.05});S.path([WR,T2],.6,.4,F,{bias:.05}).path([WR,T3],.6,.4,F,{bias:.05});return;}}
 function pet(kind,col,fl){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp(col);const S=fitSprite(Sprite(40,40),PET_FIT[kind]).style('fur'),F='pf',DK={bias:-.32};
- if(PET_FLUG[kind]&&fl!=null&&fl>=0){petFlugBild(S,kind,col,fl,F,DK);if(zub)petZubehoer(S,kind+'~',zub,col);return S;}
+ if(PET_FLUG[kind]&&fl!=null&&fl>=0){petFlugBild(S,kind,col,fl,F,DK,()=>{if(zub)petBand(S,kind+'~',zub,col);});if(zub)petZubehoer(S,kind+'~',zub,col);return S;}
+ const HB=()=>{if(zub)petBand(S,kind,zub,col);};
  const quadFar=(hx,fx,r)=>{S.cap(hx+3.2,31,hx+3,35.8,r-.2,r-.5,F,DK).ell(hx+3.4,36.6,r+.1,1.1,F,DK);S.cap(fx+3,31,fx+3.3,35.8,r-.2,r-.5,F,DK).ell(fx+3.8,36.6,r+.1,1.1,F,DK);};
  const quadNear=(hx,fx,r,toe)=>{S.ell(hx+1.6,30.6,r+2,r+2.3,F);S.cap(hx,32.5,hx-.3,36.6,r,r-.3,F).ell(hx+.2,37.5,r+.4,1.2,F);S.cap(fx,32,fx+.2,36.6,r,r-.3,F).ell(fx+.8,37.5,r+.4,1.2,F);S.px(toe||F+':5',[[Math.round(hx+1),37],[Math.round(fx+1.6),37]]);};
  if(kind==='wolf'||kind==='fuchs'){const fox=kind==='fuchs';
@@ -631,7 +642,7 @@ function pet(kind,col,fl){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp
   quadFar(11.5,23.2,2.3);
   S.ell(19,28,10.5,6.8,F);S.ell(20,31.5,6,2.6,fox?'cream':F,{line:false,bias:fox?0:.35});if(fox)S.ell(25,26,3.6,3.6,'cream',{line:false});
   quadNear(11.5,23.2,2.3);
-  S.poly([[24,14],[25.5,5],[29.5,12]],F).poly([[30,12],[34.5,5],[35,14]],F);
+  HB();S.poly([[24,14],[25.5,5],[29.5,12]],F).poly([[30,12],[34.5,5],[35,14]],F);
   S.poly([[25.2,12.5],[26,8],[28.3,11.6]],'pink',{line:false}).poly([[31.3,11.6],[33.8,8],[34,12.5]],'pink',{line:false});
   S.ell(29,17.5,7,6.4,F,{g:'hd'}).ell(34.5,20.5,4.6,3.1,F,{g:'hd'});S.ell(34,21.6,3.6,1.9,'cream',{line:false});
   S.px('void:1',[[38,19],[39,19],[38,20]]);S.dot(29.8,16.8,1.2,1.5,'void:1');S.px('#ffffff',[[29,16]]);}
@@ -642,7 +653,7 @@ function pet(kind,col,fl){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp
   quadFar(11.8,22.6,2.1);
   S.ell(18.5,29,9.5,6.4,F,{tex:(x,y)=>(x%4===0&&y<30)?-1:0});
   quadNear(11.8,22.6,2.1);
-  S.poly([[23,15],[23.5,6.5],[28.5,12.5]],F).poly([[31,12.5],[36,7],[35.5,16]],F);
+  HB();S.poly([[23,15],[23.5,6.5],[28.5,12.5]],F).poly([[31,12.5],[36,7],[35.5,16]],F);
   S.poly([[24.3,13.5],[24.6,9],[27,12.2]],'pink',{line:false}).poly([[32.2,12.4],[34.8,9.5],[34.6,14]],'pink',{line:false});
   S.ell(29.5,19,7.4,6.8,F);
   S.dot(27,18.6,1.3,1.7,'venom:3').dot(32.6,18.6,1.3,1.7,'venom:3');S.px('void:1',[[27,18],[27,19],[33,18],[33,19]]).px('#ffffff',[[26,17],[32,17]]);
@@ -652,13 +663,13 @@ function pet(kind,col,fl){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp
   S.ell(14,13,6.5,4.5,'ice',{bias:.35}).ell(21,11.5,5.5,4,'ice',{bias:.35});
   S.poly([[6,26],[9,23.5],[9,28.5]],'spider');
   S.ell(18,26,10,7.5,F);[13,18,23].forEach(x=>S.rect(x-1,19,x,33,'spider',{line:false,clip:inB}));
-  S.ell(28.5,24,5,5,'spider');S.dot(30.5,23,1.4,1.7,'#ffffff');S.px('void:1',[[31,23],[31,24]]);
+  HB();S.ell(28.5,24,5,5,'spider');S.dot(30.5,23,1.4,1.7,'#ffffff');S.px('void:1',[[31,23],[31,24]]);
   S.path([[27,20],[26,15],[24,13]],.6,.6,'spider').path([[30,20],[32,15],[34,14]],.6,.6,'spider');S.dot(24,13,1.2,1.2,F+':3').dot(34,14,1.2,1.2,F+':3');
   S.px('spider:3',[[15,34],[15,35],[21,34],[21,35]]).px('pink:3',[[32,27],[33,27]]);}
  if(kind==='eule'){
   S.ell(8.5,27,3.5,8,F,{bias:-.25}).ell(31.5,27,3.5,8,F,{bias:-.25});
   S.ell(20,25,10.5,12.5,F);S.ell(20,29,6.5,7.5,'cream',{line:false,tex:(x,y)=>((y%3===0)&&(x%2===0))?-1:0});
-  S.poly([[11,14],[10,6],[16,12]],F).poly([[29,14],[30,6],[24,12]],F);
+  HB();S.poly([[11,14],[10,6],[16,12]],F).poly([[29,14],[30,6],[24,12]],F);
   S.ell(15.5,19,4.6,4.4,'cream').ell(24.5,19,4.6,4.4,'cream');
   S.ell(15.5,19,2.6,2.6,'glowY',{emit:true}).ell(24.5,19,2.6,2.6,'glowY',{emit:true});S.dot(15.8,19.3,1.2,1.2,'void:1').dot(24.8,19.3,1.2,1.2,'void:1');S.px('#ffffff',[[15,18],[24,18]]);
   S.poly([[18.5,22],[21.5,22],[20,26]],'gold');S.px('gold:3',[[16,38],[18,38],[22,38],[24,38]]);}
@@ -669,36 +680,36 @@ function pet(kind,col,fl){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp
   S.ell(18.5,29,9,6.8,F);S.ell(19,31.5,6,3,'belly',{line:false});
   quadNear(12,23,2.3,'horn:5');
   [[21,21],[17,22],[13,23]].forEach(([x,y])=>S.poly([[x-1.5,y+1],[x+1.5,y+1],[x,y-2]],'horn'));
-  S.bez([[26,14],[26,8],[29,5]],1.5,.6,'horn').bez([[31,14],[33,8],[36,6]],1.5,.6,'horn');
+  HB();S.bez([[26,14],[26,8],[29,5]],1.5,.6,'horn').bez([[31,14],[33,8],[36,6]],1.5,.6,'horn');
   S.ell(29,18.5,7,6.2,F,{g:'hd'}).ell(34.5,21,4.4,3.2,F,{g:'hd'});
   S.dot(30,17.6,1.7,2,'#ffffff').dot(30.5,18,1,1.3,'void:1');S.px(F+':0',[[37,19],[38,20]]).px('fire:4',[[39,21]]);}
  if(kind==='schildkroete'){
   S.ell(9,35,3,2.4,'moss').ell(28,35.5,3,2.4,'moss').ell(14,36,3,2.2,'moss',{bias:-.2}).ell(24,36,3,2.2,'moss',{bias:-.2});
   S.ell(19,28,13,9.5,F,{clip:(x,y)=>y<=32});S.rect(6,31,32,33.5,'belly');
   [[19,24],[12,27],[26,27],[15.5,19.5],[22.5,19.5]].forEach(([x,y])=>{[[x-2,y-2,x+2,y-2],[x-3,y,x-2,y-2],[x+3,y,x+2,y-2],[x-3,y,x-2,y+2],[x+3,y,x+2,y+2],[x-2,y+2,x+2,y+2]].forEach(([a,b,c2,d])=>S.lineIn(a,b,c2,d,F+':1',F));});
-  S.ell(34,27,4.6,4.2,'moss');S.dot(35.4,26,1,1.3,'void:1');S.px('#ffffff',[[35,25]]).line(34,29,37,29,'moss:0');S.px('moss:1',[[4,31],[5,31]]);}
+  S.ell(34,27,4.6,4.2,'moss');HB();S.dot(35.4,26,1,1.3,'void:1');S.px('#ffffff',[[35,25]]).line(34,29,37,29,'moss:0');S.px('moss:1',[[4,31],[5,31]]);}
  if(kind==='adler'){
   S.poly([[13,34],[21,34],[22,39],[12,39]],F,{bias:-.25});
   S.ell(18,25,8.5,10,F);S.poly([[10,20],[18,24],[16,36],[9,32]],F,{bias:-.3});
-  S.ell(23,14,6.2,5.6,'cream');S.poly([[27,13],[32,14],[31,17],[28,18]],'gold');S.px('gold:1',[[31,17]]);
+  HB();S.ell(23,14,6.2,5.6,'cream');S.poly([[27,13],[32,14],[31,17],[28,18]],'gold');S.px('gold:1',[[31,17]]);
   S.dot(24.6,13,1,1.2,'glowY:3');S.px('void:1',[[25,13]]).line(22,11,26,11,'cream:1');S.px('gold:3',[[16,35],[17,35],[20,35],[21,35]]);}
  if(kind==='schlange'){const t=(x,y)=>((x+y)%4===0)?-1:0;
   S.ell(20,34,13,4.5,F,{tex:t});S.ell(21,29.5,9,3.8,F,{tex:t});
   S.bez([[25,28],[28,22],[26,16]],3.2,2.8,F);S.bez([[24,29],[26,23]],1.3,1.1,'belly',{line:false});
-  S.ell(29,14,5.5,4.3,F,{g:'hd'}).ell(33,15,3.5,2.8,F,{g:'hd'});
+  HB();S.ell(29,14,5.5,4.3,F,{g:'hd'}).ell(33,15,3.5,2.8,F,{g:'hd'});
   S.dot(30,13,1.2,1.4,'glowY:3');S.px('void:1',[[30,13]]).px('#ffffff',[[29,12]]);
   S.path([[36,16],[39,16],[40,14]],.6,.6,'tongue').path([[39,16],[40,18]],.6,.6,'tongue');S.px(F+':5',[[14,32],[20,33],[26,34]]);}
  if(kind==='krake'){
   [[12,24,5,31,8,37],[16,26,13,34,17,39],[24,26,27,34,23,39],[28,24,35,31,32,37]].forEach(([a,b,c2,d,e,f])=>S.bez([[a,b],[c2,d],[e,f]],2.6,1,F,{bias:-.1}));
   S.ell(20,17,10.5,10.5,F,{g:'k'}).ell(20,24,9,4,F,{g:'k'});
-  S.ell(16,19,2.6,3,'eyeW').ell(24,19,2.6,3,'eyeW');S.dot(16.4,19.6,1.2,1.6,'void:1').dot(24.4,19.6,1.2,1.6,'void:1');S.px('#ffffff',[[15,18],[23,18]]);
+  HB();S.ell(16,19,2.6,3,'eyeW').ell(24,19,2.6,3,'eyeW');S.dot(16.4,19.6,1.2,1.6,'void:1').dot(24.4,19.6,1.2,1.6,'void:1');S.px('#ffffff',[[15,18],[23,18]]);
   S.px(F+':4',[[14,11],[15,11],[25,10],[21,8],[22,8],[27,14]]).px(F+':1',[[19,24],[20,25],[21,24]]);}
  if(kind==='hase'){
   S.ell(9.5,30.5,3.2,3,'cream');S.ell(26,36.7,2.2,1.1,F,DK);S.bez([[23.5,16],[21,9],[21.5,3]],2,1.4,F,DK);
   S.ell(17,30,8.5,7.5,F);S.ell(21.5,31.5,3.8,4.6,'cream',{line:false});
   S.ell(13.2,31.2,5.2,5.4,F);S.ell(14.8,37.4,5.4,1.4,F);S.px(F+':5',[[19,37],[20,37]]);
   S.cap(23,32.5,23.3,36.6,1.8,1.6,F).ell(23.9,37.5,2.3,1.2,F);
-  S.ell(27,21,6.4,5.8,F,{g:'hd'}).ell(31.5,23,3.2,2.6,F,{g:'hd'});
+  HB();S.ell(27,21,6.4,5.8,F,{g:'hd'}).ell(31.5,23,3.2,2.6,F,{g:'hd'});
   S.bez([[27,16],[27,9],[28.5,3]],2.1,1.5,F);S.bez([[27.3,14.5],[27.3,9.5],[28.3,5.5]],.8,.6,'pink',{line:false});
   S.dot(28.2,20,1.2,1.5,'void:1');S.px('#ffffff',[[27,19]]);S.px('pink:3',[[34,22],[29,24],[30,24]]);
   S.line(33,23,37,22,F+':0').line(33,24,37,25,F+':0');}
@@ -708,7 +719,7 @@ function pet(kind,col,fl){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp
   S.ell(20,32.6,7,4.6,'belly',{line:false});
   S.cap(15.5,31.5,15,36.4,1.6,1.4,F).cap(24.5,31.5,25,36.4,1.6,1.4,F);
   S.ell(14.4,37.3,3,1.2,F).ell(25.6,37.3,3,1.2,F);S.px(F+':5',[[13,37],[15,37],[24,37],[26,37]]);
-  S.ell(14,20,2.8,2.8,'eyeW').ell(26,20,2.8,2.8,'eyeW');
+  HB();S.ell(14,20,2.8,2.8,'eyeW').ell(26,20,2.8,2.8,'eyeW');
   S.dot(14.6,20.4,1.3,1.6,'void:1').dot(26.6,20.4,1.3,1.6,'void:1');S.px('#ffffff',[[13,19],[25,19]]);
   S.line(14,27,26,27,F+':0');S.px(F+':0',[[13,26],[27,26]]);S.px('pink:3',[[11,25],[12,25],[28,25],[29,25]]);
   S.px(F+':1',[[6,31],[9,30],[31,30],[34,31],[17,23],[23,23]]);}
@@ -716,27 +727,27 @@ function pet(kind,col,fl){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp
   S.ell(15.6,37.4,3.2,1.2,'gold').ell(24.4,37.4,3.2,1.2,'gold');
   S.bez([[12.5,21],[8.6,27],[9.6,33]],2.4,1.2,F,{bias:-.12}).bez([[27.5,21],[31.4,27],[30.4,33]],2.4,1.2,F,{bias:-.12});
   S.ell(20,25.5,9,11.2,F);S.ell(20,29,6.2,7.4,'cream',{line:false});S.ell(20,17.6,5.6,4.2,'cream',{line:false,clip:(x,y)=>y>=16});
-  S.dot(17.5,17.6,1.2,1.5,'void:1').dot(22.5,17.6,1.2,1.5,'void:1');S.px('#ffffff',[[17,16],[22,16]]);
+  HB();S.dot(17.5,17.6,1.2,1.5,'void:1').dot(22.5,17.6,1.2,1.5,'void:1');S.px('#ffffff',[[17,16],[22,16]]);
   S.poly([[18,20],[22,20],[20,23.2]],'gold');S.px('pink:3',[[15,20],[25,20]]);}
  if(kind==='baer'){
   S.ell(13,10,3,3,F).ell(27,10,3,3,F);S.ell(13,10,1.5,1.5,'muzzle',{line:false}).ell(27,10,1.5,1.5,'muzzle',{line:false});
   S.ell(20,29.5,10,8.2,F);S.ell(20,31,6,5.6,'muzzle',{line:false});
   S.cap(11.8,25,10.8,32,2.8,2.5,F,{side:-1}).cap(28.2,25,29.2,32,2.8,2.5,F,{side:1});
   S.ell(13.5,36.3,4.2,2.1,F).ell(26.5,36.3,4.2,2.1,F);S.ell(13.5,36.3,2,1.1,'muzzle',{line:false}).ell(26.5,36.3,2,1.1,'muzzle',{line:false});
-  S.ell(20,16.5,8.2,7.4,F,{g:'h'});S.ell(20,19.6,3.8,2.9,'muzzle');
+  HB();S.ell(20,16.5,8.2,7.4,F,{g:'h'});S.ell(20,19.6,3.8,2.9,'muzzle');
   S.px('void:1',[[19,18],[20,18],[21,18],[20,19]]);S.px('void:2',[[19,21],[20,21]]);
   S.dot(16.4,15.6,1.1,1.4,'void:1').dot(23.6,15.6,1.1,1.4,'void:1');S.px('#ffffff',[[16,15],[23,15]]);S.px('pink:3',[[13,19],[27,19]]);}
  if(kind==='igel'){const SP={g:'sp',tex:(x,y)=>((x+2*y)%5===0)?-1:0};
   S.ell(14.6,36.3,2.2,1.1,'muzzle',DK).ell(23.6,36.3,2.2,1.1,'muzzle',DK);
   for(let k=0;k<9;k++){const a=Math.PI*(1.05+k*.1),c=Math.cos(a),sn=Math.sin(a),bx=18.5+c*9.5,by=30+sn*6.6,tx=18.5+c*13.6,ty=30+sn*10.2,nx=-sn*2.3,ny=c*2.3;S.poly([[bx-nx,by-ny],[tx,ty],[bx+nx,by+ny]],F,SP);}
   S.ell(18.5,30,10.5,7.4,F,SP);
-  S.ell(28.2,31.5,5.6,4.6,'muzzle').ell(33,33,2.8,2.1,'muzzle');S.px('void:1',[[35,32],[36,32],[35,33]]);
+  HB();S.ell(28.2,31.5,5.6,4.6,'muzzle').ell(33,33,2.8,2.1,'muzzle');S.px('void:1',[[35,32],[36,32],[35,33]]);
   S.dot(28.6,29.8,1.1,1.3,'void:1');S.px('#ffffff',[[28,29]]);S.px('pink:3',[[30,33]]);
   S.ell(17.2,37.4,2.3,1.1,'muzzle').ell(26.2,37.5,2.3,1.1,'muzzle');}
  if(kind==='maus'){
   S.bez([[11,33],[4,35],[2,29],[5,25]],1.1,.7,'pink');S.ell(14.6,36.3,2,1,'pink',DK);S.ell(28.6,22.8,3,3,F,DK);
   S.ell(18.5,31,8.5,6.3,F);S.ell(20,33.6,5,2.4,'cream',{line:false});
-  S.ell(27,28.6,5.6,5,F,{g:'hd'}).ell(31.8,30,3.1,2.5,F,{g:'hd'});
+  HB();S.ell(27,28.6,5.6,5,F,{g:'hd'}).ell(31.8,30,3.1,2.5,F,{g:'hd'});
   S.ell(24.2,22.4,4.2,4.2,F);S.ell(24.2,22.4,2.5,2.5,'pink',{line:false});
   S.dot(28.2,27.6,1.2,1.4,'void:1');S.px('#ffffff',[[27,26]]);S.px('pink:3',[[34,29],[35,29]]);
   S.line(32,31,37,30,F+':0').line(32,32,37,33,F+':0');S.ell(17,37.3,2.2,1.1,'pink').ell(25,37.3,2.2,1.1,'pink');}
@@ -745,13 +756,13 @@ function pet(kind,col,fl){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp
   S.cap(15.5,32.5,15.2,35.8,1.3,1.1,F,DK).cap(25,32.5,26,35.8,1.3,1.1,F,DK);
   S.ell(19,30.5,9,5.4,F);S.ell(20,33.2,6,2.2,F,{line:false,bias:.3});
   S.cap(13,33,11.8,36.6,1.4,1.2,F).cap(22.5,33.5,23.4,36.6,1.4,1.2,F);S.px(F+':5',[[11,37],[23,37]]);
-  [[[24,21],[21,16.5],[20.5,12]],[[25.5,19.5],[24.5,14.5],[25.5,10]],[[27.5,19],[28.5,14],[30.5,11]]].forEach(P=>S.bez(P,1.3,.8,'tongue'));
+  HB();[[[24,21],[21,16.5],[20.5,12]],[[25.5,19.5],[24.5,14.5],[25.5,10]],[[27.5,19],[28.5,14],[30.5,11]]].forEach(P=>S.bez(P,1.3,.8,'tongue'));
   S.ell(28.5,25,7.4,6.4,F,{g:'hd'});S.dot(29.6,23.6,1.3,1.5,'void:1');S.px('#ffffff',[[29,22]]);
   S.px(F+':0',[[33,27],[34,27],[35,26]]);S.px('pink:3',[[31,27]]);}
  if(kind==='papagei'){const W2=col==='#cc4455'?'ice':'gold';
   S.poly([[13,30],[18,31],[15.6,38.4],[11.6,37.8]],W2);
   S.ell(19.5,24,6.8,9.4,F);S.ell(17,26,4.2,7,W2);S.lineIn(15,22,16,31,W2+':1',W2).lineIn(18,22,19,31,W2+':1',W2);
-  S.ell(22,15,5.8,5.4,F,{g:'hd'});S.ell(24,14.2,2.2,2.2,'eyeW');S.px('void:1',[[24,14],[25,14]]);
+  HB();S.ell(22,15,5.8,5.4,F,{g:'hd'});S.ell(24,14.2,2.2,2.2,'eyeW');S.px('void:1',[[24,14],[25,14]]);
   S.poly([[26.4,13],[30.6,14.2],[30,18.2],[27,17.6]],'cream');S.px('void:2',[[28,17],[29,17]]);
   S.px('horn:1',[[18,34],[19,34],[21,34],[22,34]]);}
  if(kind==='fledermaus'){
@@ -760,14 +771,14 @@ function pet(kind,col,fl){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp
   S.poly([[14.5,19],[13,9.5],[18.5,15.5]],F).poly([[25.5,19],[27,9.5],[21.5,15.5]],F);
   S.poly([[15,17],[14.2,12],[17.4,15.4]],'pink',{line:false}).poly([[25,17],[25.8,12],[22.6,15.4]],'pink',{line:false});
   S.ell(20,25,7,8.4,F);S.ell(20,28.6,4,4.2,F,{line:false,bias:.3});
-  S.dot(17.5,23,1.4,1.7,'void:1').dot(22.5,23,1.4,1.7,'void:1');S.px('#ffffff',[[17,22],[22,22]]);
+  HB();S.dot(17.5,23,1.4,1.7,'void:1').dot(22.5,23,1.4,1.7,'void:1');S.px('#ffffff',[[17,22],[22,22]]);
   S.line(18,26,22,26,F+':0');S.px('eyeW:5',[[19,27],[21,27]]);S.px('pink:3',[[15,26],[25,26]]);S.px(F+':1',[[18,34],[22,34]]);}
  if(kind==='schleim'){
   S.ell(20,31.5,12.5,6.6,F,{g:'b'}).ell(20,27,9.5,9,F,{g:'b'}).bez([[20,19],[19,14],[23,11]],3.4,1,F,{g:'b'});
   S.erase((x,y)=>y>38.5);
   S.dot(13.5,25,1.3,2.6,F+':5');S.px('#ffffff',[[13,23]]);
   S.dot(16.5,28,1.4,2,'void:1').dot(23.5,28,1.4,2,'void:1');S.px('#ffffff',[[16,27],[23,27]]);
-  S.px(F+':0',[[19,32],[20,33],[21,32]]);S.px('pink:3',[[13,31],[14,31],[26,31],[27,31]]);S.dot(28,35,1.2,1,F+':4');}
+  S.px(F+':0',[[19,32],[20,33],[21,32]]);S.px('pink:3',[[13,31],[14,31],[26,31],[27,31]]);S.dot(28,35,1.2,1,F+':4');HB();}
  // Neue Gefährten (16.12.2026, Nutzer: „4 neue Gefährten … einer ein Gecko“, Auswahl Hamster, Panda, Welpe).
  if(kind==='gecko'){
   S.bez([[11,31],[4.5,32.5],[2,27],[5.5,23.5]],2.6,.7,F);
@@ -775,14 +786,14 @@ function pet(kind,col,fl){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp
   S.ell(19,30.6,8.8,4.5,F);S.ell(20,33,6.2,1.7,F,{line:false,bias:.35});
   S.px(F+':1',[[13,29],[16,28],[19,27],[22,28],[17,31],[21,30]]);
   S.cap(23.5,32.4,22.6,36.2,1.3,1.1,F).ell(22.4,37.3,2.2,1,F);S.cap(13.6,32.4,12.4,36.2,1.3,1.1,F).ell(12.2,37.3,2.2,1,F);S.px(F+':5',[[21,37],[23,37],[11,37],[13,37]]);
-  S.ell(29,27,6.2,4.9,F,{g:'hd'}).ell(33.8,28.4,3,2.7,F,{g:'hd'});
+  HB();S.ell(29,27,6.2,4.9,F,{g:'hd'}).ell(33.8,28.4,3,2.7,F,{g:'hd'});
   S.ell(29.8,25.2,2.6,2.6,'gold');S.dot(30.2,25.4,.7,1.9,'void:1');S.px('#ffffff',[[29,24]]);
   S.line(32,30,35,29,F+':0');S.px('pink:3',[[31,29]]);S.px(F+':1',[[36,27]]);}
  if(kind==='hamster'){
   S.ell(13,14.6,2.8,2.8,F).ell(27,14.6,2.8,2.8,F);S.ell(13,14.6,1.4,1.4,'pink',{line:false}).ell(27,14.6,1.4,1.4,'pink',{line:false});
   S.ell(20,26.6,11.2,10.2,F,{g:'b'});S.ell(20,30,7.4,6.6,'cream',{line:false});
   S.ell(12.8,24.6,3.6,3,'cream',{line:false}).ell(27.2,24.6,3.6,3,'cream',{line:false});
-  S.ell(15.6,37.2,2.6,1.1,'pink').ell(24.4,37.2,2.6,1.1,'pink');
+  HB();S.ell(15.6,37.2,2.6,1.1,'pink').ell(24.4,37.2,2.6,1.1,'pink');
   S.dot(16.3,21.4,1.2,1.5,'void:1').dot(23.7,21.4,1.2,1.5,'void:1');S.px('#ffffff',[[16,20],[23,20]]);
   S.px('pink:2',[[19,24],[20,24]]);S.px('void:2',[[18,25],[19,26],[20,26],[21,25]]);S.px('pink:3',[[12,26],[13,26],[27,26],[28,26]]);}
  if(kind==='panda'){
@@ -790,7 +801,7 @@ function pet(kind,col,fl){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp
   S.ell(20,29.5,10,8.2,'cream');S.ell(20,23.4,10.4,3.4,F,{line:false,clip:(x,y)=>y<=25});
   S.cap(11.8,24.6,10.8,32,2.8,2.5,F,{side:-1}).cap(28.2,24.6,29.2,32,2.8,2.5,F,{side:1});
   S.ell(13.5,36.3,4.2,2.1,F).ell(26.5,36.3,4.2,2.1,F);S.ell(13.5,36.3,2,1.1,F,{line:false,bias:.35}).ell(26.5,36.3,2,1.1,F,{line:false,bias:.35});
-  S.ell(20,16.5,8.4,7.4,'cream',{g:'h'});
+  HB();S.ell(20,16.5,8.4,7.4,'cream',{g:'h'});
   S.ell(15.6,16.8,2.5,2.9,F,{line:false}).ell(24.4,16.8,2.5,2.9,F,{line:false});
   S.px('eyeW:5',[[16,16],[17,16],[16,17],[17,17],[23,16],[24,16],[23,17],[24,17]]);S.px('void:1',[[17,17],[24,17]]);
   S.px('void:1',[[19,19],[20,19],[21,19],[20,20]]);S.px('void:2',[[19,21],[21,21]]);S.px('pink:3',[[13,19],[27,19]]);}
@@ -799,7 +810,7 @@ function pet(kind,col,fl){const [c0,zub]=String(col).split('|');col=c0;R.pf=ramp
   quadFar(12,22.4,2.2);
   S.ell(18.6,29.4,9.4,6.3,F);S.ell(20,32.2,5.4,2.3,'cream',{line:false});S.ell(24.8,27.6,3.2,3.6,'cream',{line:false});
   quadNear(12,22.4,2.2);
-  S.ell(27.6,20.6,7,6.4,F,{g:'hd'}).ell(33.2,23.4,3.8,2.8,F,{g:'hd'});S.ell(33.4,24.6,3,1.6,'cream',{line:false});
+  HB();S.ell(27.6,20.6,7,6.4,F,{g:'hd'}).ell(33.2,23.4,3.8,2.8,F,{g:'hd'});S.ell(33.4,24.6,3,1.6,'cream',{line:false});
   S.px('void:1',[[36,21],[37,21],[36,22],[37,22]]);
   S.bez([[25.2,15],[22.4,17],[22.6,23.2]],2.5,1.7,F,{bias:-.28});
   S.dot(29.6,19.4,1.2,1.5,'void:1');S.px('#ffffff',[[29,18]]);
@@ -1447,6 +1458,13 @@ function petRigPieces(R,pose,GY,OFF){
  parts.forEach((p,k)=>{const a=(Q.a&&Q.a[p.n])||0,L=Math.hypot(p.u[0],p.u[1])||1,u=[p.u[0]/L,p.u[1]/L];p.u=u;
   RG.bend(TB,p.J,u,a,p.b||2.2,p.ns||6).forEach(pc=>{const r0=pc.reg;out.push({f:pc.f,i:pc.i,reg:(x,y)=>who(x,y)===k&&r0(x,y)});});});
  return {pieces:out,TB};}
+// X-Augen im Liegen für Tiere, deren Augen xEyes nicht erkennt (21.12.2026, Nutzer: „Ja“ zu Adler, Papagei, Katze, Schlange): Lage der Augen im
+// Stehbild, Farbe, mit der das alte Auge übermalt wird, und wie groß. Auf dunklem Fell ist das X hell.
+const KO_AUGE={adler:{p:[[25,13]],f:'cream',r:2.3},papagei:{p:[[24,14.2]],f:'eyeW',r:1.6},katze:{p:[[27,18.6],[32.6,18.6]],f:'pf',r:2.4},schlange:{p:[[29,13]],f:'pf',r:2.3}};
+function koAugen(kind,img,pieces){const A=KO_AUGE[kind],{w,h,col}=img,ton=R[A.f],lum=c=>{const n=parseInt(c.slice(1,7),16);return .3*(n>>16)+.59*((n>>8)&255)+.11*(n&255);};
+ for(const [x,y] of A.p){const pc=pieces.find(q=>q.reg(x,y));if(!pc)continue;const [qx,qy]=pc.f(x,y),cx=Math.floor(qx),cy=Math.floor(qy),im=(X,Y)=>X>=0&&Y>=0&&X<w&&Y<h&&col[Y*w+X];
+  for(let Y=cy-3;Y<=cy+3;Y++)for(let X=cx-3;X<=cx+3;X++){const c=im(X,Y);if(!c||c===ton[0]||(X-cx)**2+(Y-cy)**2>A.r*A.r)continue;if(A.f==='eyeW'||!ton.includes(c)||(X-cx)**2+(Y-cy)**2<=2)col[Y*w+X]=ton[A.f==='eyeW'?4:3];}
+  const ink=lum(ton[3])<95?R.eyeW[4]:R.void[1];[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]].forEach(([dx,dy])=>{if(im(cx+dx,cy+dy))col[(cy+dy)*w+cx+dx]=ink;});}}
 function petPose(kind,color,pose,opt){opt=opt||{};const R=PET_RIG[kind];if(!R)return null;
  const d=PET_TURN[kind],draw=()=>d?turned(()=>pet(kind,color),1,d,{sort:true}).render():pet(kind,color).render();
  const base=draw(),sh=petShadowOf(base),GY=sh.fl?Math.round(sh.cy)-1:sh.yb,OFF=44,W=40+2*OFF,H=40+2*OFF;
@@ -1457,7 +1475,7 @@ function petPose(kind,color,pose,opt){opt=opt||{};const R=PET_RIG[kind];if(!R)re
  if(pose==='down'){let lo=-1e9;const E=R.E||[R.C[0],R.C[1],8,6];for(let k=0;k<48;k++){const t=k/48*2*Math.PI,q=TB.f(E[0]+E[2]*Math.cos(t),E[1]+E[3]*Math.sin(t));if(q[1]>lo)lo=q[1];}
   const sy=Math.round(GY+OFF-lo+(R.sink||0));if(sy){pieces=pieces.map(p=>({reg:p.reg,f:(x,y)=>{const q=p.f(x,y);return [q[0],q[1]+sy];},i:(X,Y)=>p.i(X,Y-sy)}));}
   img=rigWith(draw,W,H,{def:pieces,sec:{},G:GY+OFF});bb=bboxOf(img);if(bb.x1<0)return null;
-  img=groundImg(img,GY+OFF);bb=bboxOf(img);if(!opt.eyes)xEyes(img.col,img.w,img.h);}
+  img=groundImg(img,GY+OFF);bb=bboxOf(img);if(!opt.eyes){if(KO_AUGE[kind])koAugen(kind,img,pieces);else xEyes(img.col,img.w,img.h);}}
  else if(pose==='rear'){img=rigWith(draw,W,H,{def:pieces,sec:{},G:GY+OFF});bb=bboxOf(img);}
  dropIslands(img,24);bb=bboxOf(img);const out=crop(img,bb.x0,bb.y0,bb.x1-bb.x0+1,bb.y1-bb.y0+1);out.ox=bb.x0-OFF;out.oy=bb.y0-OFF;out.hd='l';
  if(pose==='air'){const lim=GY-2-(out.h-1);if(out.oy>lim)out.oy=lim;}
