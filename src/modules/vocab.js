@@ -14,8 +14,60 @@ import { paddleLaden, paddleErkennen } from './scan-paddle.js';
 import { vokabelZeilen } from './scan-bild.js';
 import { MAX_BILDER, bilder, aktiverIndex, beiAenderung, bilderHinzufuegen, zuschnittAnzeigen, bildWaehlen, bildEntfernen, bilderVerwerfen, zuschnittBild } from './scan-zuschnitt.js';
 import { vorwaermen, pruefeEintrag, fehlerSatz, namenPrompt, nameErlaubt, liveUebersetzen } from './pruefen.js';
+import { entwurfLesen, entwurfSchreiben, entwurfLoeschen } from './entwurf.js';
 
 function _vmDeck() { return window._draftDeck || activeDeck(); }
+
+// ── Angefangenes merken und wieder anbieten (U-06, 21.12.2026; entwurf.js) ──
+// Gemerkt wird, was gerade in „Vokabeln verwalten“ oder der Prüfliste offen ist: kurz
+// nach jeder Änderung und sofort, wenn die App in den Hintergrund geht (Kamera).
+// Ist dort nichts offen, fliegt der gemerkte Stand weg — aber erst, nachdem beim
+// Start gefragt wurde, sonst wäre er vor der Frage schon gelöscht.
+let _entwurfGefragt = false, _entwurfTimer = 0;
+function _entwurfMerken() {
+  clearTimeout(_entwurfTimer); _entwurfTimer = 0;
+  const uid = window.currentUser?.id;
+  if (!uid || window._tourDemoAktiv) return;
+  const offen = ['scan-screen', 'review-screen'].some((id) => document.getElementById(id)?.offsetWidth);
+  const draft = offen && window._draftDeck || null;
+  const liste = !offen ? [] : window._reviewItems.filter((i) => (i.de || '').trim() || (i.en || '').trim())
+    .map((i) => ({ de: i.de || '', en: i.en || '' }));
+  if (liste.length || draft?.vocab.length) {
+    _entwurfGefragt = true;
+    entwurfSchreiben({ uid, draft, deckId: draft ? null : activeDeck()?.id || null, liste });
+  } else if (_entwurfGefragt) entwurfLoeschen();
+}
+function _entwurfBald() { if (!_entwurfTimer) _entwurfTimer = setTimeout(_entwurfMerken, 400); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) _entwurfMerken(); });
+window.addEventListener('pagehide', _entwurfMerken);
+
+/** Nach dem Start: liegt noch etwas Angefangenes da, fragen (ui.js _finishLoginUI). */
+export async function entwurfAnbieten() {
+  if (_entwurfGefragt) return;
+  const e = entwurfLesen(window.currentUser?.id);
+  const deck = e?.deckId ? window.SD.decks[e.deckId] : null;
+  if (!e || (e.deckId && !deck)) { _entwurfGefragt = true; entwurfLoeschen(); return; }
+  if (document.querySelector('.p-dlg-grund')) return;   // z. B. Schuljahr-Frage: nächstes Mal
+  // Schon übernommene Wörter nicht noch einmal zeigen.
+  const drin = new Set((e.draft || deck).vocab.map((v) => v.en.trim().toLowerCase()));
+  const liste = e.liste.filter((i) => !drin.has(i.en.trim().toLowerCase()));
+  const n = liste.length + (e.draft ? e.draft.vocab.length : 0);
+  if (!n) { _entwurfGefragt = true; entwurfLoeschen(); return; }
+  const woerter = n === 1 ? '1 Wort' : n + ' Wörter';
+  const ok = await window.esConfirm({
+    icon: '✏️', title: 'Weitermachen?',
+    body: e.draft ? `Deine neue Sammlung ist noch nicht fertig: ${woerter}.` : `Für »${deck.name}« warten noch ${woerter} in der Prüfliste.`,
+    ok: 'Weitermachen', cancel: 'Verwerfen',
+  });
+  _entwurfGefragt = true;
+  if (!ok) { entwurfLoeschen(); return; }
+  if (e.draft) { window._draftDeck = e.draft; window.VOCAB = e.draft.vocab; openVocabManager(); }
+  else openVocabManager(e.deckId);
+  if (liste.length) {
+    window._reviewItems = liste.map((i, id) => ({ id, de: i.de, en: i.en, isDuplicate: false }));
+    showReview();
+  } else if (document.querySelector('.vm-tab[data-tab="list"]')) vmTab('list');
+}
 
 // Sammlungsname + kompakter „Umbenennen"-Button direkt darunter (Custom-Decks, 3.3)
 function _deckNameWithRename(name) {
@@ -375,6 +427,7 @@ export async function openPresetDeckStats(deckId) {
 }
 
 function _updateVmCount() {
+  _entwurfBald();
   _syncDraftConfirm();
   const cntEl = document.getElementById('vm-count');
   if (!cntEl) return;
@@ -935,6 +988,7 @@ async function _rvAllePruefen() {
 }
 
 function _rvZaehler() {
+  _entwurfBald();
   const count = document.getElementById('review-count');
   if (!count || !window._reviewItems.length) return;
   const offen = window._reviewItems.filter(_rvFehler).length;
@@ -1447,6 +1501,7 @@ function _abortDraft() {
   delete window._draftDeck;
   syncMirrorFromActiveDeck(); // restores window.VOCAB to active deck
   showMenu();
+  _entwurfMerken();
 }
 
 function _confirmDraftDeck(draft, name) {
@@ -1462,6 +1517,7 @@ function _confirmDraftDeck(draft, name) {
   switchDeck(id); // calls syncMirrorFromActiveDeck + persist
   if (window.currentUser) { markDirty('deck', id); commitDirty(); }
   showMenu();
+  _entwurfMerken();
 }
 
 // Dialog-Gerüst wie esConfirm in dialog.js (Emblem, Titel, Vondu-Kasten,

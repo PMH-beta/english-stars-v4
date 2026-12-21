@@ -1,12 +1,12 @@
 // src/modules/game.js
 import { QPERROUND, EXAM_QUESTIONS, probetestFragen, calcGrade, gradeText, UV_LVL, UV_MASTERY_MIN_ATTEMPTS, MASTERY_THRESHOLD } from './config.js';
-import { effectivePct, isMastered, statKeyFor, getVocabStat, SP_TEILE, spWort, spKurz, spellingStand, wortScore, presetStatStore, merkeGeuebt, heuteTag, wiederAnker, wiederFaellig, wiederNachAntwort } from './stats.js';
+import { effectivePct, isMastered, statKeyFor, getVocabStat, SP_TEILE, spWort, spKurz, spellingStand, wortScore, presetStatStore, merkeGeuebt, heuteTag, wiederAnker, wiederFaellig, wiederNachAntwort, gleicheBedeutung } from './stats.js';
 import { activeDeck, syncMirrorFromActiveDeck } from './decks.js';
 import { showScreen, showMenu, hideFeedback, showFeedback, TP_DISZ } from './ui.js';
 import { ensureMicStream, releaseMicStream, voskStop, stopVisualizer, speakWord, speakWordOnce, startVoskRecognition, startRecording, _shouldUseVosk, warmAudio, warmIosMic, micZustand, gehoert, aufnahmeBeenden } from './speech.js';
 import { persist } from './storage.js';
 import { pauseLesen, pauseMerken, pauseLoeschen } from './test-pause.js';
-import { markDirty, saveExam, saveProbetest } from './sync.js';
+import { markDirty, saveExam, neueUUID } from './sync.js';
 import { commitDirty } from './dialog.js';
 import { IRREGULAR_PRESET_ID, IRREGULAR_VERBS, formDistractors, UV_TRAIN_SUF, slotSuffix } from './irregular-verbs.js';
 import { iconHTML } from './pixel-icons.js';
@@ -65,7 +65,13 @@ export function weightedPickUnique(items, getStatFn, n) {
 }
 
 function wrongVocab(correct, n=3) {
-  return pick(window.VOCAB.filter(x=>x!==correct), n).map(x=>x.en);
+  return pick(window.VOCAB.filter(x=>x!==correct&&!gleicheBedeutung(x.de,correct.de)), n).map(x=>x.en);
+}
+// U-05 (21.12.2026): andere englische Wörter der Runde für dasselbe deutsche Wort
+// (groß = big, large). Geschrieben oder gesprochen zählen sie auch, zur Wahl stehen
+// sie nie nebeneinander (wrongVocab).
+function auchRichtig(item) {
+  return window.VOCAB.filter(x=>x.en!==item.en&&gleicheBedeutung(x.de,item.de)).map(x=>x.en);
 }
 
 // ── Question Builders ──
@@ -79,7 +85,7 @@ function bVocabMC(item) {
 function bVocabType(item) {
   return {type:'type',badge:'spelling',statKey:statKeyFor(item.de, item.en, '_sp', item._presetId||null),_presetId:item._presetId||null,
     question:`✏️ Schreibe auf Englisch:\n🇩🇪 ${item.de}`,de:item.de,instr:'Schreibe auf Englisch',hint:'',
-    vorsatz:_spTo(spWort(item.en)).vor,answer:item.en};
+    vorsatz:_spTo(spWort(item.en)).vor,answer:item.en,auch:auchRichtig(item)};
 }
 // „to" vor Verben steht fest vor dem Wort (Wunsch des Nutzers, 08.10.2026): es
 // wird nicht getippt (mitgetippt zählt es trotzdem), nicht sortiert und ist nie
@@ -135,7 +141,7 @@ const _spGewicht=v=>{
 
 function bVocabPronounce(item) {
   return {type:'pronounce',badge:'pronounce',statKey:statKeyFor(item.de, item.en, '_pr', item._presetId||null),_presetId:item._presetId||null,
-    question:`🎙️ Sprich auf Englisch:\n🇩🇪 ${item.de}`,de:item.de,hint:'',answer:item.en};
+    question:`🎙️ Sprich auf Englisch:\n🇩🇪 ${item.de}`,de:item.de,hint:'',answer:item.en,auch:auchRichtig(item)};
 }
 
 // ── Verb-Transformationsfragen (Gestaltwandler, Spec §3–5) ──
@@ -1032,7 +1038,7 @@ export function submitType() {
   // Knopf ausgrauen, sobald geprüft ist (wie beim Sortieren) — vorher sah er noch tippbar aus.
   const knopf=document.querySelector('#game-card .submit-btn'); if(knopf) knopf.disabled=true;
   const ohneTo=spOhneTo(window.currentQ);
-  const corrects=window.currentQ.answer.split('/').map(x=>ohneTo(tippNorm(x.toLowerCase())));
+  const corrects=[window.currentQ.answer,...(window.currentQ.auch||[])].join('/').split('/').map(x=>ohneTo(tippNorm(x.toLowerCase())));
   const ok=corrects.includes(ohneTo(tippNorm(val.toLowerCase())));
   inp.classList.add(ok?'correct':'wrong');
   // Wackeln wie die falsche Kachel in 4.3 (8 Takte, dann Ruhe; ui-takt.js, einmal).
@@ -1117,7 +1123,7 @@ export async function evaluateWithClaude(recognizedText, targetWord, gezielt=[])
   const q=window.currentQ;
   const {ok,wort}=urteil({
     frei:recognizedText.split('|').map(a=>a.trim()).filter(Boolean), gezielt,
-    ziele:zielFormen(targetWord, q?.gleich), falsch:q?.falsch||[], deck:(window.VOCAB||[]).map(v=>sprechForm(v.en)),
+    ziele:zielFormen([targetWord,...(q?.auch||[])].join('/'), q?.gleich), falsch:q?.falsch||[], deck:(window.VOCAB||[]).map(v=>sprechForm(v.en)),
   });
   if(window.answered || window.currentQ?.type!=='pronounce') return;
   // „Gehört“: bei richtig die Antwort, wie sie geschrieben wird (nie „for“ statt „four“),
@@ -1597,14 +1603,13 @@ function showEnd() {
     } else if(window.isProbetest){
       pauseLoeschen();   // fertig: nichts mehr zum Weitermachen
       // Probetest: kein Deck, aber Verlaufseintrag (Sammlungs-Namen, Note, %, Fragen/richtig).
-      const entry={ decks: window._probetestDecks||[], grade, percent, questions: totalQ, correct: window.totalCorrect, date: Date.now() };
+      const entry={ id: neueUUID(), decks: window._probetestDecks||[], grade, percent, questions: totalQ, correct: window.totalCorrect, date: Date.now() };
       if(!Array.isArray(window.SD.probetests)) window.SD.probetests=[];
       window.SD.probetests.unshift(entry);
       if(window.SD.probetests.length>50) window.SD.probetests.length=50;
       persist(window.SD);
-      // Cloud-id am lokalen Eintrag merken, damit „Löschen" auch die Cloud-Zeile trifft.
-      if(window.currentUser) saveProbetest(entry, window.currentUser.id)
-        .then(id=>{ if(id){ entry.id=id; persist(window.SD); } }).catch(()=>{});
+      // Über die Merkliste (U-04): ohne Netz war die Note nach dem nächsten Start weg.
+      if(window.currentUser){ markDirty('probetest', entry.id); commitProgress(); }
     }
     const newHS=window.points>=window.SD.highscore&&window.points>0;
     showScreen('end-screen');
@@ -1639,7 +1644,7 @@ function showEnd() {
       if(teil && teil.fertigIdx!=null && window.uvTeilFertig){ window.uvTeilFertig(teil.fertigIdx).then(()=>showMenu()); return; }
       const msg = teil
         || { icon:'🏆', title:'100% erreicht!', body:'Du hast den Modus "'+(mp.title||window.mode)+'" gemeistert!', ok:'Weiter' };
-      window.esAlert(msg).then(()=>showMenu());
+      window.esAlert({ ...msg, zurueck:'.p-dlg-btn' }).then(()=>showMenu());   // U-08: Zurück-Taste = Weiter
     }, 400);
     return;
   }

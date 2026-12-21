@@ -2,10 +2,10 @@
 import { persist, freshData, clearStorage, standFuerKonto } from './storage.js';
 import { effectivePct, statKeyFor } from './stats.js';
 import { syncMirrorFromActiveDeck, renderDecks, renderModeSubBy, migrateStatKeys, migrateDeckModes, deckMode, activeDeckIdForMode, createDeck, deleteDeck, tourAufgeklappt, _modusZeile, renameDeck, talerGeholt, FERTIG_SIEGEL, deckProgress, istFertig } from './decks.js';
-import { getPresetCategories } from './vocab.js';
+import { getPresetCategories, entwurfAnbieten } from './vocab.js';
 import { releaseMicStream, stopVisualizer, voskStop, speakWord, aufnahmeBeenden, _shouldUseVosk } from './speech.js';
 import { signIn, signUp, signOut, resendConfirmation, requestPasswordReset, updatePassword, signInWithGoogle } from './auth.js';
-import { cloudLoad, cloudReset, saveDeck, saveWordStats, saveExam, markDirty, flushPendingSync, setCloudConfirmed, getPendingCount, setKnownSig, cloudChangedRemotely, queuePresetStatDelete, deleteProbetest, isUUID, isCloudConfirmed } from './sync.js';
+import { cloudLoad, cloudReset, saveDeck, saveWordStats, saveExam, markDirty, flushPendingSync, setCloudConfirmed, getPendingCount, setKnownSig, cloudChangedRemotely, queuePresetStatDelete, ausstehendesAnwenden, isUUID, isCloudConfirmed } from './sync.js';
 import { commitDirty } from './dialog.js';
 import { isIOS, isStandalone, probetestFragen } from './config.js';
 import { vorleseWort } from './aussprache-pruefen.js';
@@ -1226,7 +1226,7 @@ export async function deleteProbetestEntry(idx) {
   if (!ok) return;
   hist.splice(idx, 1);
   persist(window.SD);
-  if (t.id && window.currentUser) deleteProbetest(t.id, window.currentUser.id).catch(() => {});
+  if (t.id && window.currentUser) { markDirty('probetest_delete', t.id); commitDirty(); }   // Merkliste (U-04)
   renderProbetestSection();
 }
 
@@ -2811,6 +2811,7 @@ export async function authLogout() {
     icon: offen ? '⚠️' : '🔑', title: 'Wirklich abmelden?',
     body: offen ? 'Ohne Internet gehen nicht gespeicherte Änderungen verloren.' : '',
     ok: 'Abmelden', cancel: 'Bleiben', cancelPrimary: true, danger: offen,
+    zurueck: '.p-dlg-btn--ok',   // Zurück-Taste = Bleiben (U-07: der Aufrufer wartet auf die Antwort)
   });
   if (!ok) return;
   try { sessionStorage.setItem('force_account_picker', '1'); } catch(e) {}
@@ -2987,7 +2988,7 @@ async function loadFromCloud() {
     await flushPendingSync().catch(() => {});
   }
   const res = await cloudLoad(uid);   // ensureFreshToken + Timeout/Retry intern
-  if (res.status === 'ok')  { adoptCloudState(res.state, res.signature); return 'ok'; }
+  if (res.status === 'ok')  { adoptCloudState(ausstehendesAnwenden(res.state, window.SD), res.signature); return 'ok'; }
   if (res.status === 'new') { setCloudConfirmed(true); return 'new'; }
   return 'failed';
 }
@@ -3046,7 +3047,7 @@ function _finishLoginUI() {
   console.log('[handleLogin] SD bereit:', window.SD?.playerName, window.SD?.highscore);
   subscribeFriendRealtime();   // Freundschaftsanfragen live empfangen (WebSocket statt Polling)
   if (!window.SD?.playerName) showScreen('name-screen');
-  else restoreLastScreen();
+  else { restoreLastScreen(); entwurfAnbieten(); }
   // 30.11.2026: Vorlagen kurz nach dem Start holen, damit Profil-Fortschritt und
   // Deck-Statistik beim ersten Öffnen nicht auf das Netz warten.
   setTimeout(() => { getPresetCategories().catch(() => {}); }, 1500);
@@ -3077,7 +3078,12 @@ function _showConnectionRetry(user) {
     icon: '📡', title: 'Keine Verbindung',
     body: 'Dein Fortschritt konnte nicht geladen werden. Bitte prüfe deine Internetverbindung.',
     ok: 'Erneut versuchen', cancel: 'Abmelden', zurueck: 'bleibt',   // M11: Zurück schließt nicht
-  }).then(retry => { if (retry) handleLogin(user); else authLogout(); });
+  }).then(async (retry) => {
+    if (retry) { handleLogin(user); return; }
+    await authLogout();
+    // „Bleiben“ (U-07): zurück zu diesem Fenster, sonst steht nur der Ladebildschirm da.
+    if (window.currentUser) _showConnectionRetry(user);
+  });
 }
 
 // Resume: war die App > 2 Min im Hintergrund (Timing in main.js), beim Zurückkommen
@@ -3215,7 +3221,7 @@ export async function checkForRemoteChange() {
   window.esAlert({
     icon: '🔄', title: 'Neuer Stand',
     body: 'Auf einem anderen Gerät wurde gespielt. Bitte neu laden, um den aktuellen Stand zu sehen.',
-    ok: 'Neu laden',
+    ok: 'Neu laden', zurueck: '.p-dlg-btn',   // U-02: Zurück-Taste lädt auch neu
   }).then(async () => {
     showMenuSkeleton();
     await loadFromCloud();

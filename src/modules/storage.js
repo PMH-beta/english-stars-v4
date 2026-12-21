@@ -104,6 +104,7 @@ export function clearStorage() {
   try { localStorage.removeItem('es_schnell_backup'); } catch(e) {}
   try { localStorage.removeItem(OWNER_SK); } catch(e) {}
   try { localStorage.removeItem('es_test_pause'); } catch(e) {}   // angefangener Probetest
+  try { localStorage.removeItem('es_entwurf'); } catch(e) {}      // angefangene Sammlung (entwurf.js)
   try { sessionStorage.removeItem(SK); } catch(e) {}   // B-13: auch die Kopie im Tab
 }
 

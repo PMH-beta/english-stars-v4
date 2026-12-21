@@ -41,7 +41,7 @@ import { gearFor, createPetPlayer, petKind, petColorHex, gefaehrteFarbe } from '
 import { playSfx, playSchlag, schlaegeVorladen } from './game.js';
 import { musikOrt } from './audio.js';
 import { kampfAuftakt, kampfCountdown, welleAuftritt, welleGewonnenTon, kampfEndeTon, angriffSprung, trefferWucht, fehlgriffWucht, serieAnzeige, bossZustand } from './kampf-auftakt.js';
-import { effectivePct, statKeyFor, heuteTag, kurzSchluessel, statBasis, geuebtTag } from './stats.js';
+import { effectivePct, statKeyFor, heuteTag, kurzSchluessel, statBasis, geuebtTag, gleicheBedeutung } from './stats.js';
 import { getConstellations, IRREGULAR_VERBS, IRREGULAR_PRESET_ID, verbsByEns } from './irregular-verbs.js';
 import { uvFormPracticed } from './irregular-game.js';
 import { getPresetCategories } from './vocab.js';
@@ -367,13 +367,14 @@ function _timeLimit(item) {
 // Erste /-Alternative fürs Anzeigen/Sprechen (Meteoriten/Echo zeigen ganze Wörter).
 function _displayEn(en) { return (en || '').split('/')[0].trim(); }
 
-// n falsche Antworten aus dem Pool (einzigartig, ≠ richtige Antwort).
-function _distractors(pool, correct, n) {
+// n falsche Antworten aus dem Pool (einzigartig, ≠ richtige Antwort). Ein zweites Wort
+// für dasselbe deutsche Wort wäre auch richtig und kommt nie dazu (U-05).
+function _distractors(pool, correct, n, de) {
   const seen = new Set([correct]);
   const cands = [];
   for (const v of pool) {
     const w = _displayEn(v.en);
-    if (seen.has(w)) continue;
+    if (seen.has(w) || gleicheBedeutung(v.de, de)) continue;
     seen.add(w);
     cands.push(w);
   }
@@ -1178,7 +1179,7 @@ function _startWave() {
       const right = _displayEn(it.en);
       // Falsches Paar: eine Übersetzung aus dem Vorrat, die NICHT zu diesem deutschen
       // Wort gehört — gleiches de wäre ein zweites Wort für dasselbe und damit richtig.
-      const wrong = oks[i] ? null : _distractors(pool.filter((p) => p.de !== it.de), right, 1)[0];
+      const wrong = oks[i] ? null : _distractors(pool, right, 1, it.de)[0];
       return { de: it.de, en: wrong || right, ok: oks[i] || !wrong };
     });
     _ctx.tfPaare = pairs.length;
@@ -1191,13 +1192,13 @@ function _startWave() {
     const item = _ctx.cfItem = _pickItem(stock);
     _ctx.loesung = item.en;
     const answer = _displayEn(item.en);
-    const choices = _shuffle([answer, ..._distractors(pool, answer, METEOR_COUNT - 1)]);
+    const choices = _shuffle([answer, ..._distractors(pool, answer, METEOR_COUNT - 1, item.de)]);
     _ctx.mg = startMeteors({ host, de: item.de, answer, choices, fallMs: fallZeit(), onMiss: _onMiss, onResult: _onWave });
   } else if (type === 'echo') {
     const item = _ctx.cfItem = _pickItem(stock);
     _ctx.loesung = item.en;
     const answer = _displayEn(item.en);
-    const choices = _shuffle([answer, ..._distractors(pool, answer, ECHO_CHOICES - 1)]);
+    const choices = _shuffle([answer, ..._distractors(pool, answer, ECHO_CHOICES - 1, item.de)]);
     _ctx.mg = startEcho({ host, de: item.de, answer, speakText: answer, choices, timeLimitMs: zeit(ECHO_TIME_MS), onMiss: _onMiss, onResult: _onWave });
   } else {
     const item = _ctx.cfItem = _pickItem(stock);

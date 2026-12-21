@@ -1,6 +1,6 @@
 // src/modules/decks.js
 import { effectivePct, statKeyFor, wortScore } from './stats.js';
-import { markDirty, deleteCloudDeck, deleteCloudWordStats, deleteCloudPresetStats, saveDeck } from './sync.js';
+import { markDirty, queuePresetStatDelete, isUUID } from './sync.js';
 import { commitDirty } from './dialog.js';
 import { iconHTML } from './pixel-icons.js';
 import { schuljahrVon, jahrGruppen } from './schuljahr.js';
@@ -101,7 +101,6 @@ export function createDeck(name, mode = 'free') {
 export function deleteDeck(deckId) {
   const SD = window.SD;
   const mode = deckMode(SD.decks[deckId]);
-  if (window.currentUser) deleteCloudDeck(deckId, window.currentUser.id).catch(() => {});
   delete SD.decks[deckId];
   if (SD.activeDeckByMode && SD.activeDeckByMode[mode] === deckId) SD.activeDeckByMode[mode] = null;
   if (SD.activeDeckId === deckId) {
@@ -112,6 +111,8 @@ export function deleteDeck(deckId) {
     syncMirrorFromActiveDeck();
   }
   window.persist();
+  // Über die Merkliste (U-03): ohne Netz gelöscht kam die Sammlung sonst zurück.
+  if (window.currentUser && isUUID(deckId)) { markDirty('deck_delete', deckId); commitDirty(); }
   return true;
 }
 
@@ -652,21 +653,14 @@ export function resetDeckProgress(id) {
       for (const pid of deck.presetCategories) {
         delete window.SD.globalPresetStats.categoryProgress[pid];
       }
-      if (window.currentUser) {
-        try {
-          await deleteCloudPresetStats(statKeys, deck.presetCategories, window.currentUser.id);
-        } catch (e) {
-          console.error('[resetDeckProgress] Cloud-Delete fehlgeschlagen — kein Retry:', window.currentUser.id, statKeys, e.message);
-        }
-      }
+      queuePresetStatDelete(statKeys, deck.presetCategories);
     }
     syncMirrorFromActiveDeck();
     window.persist();
     if (window.currentUser) {
-      const userId = window.currentUser.id;
       console.log('[decks] resetDeckProgress', id, '| cloud-sync');
-      deleteCloudWordStats(id, userId).catch(e => console.error('[resetDeckProgress] deleteWordStats:', e));
-      saveDeck(deck, userId).catch(e => console.error('[resetDeckProgress] saveDeck:', e));
+      markDirty('word_stats_delete', id);   // Merkliste (U-03): ohne Netz war der Fortschritt sonst wieder da
+      markDirty('deck', id);
       await commitDirty();
     }
     renderDecks();
@@ -700,13 +694,7 @@ export function confirmDeleteDeck(id) {
       for (const pid of cur.presetCategories) {
         if (window.SD.globalPresetStats?.categoryProgress) delete window.SD.globalPresetStats.categoryProgress[pid];
       }
-      if (window.currentUser) {
-        try {
-          await deleteCloudPresetStats(statKeys, cur.presetCategories, window.currentUser.id);
-        } catch (e) {
-          console.error('[confirmDeleteDeck] Cloud-Delete fehlgeschlagen — kein Retry:', window.currentUser.id, statKeys, e.message);
-        }
-      }
+      queuePresetStatDelete(statKeys, cur.presetCategories);
     }
     deleteDeck(id);
     if (archiviert && window.currentUser) markDirty('profile');

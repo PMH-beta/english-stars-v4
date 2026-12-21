@@ -471,7 +471,8 @@ export async function deleteCloudDeck(deckId, userId) {
   if (!isUUID(deckId)) return;
   const { error } = await supabase
     .from('decks').delete().eq('id', deckId).eq('user_id', userId);
-  if (error) console.error('[sync] deleteCloudDeck:', error.message);
+  // Wirft bei Fehler — die Offline-Queue ('deck_delete') holt es dann nach (U-03).
+  if (error) throw new Error('[sync] deleteCloudDeck: ' + error.message);
 }
 
 export async function deleteCloudWordStats(deckId, userId) {
@@ -598,19 +599,30 @@ export async function saveExam({ deckId, grade, percent }, userId) {
   if (error) throw new Error('[sync] saveExam: ' + error.message);
 }
 
-/** Speichert einen Probetest in der probetests-Tabelle (deck-unabhängig).
- *  Gibt die Cloud-id zurück, damit der lokale Verlaufseintrag löschbar bleibt. */
-export async function saveProbetest({ decks, grade, percent, questions, correct }, userId) {
-  const { data, error } = await fetchWithRetry(() => supabase.from('probetests').insert({
+/** Speichert einen Probetest in der probetests-Tabelle (deck-unabhängig). Läuft über
+ *  die Merkliste ('probetest', U-04); die id vergibt schon das Gerät. */
+export async function saveProbetest({ id, date, decks, grade, percent, questions, correct }, userId) {
+  const { error } = await fetchWithRetry(() => supabase.from('probetests').insert({
+    id,
+    taken_at:  new Date(date).toISOString(),   // wann er geschrieben wurde, nicht wann er hochging
     user_id:   userId,
     decks:     Array.isArray(decks) ? decks : [],
     grade:     Math.round(grade),
     percent:   Math.round(percent),
     questions: Math.round(questions) || 0,
     correct:   Math.round(correct)   || 0,
-  }).select('id').single());
-  if (error) throw new Error('[sync] saveProbetest: ' + error.message);
-  return data?.id || null;
+  }));
+  // 23505 = steht schon drin (Antwort des ersten Versuchs ging verloren).
+  if (error && error.code !== '23505') throw new Error('[sync] saveProbetest: ' + error.message);
+}
+
+/** Neue UUID für einen Eintrag, der schon vor dem Hochladen seine Cloud-id kennt. */
+export function neueUUID() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
 }
 
 /** Löscht einen einzelnen Probetest aus der Cloud (DELETE-Policy existiert). */
@@ -673,15 +685,46 @@ export function markDirty(type, deckId = null) {
  * forget): schlägt der Delete fehl (offline), bleibt er in pending_sync und wird
  * beim nächsten Flush nachgeholt. Sonst bleiben gemeisterte Slots in der Cloud
  * stehen und die Freund-Ansicht zeigt gelöschte Schmiede-Stationen als fertig.
- * Keys werden in EINEN Queue-Eintrag gemerged (dedupliziert).
+ * Keys werden in EINEN Queue-Eintrag gemerged (dedupliziert). presetIds: dazu die
+ * Rundenzähler dieser Vorlagen (Sammlung gelöscht oder zurückgesetzt).
  */
-export function queuePresetStatDelete(statKeys) {
-  if (!window.currentUser || !statKeys?.length) return;
+export function queuePresetStatDelete(statKeys, presetIds = []) {
+  if (!window.currentUser || !(statKeys?.length || presetIds.length)) return;
   const pending = readPending();
   const existing = pending.find(p => p.type === 'preset_delete');
-  if (existing) existing.keys = [...new Set([...(existing.keys || []), ...statKeys])];
-  else pending.push({ type: 'preset_delete', deckId: null, keys: statKeys.slice(), ts: Date.now() });
+  if (existing) {
+    existing.keys = [...new Set([...(existing.keys || []), ...statKeys])];
+    existing.ids = [...new Set([...(existing.ids || []), ...presetIds])];
+  } else pending.push({ type: 'preset_delete', deckId: null, keys: statKeys.slice(), ids: presetIds.slice(), ts: Date.now() });
   writePending(pending);
+}
+
+/**
+ * Was hier schon gelöscht oder neu ist, aber noch nicht hochging, gilt auch für den
+ * frisch geladenen Cloud-Stand (U-03/U-04). Sonst käme eine gelöschte Sammlung zurück
+ * und ein neuer Probetest verschwände, wenn das Hochladen vor dem Laden scheiterte.
+ * alt: der Stand dieses Geräts.
+ */
+export function ausstehendesAnwenden(state, alt) {
+  const uebernehmen = (ziel, quelle, k) => { if (quelle?.[k]) ziel[k] = quelle[k]; else delete ziel[k]; };
+  for (const p of readPending()) {
+    if (p.type === 'deck_delete') {
+      delete state.decks[p.deckId];
+      if (state.activeDeckId === p.deckId) state.activeDeckId = Object.keys(state.decks)[0] || null;
+    } else if (p.type === 'word_stats_delete' && state.decks[p.deckId]) {
+      state.decks[p.deckId].wordStats = alt?.decks?.[p.deckId]?.wordStats || {};
+    } else if (p.type === 'preset_delete') {
+      const g = state.globalPresetStats, a = alt?.globalPresetStats;
+      (p.keys || []).forEach((k) => uebernehmen(g.wordStats, a?.wordStats, k));
+      (p.ids || []).forEach((k) => uebernehmen(g.categoryProgress, a?.categoryProgress, k));
+    } else if (p.type === 'probetest_delete') {
+      state.probetests = state.probetests.filter((t) => t.id !== p.deckId);
+    } else if (p.type === 'probetest' && !state.probetests.some((t) => t.id === p.deckId)) {
+      const t = alt?.probetests?.find((x) => x.id === p.deckId);
+      if (t) state.probetests = [t, ...state.probetests].sort((x, y) => y.date - x.date);
+    }
+  }
+  return state;
 }
 
 
@@ -748,10 +791,22 @@ async function _flushEinmal() {
         if (deck) await saveWordStats(deck.id, deck.wordStats, userId);
       } else if (item.type === 'global_preset') {
         await saveGlobalPresetStats(sd.globalPresetStats, userId);
-      } else if (item.type === 'preset_delete' && item.keys?.length) {
-        await deleteCloudPresetStats(item.keys, [], userId);
+      } else if (item.type === 'preset_delete') {
+        // Was seit dem Löschen neu geübt wurde, bleibt (der Eintrag kann älter sein).
+        const g = sd.globalPresetStats;
+        await deleteCloudPresetStats((item.keys || []).filter((k) => !g?.wordStats?.[k]),
+          (item.ids || []).filter((k) => !g?.categoryProgress?.[k]), userId);
       } else if (item.type === 'word_stats_delete' && item.deckId) {
-        await deleteCloudWordStats(item.deckId, userId);   // Trainings-Deck zurückgesetzt
+        await deleteCloudWordStats(item.deckId, userId);   // Sammlung zurückgesetzt
+        const deck = sd.decks[item.deckId];                // seitdem Geübtes gleich wieder hinein
+        if (deck) await saveWordStats(deck.id, deck.wordStats, userId);
+      } else if (item.type === 'deck_delete' && item.deckId) {
+        await deleteCloudDeck(item.deckId, userId);
+      } else if (item.type === 'probetest') {
+        const t = (sd.probetests || []).find((x) => x.id === item.deckId);
+        if (t) await saveProbetest(t, userId);             // inzwischen gelöscht → nichts zu tun
+      } else if (item.type === 'probetest_delete') {
+        await deleteProbetest(item.deckId, userId);
       }
       // 'exam': wird direkt in saveExam() gespeichert, nicht via Queue
     })(), FLUSH_EINTRAG_MS, 'flush ' + item.type); } catch(e) {

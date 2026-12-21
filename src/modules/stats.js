@@ -56,6 +56,13 @@ export function getVocabStat(v, suffix) {
 // haben nur Schreiben. Was nach der alten Regel (nur _sp) schon gemeistert war,
 // gilt als abgeschlossen — niemand verliert Prozente oder Taler.
 export const SP_TEILE = ['_sp_lu', '_sp_so', '_sp'];
+// Zwei Vokabeln für dasselbe deutsche Wort (groß = big und large, „Menschen, Leute“):
+// dann sind beide englischen Wörter richtig (21.12.2026, U-05).
+const _deTeile = (de) => String(de || '').toLowerCase().split(/[,;/]/).map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
+export function gleicheBedeutung(a, b) {
+  const t = _deTeile(a);
+  return _deTeile(b).some((x) => t.includes(x));
+}
 /** Erste /-Alternative des englischen Worts. */
 export const spWort = (en) => (en || '').split('/')[0].trim();
 export const spKurz = (en) => spWort(en).replace(/\s/g, '').length <= 2;

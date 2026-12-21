@@ -897,7 +897,7 @@ function _beginVosk(targetWord, resultEl, btn) {
   const nr = _versuch;
   const veraltet = () => nr !== _versuch;
   const q = window.currentQ || {};
-  const ziele = zielFormen(targetWord, q.gleich);
+  const ziele = zielFormen([targetWord, ...(q.auch || [])].join('/'), q.gleich);
   const falsch = q.falsch || [];
   const liste = pruefliste(ziele, falsch, (window.VOCAB || []).map((v) => v.en));
   let frei = [], gezielt = [];                       // gehört seit Beginn bzw. seit dem letzten Geräusch
