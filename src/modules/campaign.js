@@ -1000,10 +1000,10 @@ function _mapHtml(run) {
     const potionsHtml = `<div class="camp-plaetze">${slots.join('')}</div>`;
     // Runde = Stufe des laufenden Aufstiegs (1. Boss-Sieg schließt Runde 1 ab, danach läuft
     // Runde 2 usw.; eine Niederlage setzt zurück auf Runde 1);
-    // Run-Länge = wie weit dieser Aufstieg insgesamt gekommen ist (alle Karten zusammen,
+    // Schritt (bis 23.12.2026 „Run-Länge“) = wie weit dieser Aufstieg insgesamt gekommen ist (alle Karten zusammen,
     // siehe _runLength) — bewusst nicht die Gesamtsumme über ALLE Läufe: neben „Runde 2"
     // wirkte eine dreistellige Summe wie ein Fehler. Der Rekord steht auf der
-    // Fortschritt-Seite („Längster Run").
+    // Fortschritt-Seite („weitester Weg“).
     const c = _camp();
     const roundNum = (c.round || 0) + 1;
     // Kopfkarte (Wunsch des Nutzers 09.10.2026): so hoch wie Probetest und
@@ -1012,7 +1012,7 @@ function _mapHtml(run) {
     header = `
   <div class="p-karte camp-kopf">
     <div class="p-wachs">
-      <div class="camp-kopf-runde">Runde ${roundNum} · Run-Länge ${_runLength(c)}</div>
+      <div class="camp-kopf-runde">Runde ${roundNum} · Schritt ${_runLength(c)}</div>
       <div class="camp-kopf-leben"><span>Leben</span><div class="p-balken"><i style="width:${hpPct}%"></i></div><b>${run.hp}/${run.hpMax}</b></div>
     </div>
     ${potionsHtml}
@@ -1020,7 +1020,7 @@ function _mapHtml(run) {
   }
   // Die Karte liegt in einer eigenen Karte; die Legende „offen / später" ist weg
   // (Wunsch des Nutzers 09.10.2026) — offene Punkte leuchten ohnehin golden.
-  // LU-17: Rekord (längster Lauf, gleiche Zahl wie „Run-Länge“ und Fortschritt-Seite)
+  // LU-17: Rekord (längster Lauf, gleiche Zahl wie „Schritt“ und Fortschritt-Seite)
   // rechts in der Kicker-Zeile, damit man sieht, was es zu schlagen gibt.
   const rekord = _camp().stats.bestRun || 0;
   // Der Bonus der Feuerprobe steht seit 18.12.2026 nicht mehr hier, sondern im Kampf an

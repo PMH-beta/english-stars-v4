@@ -13,7 +13,7 @@ import { zielTon, showScreen, saveName, showMenu, showProfile, showEinstellungen
 import { pwaInstall } from './modules/pwa.js';
 import { tonVorab, tonVorabEnde } from './modules/screen-shell.js';
 import { zeigeWochenkarte } from './modules/lernwoche.js';
-import { renderWochenBanner, fortschrittJahr, schuljahrWechseln, schuljahrEinstellen, startProbetestWeiter, deleteProbetestPause } from './modules/ui.js';
+import { renderWochenBanner, fortschrittJahr, schuljahrWechseln, schuljahrEinstellen, kapitelNeu, kapitelStift, deckVerschieben, startProbetestWeiter, deleteProbetestPause } from './modules/ui.js';
 import { startConstellationStar, startConstellationForm, startUvTraining, uvProgress, uvTeilMeldung } from './modules/irregular-game.js';
 import { openVocabManager, openPresetDeckStats, vmTab, renderVocabList, parsePastedText, onScanFile, scanBildWeg, scanZsLos, scanBildTipp, scanPlus, rvBildOeffnen, rvBildPlus, rvZurueck, showReview, renderReviewList, removeReviewItem, addReviewItem, confirmAddVocab, rvEingabe, rvGeaendert, rvRueckgaengig, renderPresetsTab, togglePresetCategory, vmBack, vmRenameActiveDeck, newDeckFlow, newDeckPreset, newDeckCustom, confirmAbortDraft } from './modules/vocab.js';
 import { onFriendSearchInput, onFriendSearchEnter, sendFriendRequest, respondFriendRequest, cancelFriendRequest, confirmRemoveFriend, openFriendStats, refreshFriendBadge, refreshFriendsLive, friendRealtimeOrt } from './modules/friends.js';
@@ -119,6 +119,9 @@ window.toggleSchuljahr = toggleSchuljahr;
 window.fortschrittJahr = fortschrittJahr;
 window.schuljahrWechseln = schuljahrWechseln;
 window.schuljahrEinstellen = schuljahrEinstellen;
+window.kapitelNeu = kapitelNeu;
+window.kapitelStift = kapitelStift;
+window.deckVerschieben = deckVerschieben;
 window.startProbetestWeiter = startProbetestWeiter;
 window.testFortsetzen = testFortsetzen;
 window.deleteProbetestPause = deleteProbetestPause;

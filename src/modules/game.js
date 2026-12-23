@@ -1,6 +1,6 @@
 // src/modules/game.js
-import { QPERROUND, EXAM_QUESTIONS, probetestFragen, calcGrade, gradeText, UV_LVL, UV_MASTERY_MIN_ATTEMPTS, MASTERY_THRESHOLD } from './config.js';
-import { effectivePct, isMastered, statKeyFor, getVocabStat, SP_TEILE, spWort, spKurz, spellingStand, wortScore, presetStatStore, merkeGeuebt, heuteTag, wiederAnker, wiederFaellig, wiederNachAntwort, gleicheBedeutung } from './stats.js';
+import { QPERROUND, EXAM_QUESTIONS, probetestFragen, calcGrade, gradeText, UV_LVL, UV_MASTERY_MIN_ATTEMPTS, MASTERY_MIN_ATTEMPTS } from './config.js';
+import { effectivePct, isMastered, istSicher, statKeyFor, getVocabStat, SP_TEILE, spWort, spKurz, spellingStand, wortScore, presetStatStore, merkeGeuebt, heuteTag, wiederAnker, wiederFaellig, wiederNachAntwort, gleicheBedeutung } from './stats.js';
 import { activeDeck, syncMirrorFromActiveDeck } from './decks.js';
 import { showScreen, showMenu, hideFeedback, showFeedback, TP_DISZ } from './ui.js';
 import { ensureMicStream, releaseMicStream, voskStop, stopVisualizer, speakWord, speakWordOnce, startVoskRecognition, startRecording, _shouldUseVosk, warmAudio, warmIosMic, micZustand, gehoert, aufnahmeBeenden } from './speech.js';
@@ -15,6 +15,7 @@ import { zaehleRichtig, wochenStand, wochenChipHTML, frischGeschafftAbholen } fr
 import { tonWert, SCHLAEGE } from './audio.js';
 import { buehneFrage, buehneAntwort, buehneAus, buehneAktiv } from './wahl-buehne.js';
 import { schwungStart, schwungAus, schwungFrage, schwungStein, schwungAntwort, schwungAktiv, schwungWeiter } from './uebung-schwung.js';
+import { vorlagenWoerterSofort } from './vocab.js';
 import { urteil, zielFormen, vorleseWort, sprechForm } from './aussprache-pruefen.js';
 
 // Game state – all on window.* so Commit B functions (still in index.html) can read them as globals
@@ -64,8 +65,24 @@ export function weightedPickUnique(items, getStatFn, n) {
   return scored.slice(0,n).map(x=>x.item);
 }
 
+// Drei falsche Antworten aus der Sammlung. Hat sie zu wenige Wörter, kommen sie aus den
+// anderen Sammlungen, dann aus den Vorlagen, zuletzt aus den Verben (23.12.2026, Auswahl
+// „Immer 4 Antworten“: bei einem einzigen Wort stand sonst nur die richtige Antwort da).
 function wrongVocab(correct, n=3) {
-  return pick(window.VOCAB.filter(x=>x!==correct&&!gleicheBedeutung(x.de,correct.de)), n).map(x=>x.en);
+  const da=new Set([correct.en.trim().toLowerCase()]), aus=[];
+  const dazu=liste=>{
+    for(const x of shuffle(liste)){
+      if(aus.length>=n) return;
+      const en=(x.en||'').trim();
+      if(!en||!x.de||da.has(en.toLowerCase())||gleicheBedeutung(x.de,correct.de)) continue;
+      da.add(en.toLowerCase()); aus.push(x.en);
+    }
+  };
+  dazu(window.VOCAB);
+  if(aus.length<n) dazu(Object.values(window.SD?.decks||{}).filter(d=>(d.mode||'free')==='free').flatMap(d=>d.vocab||[]));
+  if(aus.length<n) dazu(vorlagenWoerterSofort());
+  if(aus.length<n) dazu(IRREGULAR_VERBS);
+  return aus;
 }
 // U-05 (21.12.2026): andere englische Wörter der Runde für dasselbe deutsche Wort
 // (groß = big, large). Geschrieben oder gesprochen zählen sie auch, zur Wahl stehen
@@ -124,13 +141,14 @@ function bVocabOrder(item) {
     de:item.de,instr:'Leg die Buchstaben in die richtige Reihenfolge',
     slotLabels:letters.map(()=>''),solution:letters,tiles:_scramble(letters),luecken,answer:w};
 }
-function bVocabSpelling(item) {
+function bVocabSpelling(item, teil) {
   const ws=item._presetId ? window.SD?.globalPresetStats?.wordStats : window.SD?.wordStats;
   const stand=spellingStand(ws, item, item._presetId||null);
   const teile=spKurz(item.en) ? ['_sp'] : (stand.fertig ? SP_TEILE : stand.offen);
-  const t=teile[Math.floor(Math.random()*teile.length)];
+  const t=teil||teile[Math.floor(Math.random()*teile.length)];
   const q=t==='_sp_lu' ? bVocabGap(item) : t==='_sp_so' ? bVocabOrder(item) : bVocabType(item);
   q._spFertig=stand.fertig;   // abgeschlossene Wörter fallen wie gemeisterte aus der Runde
+  q._nochmal=()=>shuffle(teile.filter(x=>x!==t)).map(x=>bVocabSpelling(item,x));   // die anderen offenen Aufgaben
   return q;
 }
 // Gewicht für die Wortauswahl: abgeschlossen = selten, sonst wie ein neues Wort.
@@ -458,7 +476,7 @@ function buildUVPool(m, limit){
     const forms=window._uvTrain.forms||['past','pp'];   // deck.uvForms: 'past' = nur Simple Past
     window.VOCAB.forEach(v=>{
       if(!v.forms) return;
-      forms.forEach(w=>all.push(bDisc(v,w,disc,sufs[w])));
+      forms.forEach(w=>all.push(mehrmals(()=>bDisc(v,w,disc,sufs[w]))));
     });
     const getS=q=>presetStatStore(IRREGULAR_PRESET_ID)?.[q.statKey];   // Stand des Trainings-Decks
     return weightedPickUnique(all, getS, _ziehung(limit));
@@ -472,7 +490,7 @@ function buildUVPool(m, limit){
     const {discipline, plan}=window._uvStar;
     window.VOCAB.forEach(v=>{
       const p=v.forms && plan[v.en]; if(!p) return;
-      const q=bDisc(v, p.which, discipline, slotSuffix(v, p.suf));   // 2./3. Nutzung: eigener Stand (Formen ×3)
+      const q=mehrmals(()=>bDisc(v, p.which, discipline, slotSuffix(v, p.suf)));   // 2./3. Nutzung: eigener Stand (Formen ×3)
       q._spFertig=!!p.fertig;
       all.push(q);
     });
@@ -494,10 +512,49 @@ function _ziehung(limit){
 function _rundeFertig(q){
   if(q._spFertig!==undefined) return q._spFertig;
   if(window.isUV && window.mode==='uvslot'){
-    const s=window.SD?.globalPresetStats?.wordStats?.[q.statKey];
-    return !!s && Math.floor(s.asked||0)>=UV_MASTERY_MIN_ATTEMPTS && effectivePct(s)>=MASTERY_THRESHOLD;
+    return istSicher(window.SD?.globalPresetStats?.wordStats?.[q.statKey], UV_MASTERY_MIN_ATTEMPTS);
   }
   return isMastered(q);
+}
+
+// ── Letzte offene Wörter (23.12.2026) ──
+// Sichere Wörter fallen aus der Runde. War nur noch eines offen, bestand jede Runde aus
+// dieser einen Frage, und bei 85 % richtigen Antworten war das jede dritte Runde (Nutzer:
+// „dann kommt gefühlt manchmal 5, 6, 7 Mal immer wieder die gleiche Abfrage … Es sieht
+// eher aus wie ein Fehler“). Bei höchstens OFFEN_WENIG offenen Wörtern kommt jedes so oft
+// in EINE Runde, wie es bis „sicher“ noch braucht (höchstens dreimal), dazwischen stehen
+// sichere Wörter zum Auffrischen. Die geben Punkte, ändern aber keinen Wortstand
+// (_fuell, recordStat): ein Ausrutscher dort öffnet kein fertiges Wort wieder.
+const OFFEN_WENIG=3;
+// Frage, die sich für dieselbe Runde noch einmal bauen lässt (Aufgabentyp und Auswahl neu).
+function mehrmals(bau){
+  const q=bau();
+  q._nochmal=n=>Array.from({length:n},bau);
+  return q;
+}
+function _fehltNoch(q){
+  const min=window.isUV && window.mode==='uvslot' ? UV_MASTERY_MIN_ATTEMPTS : MASTERY_MIN_ATTEMPTS;
+  const store=q._presetId ? presetStatStore(q._presetId) : window.SD?.wordStats;
+  const s={asked:0,correct:0,recent:'',...store?.[q.statKey]};
+  let n=0;
+  while(n<3 && !istSicher(s,min)){ n++; s.asked++; s.correct++; s.recent=((s.recent||'')+'1').slice(-8); }
+  return Math.max(1,n);
+}
+function _rundeAuffuellen(offen, wieder, sicher, limit){
+  // je Wort die Fragen, die ihm noch fehlen; _w = welches Wort (gleiche nie direkt hintereinander)
+  let je=offen.map((q,w)=>[q,...(q._nochmal?.(_fehltNoch(q)-1)||[])].map(x=>Object.assign(x,{_w:w})));
+  const auffrischen=[...wieder.slice(0,limit-9), ...sicher.map(q=>Object.assign(q,{_fuell:true}))];
+  if(je.length===1) je=[je[0].slice(0,auffrischen.length+1)];
+  const bloecke=Math.max(...je.map(a=>a.length));
+  const fuell=auffrischen.slice(0, Math.max(wieder.length, bloecke===1 ? 3 : 6-offen.length));
+  if(bloecke===1) return shuffle([...je.flat(), ...fuell]);
+  // Erst die Lücken zwischen den Durchgängen füllen, dann den Anfang.
+  const lage=Array.from({length:bloecke},()=>[]), luecken=Array.from({length:bloecke-1},(_,i)=>i+1);
+  const folge=[...luecken,...luecken,0];
+  fuell.forEach((q,i)=>lage[folge[i%folge.length]].push(q));
+  const reihe=shuffle(je);
+  return lage.flatMap((l,i)=>[...l, ...reihe.map(a=>a[i]).filter(Boolean)])
+    .filter((q,i,a)=>!i || q._w===undefined || q._w!==a[i-1]._w);
 }
 
 export function buildPool(m) {
@@ -510,7 +567,7 @@ export function buildPool(m) {
     qs=buildUVPool(m, limit);
   } else {
   if(m==='vocab'){
-    weightedPickUnique(vocab, v=>getVocabStat(v,'_mc'), zieh).forEach(v=>qs.push(bVocabMC(v)));
+    weightedPickUnique(vocab, v=>getVocabStat(v,'_mc'), zieh).forEach(v=>qs.push(mehrmals(()=>bVocabMC(v))));
   }
   if(m==='spelling'){
     // Probetest prüft weiter nur das Schreiben (F-75), sonst die drei Aufgaben.
@@ -518,7 +575,7 @@ export function buildPool(m) {
     else weightedPickUnique(vocab, _spGewicht, zieh).forEach(v=>qs.push(bVocabSpelling(v)));
   }
   if(m==='pronounce'){
-    weightedPickUnique(vocab, v=>getVocabStat(v,'_pr'), zieh).forEach(v=>qs.push(bVocabPronounce(v)));
+    weightedPickUnique(vocab, v=>getVocabStat(v,'_pr'), zieh).forEach(v=>qs.push(mehrmals(()=>bVocabPronounce(v))));
   }
   if(m==='mixed_vocab'){
     const n1=Math.round(examLimit/3), n2=Math.round(examLimit/3), n3=examLimit-n1-n2;
@@ -538,7 +595,13 @@ export function buildPool(m) {
   // Reihenfolge der Ziehung bleibt erhalten (gewichtet) — erst die Auswahl mischen.
   // Alles gemeistert → leer: startGame bietet dann die Runde ohne Wertung an (F-B).
   const heute=heuteTag();
-  const filtered=qs.filter(q=>!_rundeFertig(q) || _wiederDran(q, heute));
+  const offen=[], wieder=[], sicher=[];
+  const filtered=qs.filter(q=>{
+    const fertig=_rundeFertig(q), dran=!fertig||_wiederDran(q, heute);
+    (fertig ? (dran ? wieder : sicher) : offen).push(q);
+    return dran;
+  });
+  if(offen.length && offen.length<=OFFEN_WENIG) return _rundeAuffuellen(offen, wieder, sicher, limit);
   return shuffle(filtered.slice(0, limit));
 }
 
@@ -1193,7 +1256,7 @@ function handlePronounceCorrect() { handleCorrect(); }
 
 // ── Stat Recording ──
 function recordStat(q, ok) {
-  if(!q||!q.statKey) return;
+  if(!q||!q.statKey||q._fuell) return;   // _fuell: sicheres Wort zum Auffrischen (_rundeAuffuellen)
   const inc=window.isRetryPhase?0.5:1;
   const store = q._presetId ? presetStatStore(q._presetId) : window.SD.wordStats;
   if(!store[q.statKey]) store[q.statKey]={asked:0,correct:0,wrong:0,recent:''};
@@ -1279,7 +1342,8 @@ function handleCorrect() {
 function handleWrong() {
   try{
     window.streak=0;
-    if(!window.isRetryPhase&&!window.isFreePlay&&!window.isExamMode) window.wrongQueue.push({...window.currentQ});
+    // Dieselbe Aufgabe nur einmal in die Wiederholung, auch wenn sie zweimal falsch war.
+    if(!window.isRetryPhase&&!window.isFreePlay&&!window.isExamMode&&!window.wrongQueue.some(q=>q.statKey===window.currentQ.statKey)) window.wrongQueue.push({...window.currentQ});
     if(!window.isFreePlay&&!window.isExamMode) recordStat(window.currentQ,false);
     _testMerken();
     updateScoreBar();

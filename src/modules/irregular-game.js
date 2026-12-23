@@ -11,8 +11,8 @@
 // (_past_s0 … _pp_s4) in SD.globalPresetStats (presetId 'irregular-verbs').
 
 import { startGame } from './game.js';
-import { effectivePct, statKeyFor } from './stats.js';
-import { UV_MASTERY_MIN_ATTEMPTS, MASTERY_THRESHOLD } from './config.js';
+import { effectivePct, istSicher, statKeyFor } from './stats.js';
+import { UV_MASTERY_MIN_ATTEMPTS } from './config.js';
 import { irregularAsVocab, getConstellations, IRREGULAR_PRESET_ID, UV_TRAIN_SUF, verbsByEns, forgeObject, objektName, slotSuffix, VERB_MAX_NUTZUNG } from './irregular-verbs.js';
 
 export const SLOTS_PER_FORM = 5;
@@ -62,9 +62,9 @@ export function weaponSlots(cIdx, which) {
 // Gemeistert in der SCHMIEDE/im TRAINING: eigene, niedrigere Abfrage-Schwelle
 // (UV_MASTERY_MIN_ATTEMPTS statt MASTERY_MIN_ATTEMPTS). Ein Waffenteil verlangt
 // alle 10 Verben × 5 Teile — mit der Vokabel-Schwelle wären das ~150 richtige
-// Antworten je Waffe; die Quote (EMA ≥ 90 %) bleibt unverändert streng.
+// Antworten je Waffe; sonst gilt dieselbe Regel wie bei den Vokabeln (stats.js istSicher).
 function _uvMastered(s) {
-  return !!s && Math.floor(s.asked || 0) >= UV_MASTERY_MIN_ATTEMPTS && effectivePct(s) >= MASTERY_THRESHOLD;
+  return istSicher(s, UV_MASTERY_MIN_ATTEMPTS);
 }
 
 // Ein Slot „leuchtet", wenn jedes Verb der Gruppe in diesem Slot-Suffix sitzt.

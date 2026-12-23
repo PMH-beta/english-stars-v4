@@ -13,7 +13,7 @@
 import { wortScore, statKeyFor, SP_TEILE } from './stats.js';
 import { iconHTML } from './pixel-icons.js';
 import { uvLernstand, uvTrainProgress } from './irregular-game.js';
-import { schuljahrVon, jahrZu } from './schuljahr.js';
+import { gruppenVon, jahrZu } from './schuljahr.js';
 
 const MODI = ['vocab', 'spelling', 'pronounce', 'mixed_vocab'];
 const SUF = { vocab: '_mc', spelling: '_sp', pronounce: '_pr' };
@@ -119,7 +119,7 @@ export function sammlungArchivieren(SD, deck) {
  * und zählen nur in der Gesamtsicht.
  */
 export function statistikZahlen(SD, jahr = null) {
-  const sj = jahr == null ? null : schuljahrVon(SD);
+  const sj = jahr == null ? null : gruppenVon(SD);
   const imJahr = (ts) => !sj || jahrZu(sj, ts) === jahr;
   const decks = Object.values((SD && SD.decks) || {}).filter((d) => d && typeof d === 'object' && imJahr(d.createdAt));
   const presetWs = SD?.globalPresetStats?.wordStats || {};

@@ -1269,6 +1269,8 @@ async function _presetVomServer() {
 export async function getPresetCategories() {
   return _loadPresetCategories();
 }
+/** Alle Vorlagen-Wörter, soweit schon geladen (ohne zu warten). */
+export const vorlagenWoerterSofort = () => (_presetCache || []).flatMap((c) => c.words || []);
 
 // Globaler Fortschritt einer Vorlage — deck-unabhängig.
 // Gibt null zurück wenn die Vorlage noch nie irgendwo gespielt wurde,

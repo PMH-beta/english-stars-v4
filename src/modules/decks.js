@@ -3,8 +3,8 @@ import { effectivePct, statKeyFor, wortScore } from './stats.js';
 import { markDirty, queuePresetStatDelete, isUUID } from './sync.js';
 import { commitDirty } from './dialog.js';
 import { iconHTML } from './pixel-icons.js';
-import { schuljahrVon, jahrGruppen } from './schuljahr.js';
-import { schuljahrKnopfHTML, jahrZeileHTML } from './schuljahr-ansicht.js';
+import { gruppenVon, jahrGruppen } from './schuljahr.js';
+import { schuljahrKnopfHTML, jahrZeileHTML, verschiebbar } from './schuljahr-ansicht.js';
 import { TALER_MIN_WOERTER } from './campaign-balance.js';
 import { weichUmbauen } from './klapp-anim.js';
 import { sammlungArchivieren } from './profil-statistik.js';
@@ -278,7 +278,8 @@ export function renderDecks(mode) {
   // die anderen zu. Kampf und Probetest nutzen weiter alle Wörter.
   const prog = {};
   for (const id of ids) prog[id] = deckProgress(SD.decks[id]);
-  const gruppen = jahrGruppen(mode === 'free' ? schuljahrVon(SD) : null, ids.map(id => ({ id, createdAt: SD.decks[id].createdAt })));
+  const einteilung = mode === 'free' ? gruppenVon(SD) : null;   // Schuljahre oder Kapitel
+  const gruppen = jahrGruppen(einteilung, ids.map(id => ({ id, createdAt: SD.decks[id].createdAt })));
   const karten = (g, ziel) => g.decks.forEach(({ id }) => {
     const k = _deckKarte(id, prog[id]);
     if (g.jahr) k.dataset.jahr = g.jahr;
@@ -290,7 +291,7 @@ export function renderDecks(mode) {
     const huelle = document.createElement('div');
     huelle.className = 'sj-gruppe';
     huelle.dataset.jahr = g.jahr;
-    huelle.innerHTML = jahrZeileHTML(g.jahr, offen, g.decks.length, g.decks.filter(d => istFertig(prog[d.id])).length,
+    huelle.innerHTML = jahrZeileHTML(einteilung, g.jahr, offen, g.decks.length, g.decks.filter(d => istFertig(prog[d.id])).length,
       ['Sammlung', 'Sammlungen'], `toggleSchuljahr(${g.jahr})`);
     if (offen) karten(g, huelle);
     c.appendChild(huelle);
@@ -364,8 +365,9 @@ function _deckKarte(id, p) {
           <span class="p-zeilensub" style="display:block;font-size:10px;margin-top:1px;color:var(--p-text-3)">Hinzufügen, scannen, löschen</span>
         </button>` : ''}
       </div>
-      <div class="p-aktionen">
+      <div class="p-aktionen${verschiebbar() ? ' p-aktionen--vier' : ''}">
         <button class="p-aktion" onclick="${deck.deckPath === 'preset' ? `openPresetDeckStats('${id}')` : `openDeckStats('${id}')`}">Statistik</button>
+        ${verschiebbar() ? `<button class="p-aktion" onclick="deckVerschieben('${id}')">Verschieben</button>` : ''}
         <button class="p-aktion" onclick="resetDeckProgress('${id}')">Zurücksetzen</button>
         <button class="p-aktion p-aktion--gefahr" onclick="confirmDeleteDeck('${id}')">Löschen</button>
       </div>` : ''}

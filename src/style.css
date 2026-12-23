@@ -1522,7 +1522,19 @@ body.p-app #version-badge{
 #free-decks-header{ flex-wrap:wrap; row-gap:8px; }
 #schuljahr-platz{ margin-left:auto; }
 .sj-knopf{ min-height:34px; padding:5px 11px; border-radius:12px; font-family:var(--p-font); color:var(--p-ink); }
-.sj-gruppe{ margin-top:16px; }
+.sj-gruppe{ margin-top:16px; position:relative; }
+/* Kapitel („Einfach so“, 23.12.2026): Stift neben dem runden Knopf der Zeile. */
+.sj-zeile--stift > .p-wachs{ padding-right:44px; min-width:0; }
+.sj-zeile--stift .sj-zeile-name{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sj-stift{
+  position:absolute; right:42px; top:-4px; width:44px; height:44px; padding:0; border:0; background:none;
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
+}
+.sj-aufloesen{
+  display:flex; align-items:center; justify-content:center; gap:6px; width:100%; min-height:44px; margin-top:8px; padding:0;
+  border:0; background:none; font:800 12px var(--p-font); color:var(--p-text-akzent); cursor:pointer;
+}
+.sj-ziele{ max-height:46vh; overflow-y:auto; }
 .sj-gruppe > .p-sammlung{ margin-top:11px; }
 .sj-zeile{
   width:100%; display:flex; align-items:center; gap:9px; padding:0; border:0; background:none;
@@ -1604,6 +1616,7 @@ body.p-app #version-badge{
 
 /* Drei Aktionen am Fuß der offenen Karte (Fragment 40 + Rahmen). */
 .p-aktionen{ display:flex; gap:7px; margin-top:12px; }
+.p-aktionen--vier{ display:grid; grid-template-columns:1fr 1fr; }   /* mit „Verschieben“ */
 .p-aktion{
   flex:1; height:44px;
   border:var(--p-rahmen); border-radius:var(--p-r-chip-gross); background:var(--p-blatt);

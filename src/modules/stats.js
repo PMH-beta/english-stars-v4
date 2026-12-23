@@ -20,7 +20,15 @@ export function effectivePct(stat) {
 // Zentrales Mastery-Kriterium für eine einzelne Stat (ein Wort, ein Modus).
 // Quelle der Wahrheit — von isMastered und allen Aggregationen wiederverwendet.
 export function isStatMastered(s) {
-  return !!s && Math.floor(s.asked || 0) >= MASTERY_MIN_ATTEMPTS && effectivePct(s) >= MASTERY_THRESHOLD;
+  return istSicher(s, MASTERY_MIN_ATTEMPTS);
+}
+// Sicher ist ein Wort bei 90 % — oder wenn es zuletzt dreimal hintereinander richtig war
+// (23.12.2026, Nutzer: „gefühlt 5, 6, 7 Mal immer wieder die gleiche Abfrage … dass man
+// gar keinen Fortschritt macht“). Nur mit der Quote brauchte ein Wort nach drei Fehlern
+// noch sieben, nach sechs Fehlern noch neun richtige Antworten.
+export function istSicher(s, minAsked) {
+  return !!s && Math.floor(s.asked || 0) >= minAsked
+    && (effectivePct(s) >= MASTERY_THRESHOLD || /111$/.test(s.recent || ''));
 }
 
 // Ablage der Stats eines Vorlage-Worts. Trainingsplatz-Runde (window._uvTrain): die
@@ -95,7 +103,7 @@ export function wortScore(ws, v, suffix, presetId = null) {
   const s = ws?.[statKeyFor(v.de, v.en, suffix, presetId)];
   if (!s || !s.asked) return { score: 0, mastered: false, gefragt: false };
   const asked = s.asked, pct = effectivePct(s);
-  if (Math.floor(asked) >= 3 && pct >= 0.9) return { score: 1, mastered: true, gefragt: true };
+  if (isStatMastered(s)) return { score: 1, mastered: true, gefragt: true };
   return { score: Math.max(0, (pct - 0.5) * 2) * Math.min(asked / 3, 1) * 0.85, mastered: false, gefragt: true };
 }
 

@@ -1,6 +1,6 @@
 // src/modules/ui.js
 import { persist, freshData, clearStorage, standFuerKonto } from './storage.js';
-import { effectivePct, statKeyFor } from './stats.js';
+import { effectivePct, istSicher, statKeyFor } from './stats.js';
 import { syncMirrorFromActiveDeck, renderDecks, renderModeSubBy, migrateStatKeys, migrateDeckModes, deckMode, activeDeckIdForMode, createDeck, deleteDeck, tourAufgeklappt, _modusZeile, renameDeck, talerGeholt, FERTIG_SIEGEL, deckProgress, istFertig } from './decks.js';
 import { getPresetCategories, entwurfAnbieten } from './vocab.js';
 import { releaseMicStream, stopVisualizer, voskStop, speakWord, aufnahmeBeenden, _shouldUseVosk } from './speech.js';
@@ -25,8 +25,8 @@ import { renderFriendsSection, refreshFriendBadge, friendProgress, subscribeFrie
 import { renderCampaign, renderCampaignDemo, updateTalerBadge, refreshClaimedTaler } from './campaign.js';
 import { tourStarten, tourLaeuft, tourZurueck, tourAbbrechen, TOUR_SCHRITTE } from './tour.js';
 import { itemTag, forgeTag, forgeGrauTag, forgeScale, PART_ANIM } from './world.js';
-import { jahrGruppen, schuljahrVon, jahrName } from './schuljahr.js';
-import { schuljahrFenster, schuljahrGewaehlt, schuljahrKarteZeigen } from './schuljahr-ansicht.js';
+import { jahrGruppen, gruppenVon, gruppenName } from './schuljahr.js';
+import { schuljahrFenster, schuljahrGewaehlt, schuljahrKarteZeigen, kapitelAnlegen, kapitelBearbeiten, sammlungVerschieben } from './schuljahr-ansicht.js';
 import { pauseLesen, pauseLoeschen } from './test-pause.js';
 import { wochenStand, wochenKnopfText, lernTageFrom, frischGeschafftAbholen, wochenNeuText, WOCHE_TALER, TAG_SCHWELLE } from './lernwoche.js';
 import { wochenKnopfHTML, feuerAnteil, feuerAnmalen } from './wochenfeuer.js';
@@ -1330,12 +1330,13 @@ export function openProbetestPicker() {
     info.innerHTML = '<b>' + fragen + ' ' + (fragen === 1 ? 'Frage' : 'Fragen') + '</b> · etwa ' + min + ' ' + (min === 1 ? 'Minute' : 'Minuten');
   }
 
-  const gruppen = jahrGruppen(schuljahrVon(SD), decks).filter(g => g.decks.length);
+  const einteilung = gruppenVon(SD);
+  const gruppen = jahrGruppen(einteilung, decks).filter(g => g.decks.length);
   for (const g of gruppen) {
     if (decks.length > 1) {
       const kopf = document.createElement('div');
       kopf.className = 'p-ptw-gruppe';
-      kopf.innerHTML = '<div class="p-kicker">' + (g.jahr != null ? 'Schuljahr ' + jahrName(g.jahr) : 'Deine Sammlungen') + '</div>';
+      kopf.innerHTML = '<div class="p-kicker">' + (g.jahr != null ? window.escHtml(gruppenName(einteilung, g.jahr)) : 'Deine Sammlungen') + '</div>';
       const alle = document.createElement('button');
       alle.type = 'button';
       alle.className = 'p-chip p-ptw-alle';
@@ -2152,6 +2153,11 @@ export async function finishCharacterOnboarding() {
 }
 // Schuljahr-Knopf über den Sammlungen und „Ändern“ in den Einstellungen.
 export function schuljahrWechseln() { schuljahrFenster().then((ja) => { if (ja) showMenu(); }); }
+// Kapitel für „Einfach so“ und Verschieben (23.12.2026, schuljahr-ansicht.js)
+const _dannMenue = (p) => p.then((ja) => { if (ja) showMenu(); });
+export const kapitelNeu = () => _dannMenue(kapitelAnlegen());
+export const kapitelStift = (nr) => _dannMenue(kapitelBearbeiten(nr));
+export const deckVerschieben = (id) => _dannMenue(sammlungVerschieben(id));
 export function schuljahrEinstellen() { schuljahrFenster().then((ja) => { if (ja) schuljahrKarteZeigen(); }); }
 // „Speichern" im Kopf (8.4–8.10): übernehmen und zurück ins Profil.
 export function charSpeichern() {
@@ -2221,7 +2227,8 @@ export function wordStatus(stat, minAsked) {
     else if (asked >= 1) cls = 'ws-red';
     return {cls, label:dots, pct, provisional:true};
   }
-  if (pct >= 0.9) return {cls:'ws-green', label:'✓ ' + display + '%', pct};
+  // Sicher auch nach dreimal richtig hintereinander (stats.js istSicher, 23.12.2026).
+  if (istSicher(stat, minAsked)) return {cls:'ws-green', label:'✓ ' + Math.max(90, display) + '%', pct};
   if (pct >= 0.3) return {cls:'ws-yellow', label:'~ ' + display + '%', pct};
   return {cls:'ws-red', label:'✗ ' + display + '%', pct};
 }
@@ -2341,7 +2348,7 @@ async function _fortschrittHTML() {
   // Beim Freund mit seinem Namen statt in Du-Form (16.12.2026): „Mias Bilanz“, „So lernt Mia“.
   const wer = werTexte(_statsFriendMode ? window.SD.playerName : null);
   const knopf = (wert, text) => `<button type="button" class="p-chip fs-jahr${wert === (jahr ?? 'alle') ? ' is-an' : ''}" aria-pressed="${wert === (jahr ?? 'alle')}" onclick="fortschrittJahr('${wert}')">${text}</button>`;
-  return (jahre.length ? `<div class="fs-jahre" role="group" aria-label="Schuljahr">${jahre.map((j) => knopf(j, jahrName(j))).join('')}${knopf('alle', 'Alle')}</div>` : '')
+  return (jahre.length ? `<div class="fs-jahre" role="group" aria-label="Zeitraum">${jahre.map((j) => knopf(j, window.escHtml(gruppenName(gruppenVon(window.SD), j, true)))).join('')}${knopf('alle', 'Alle')}</div>` : '')
     + k('bilanz', 'chart', `${wer.gen} Bilanz`, bilanzHTML(z, ich, wer.gen), true, kw.bilanz)
     + k('lernen', 'target', wer.lernt, faehigkeitenHTML(z), false, kw.lernen)
     + k('probetest', 'test', 'Probetest', probetestZahlenHTML(z, wer.gen), false, kw.probetest)
@@ -2354,7 +2361,7 @@ async function _fortschrittHTML() {
 // wenn es nur eines ist: dann braucht es keine Auswahl.
 let _fsJahr = null;   // gewählt in dieser Sitzung: Jahr, 'alle' oder null = aktives
 function _fsJahre() {
-  const SD = window.SD, sj = schuljahrVon(SD);
+  const SD = window.SD, sj = gruppenVon(SD);
   if (!sj) return [];
   const da = [...Object.values(SD.decks || {}).filter((d) => deckMode(d) === 'free'), ...(SD.probetests || []).map((t) => ({ createdAt: t.date }))];
   const g = jahrGruppen(sj, da).map((x) => x.jahr);
@@ -2479,9 +2486,9 @@ function _campaignBlock() {
   const lost = zahl(st.runsLost);
   return `<div class="fs-tafel"><div class="fs-held">`
     + `<span class="fs-pokal">${iconHTML('trophy', 42)}</span>`
-    + `<div class="fs-held-text"><div class="fs-held-titel">Rekord · längster Lauf</div>`
-    + `<div class="fs-held-zahl">${zahlHTML(rekord)}<small>${rekord === 1 ? 'Reihe' : 'Reihen'}</small></div>`
-    + `${du ? _fsDu(du.rekord, du.rekord === 1 ? ' Reihe' : ' Reihen') : ''}`
+    + `<div class="fs-held-text"><div class="fs-held-titel">Rekord · weitester Weg</div>`
+    + `<div class="fs-held-zahl">${zahlHTML(rekord)}<small>${rekord === 1 ? 'Schritt' : 'Schritte'}</small></div>`
+    + `${du ? _fsDu(du.rekord, du.rekord === 1 ? ' Schritt' : ' Schritte') : ''}`
     + `<span class="fs-best">${iconHTML('crown', 14)}${_fsZahl(rekordBosse)} ${rekordBosse === 1 ? 'Boss' : 'Bosse'} im Rekordlauf</span></div>`
     + `</div><div class="fs-trenn"></div><div class="fs-stats">`
     + stat('crown', bosses, bosses === 1 ? 'Boss besiegt' : 'Bosse besiegt', du && du.bosse)
