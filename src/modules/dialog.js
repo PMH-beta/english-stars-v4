@@ -143,7 +143,7 @@ export function esPrompt(opts) {
     const done = (val) => { overlay.remove(); resolve(val); };
     cancel.addEventListener('click', () => done(null));
     const ok = document.createElement('button');
-    ok.className = 'p-dlg-btn p-dlg-btn--ok';
+    ok.className = 'p-dlg-btn ' + (opts.danger ? 'p-dlg-btn--gefahr' : 'p-dlg-btn--ok');
     ok.textContent = opts.ok || 'OK';
     ok.addEventListener('click', () => done(input.value));
     input.addEventListener('keydown', e => {

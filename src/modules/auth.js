@@ -90,6 +90,18 @@ export async function signOut() {
   } catch (e) {}
 }
 
+// Konto löschen (23.12.2026): Die Funktion in der Datenbank (backend/konto-loeschen.sql)
+// löscht immer nur das eigene Konto, alles andere hängt daran und geht mit. Ging nur die
+// Antwort verloren, schadet ein zweiter Versuch nicht.
+export async function deleteAccount() {
+  try {
+    const { error } = await supabase.rpc('konto_loeschen');
+    return error ? mapErr(error.message) : null;
+  } catch (e) {
+    return KEIN_NETZ;
+  }
+}
+
 export async function resendConfirmation(email) {
   const { error } = await supabase.auth.resend({
     type: 'signup', email,
