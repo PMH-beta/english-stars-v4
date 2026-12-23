@@ -1855,13 +1855,16 @@ button.p-chip{ cursor:pointer; }
   font-size:14px; line-height:1; cursor:pointer; position:relative;
 }
 .camp-slot.empty{ border:var(--p-rahmen-leer); background:none; cursor:default; }
+.camp-plaetze{ display:flex; gap:10px; flex:none; }
+/* Anzahl wie im Kampf (.cf-potion): 11er Schrift, immer sichtbar (23.12.2026). */
 .camp-slot .potion-n{
-  position:absolute; right:-4px; bottom:-4px;
-  min-width:15px; height:15px; padding:0 3px;
-  border:2px solid var(--p-ink); border-radius:8px; background:var(--p-gold);
+  position:absolute; right:-7px; bottom:-7px;
+  min-width:18px; height:18px; padding:0 3px;
+  border:2px solid var(--p-ink); border-radius:9px; background:var(--p-gold);
   color:var(--p-ink);   /* die alte Regel setzt Weiss — auf Gold unlesbar */
-  font:900 8px var(--p-font); line-height:11px; text-align:center;
+  font:900 11px/14px var(--p-font); text-align:center;
 }
+.p-kstart-traenke{ padding-right:7px; }
 
 /* ══ SPIELBILDSCHIRM ═══════════════════════════════════════════════════════
    Der Grundton folgt dem Modus: Vokabeln Mint, Rechtschreibung Flieder,

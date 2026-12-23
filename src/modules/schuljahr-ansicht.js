@@ -37,7 +37,7 @@ export function schuljahrKarteZeigen() {
   const knopf = (r, name) => `<button type="button" class="pf-wahl-knopf${s?.rolle === r ? ' is-an' : ''}" data-rolle="${r}" aria-pressed="${s?.rolle === r}">${name}</button>`;
   el.innerHTML = `<div class="pf-ton-kopf">
       <div class="pf-tour-kachel">${iconHTML('calendar', 28)}</div>
-      <div class="p-wachs"><div class="pf-tour-titel">Wofür nutzt du English Stars?</div><div class="pf-tour-sub">${!s ? 'Noch nicht gewählt' : sj ? 'Sammlungen nach Schuljahr' : 'Alles in einer Liste'}</div></div>
+      <div class="p-wachs"><div class="pf-tour-titel">Wofür nutzt du Vondu?</div><div class="pf-tour-sub">${!s ? 'Noch nicht gewählt' : sj ? 'Sammlungen nach Schuljahr' : 'Alles in einer Liste'}</div></div>
     </div>
     <div class="pf-wahl">${knopf('schueler', 'Für die Schule')}${knopf('frei', 'Einfach so')}</div>`;
   el.querySelectorAll('[data-rolle]').forEach((b) => b.addEventListener('click', () => {
@@ -98,7 +98,7 @@ export function schuljahrFenster({ mitRolle = false, pflicht = false } = {}) {
   const ov = document.createElement('div');
   ov.className = 'p-dlg-grund sj-grund';
   ov.dataset.zurueck = pflicht ? 'bleibt' : '.sj-ab';
-  const titel = mitRolle ? 'Wofür nutzt du English Stars?' : anlegen ? 'Neues Schuljahr anlegen' : 'Schuljahr';
+  const titel = mitRolle ? 'Wofür nutzt du Vondu?' : anlegen ? 'Neues Schuljahr anlegen' : 'Schuljahr';
   const wahl = (r, icon, name, sub) => `<button type="button" class="p-ptw-zeile sj-rolle" data-rolle="${r}" aria-pressed="false">`
     + `<span class="p-ptw-haken">${iconHTML('checkLight', 14)}</span><span class="p-wachs"><span class="p-ptw-name">${name}</span>`
     + `<span class="p-ptw-sub">${iconHTML(icon, 14)}${sub}</span></span></button>`;

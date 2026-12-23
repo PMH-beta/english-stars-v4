@@ -673,7 +673,8 @@ export function confirmDeleteDeck(id) {
   const isPreset = cur.deckPath === 'preset' && (cur.presetCategories?.length > 0);
   const bodyText = isPreset
     ? `»${cur.name}« und der Fortschritt sind dann weg. Die Vorlagen kannst du neu verwenden.`
-    : `Alle ${cur.vocab.length} Wörter und der Fortschritt sind dann für immer weg.`;
+    : cur.vocab.length > 1 ? `Alle ${cur.vocab.length} Wörter und der Fortschritt sind dann für immer weg.`
+      : cur.vocab.length ? 'Das Wort und der Fortschritt sind dann für immer weg.' : 'Die Sammlung ist dann für immer weg.';
   // Dialog wie Fragment 2.12: Papierkorb auf Rosa, Vondu trägt den Text.
   window.esConfirm({ icon: '🗑️', danger: true, title: 'Sammlung löschen?', body: bodyText, ok: 'Löschen', cancel: 'Abbrechen' }).then(async (ok) => {
     if (!ok) return;

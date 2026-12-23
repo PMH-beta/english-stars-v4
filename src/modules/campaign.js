@@ -716,11 +716,15 @@ export function campPotionInfo(el, key) {
   tip.className = 'p-trank-blase';
   tip.dataset.key = key;
   const right = Math.max(16, window.innerWidth - r.right);
-  tip.style.cssText = `right:${right}px;top:${r.bottom + 10}px;`;
-  tip.innerHTML = `<span class="p-trank-blase-zipfel" style="right:${Math.round(r.width / 2) - 6}px"></span>`
+  tip.style.cssText = `right:16px;top:${r.bottom + 10}px;`;
+  tip.innerHTML = '<span class="p-trank-blase-zipfel"></span>'
     + `<div class="p-trank-blase-name">${info.name}</div>`
     + `<div class="p-trank-blase-text">${info.desc}. Nochmal tippen schließt.</div>`;
   document.body.appendChild(tip);
+  // Sitzt der Trank weit links (viele Sorten), bleibt die Blase im Bild; der Zipfel zeigt weiter auf ihn.
+  const platz = Math.max(16, Math.min(right, Math.floor(window.innerWidth - 16 - tip.getBoundingClientRect().width)));
+  tip.style.right = platz + 'px';
+  tip.querySelector('.p-trank-blase-zipfel').style.right = Math.round(r.width / 2) - 6 + right - platz + 'px';
   setTimeout(() => { if (tip.parentNode) tip.remove(); }, 3500);
 }
 
@@ -914,9 +918,11 @@ function _startScreenHtml() {
       <div class="p-kstart-frei"><span>Freigeschaltet</span><span>${claimed}/${UNLOCK_NEED}</span></div>
       <div class="p-kstart-balken"><i style="width:${pct}%"></i></div>
     </div>`;
-  } else if (c.freeStart) {   // Boss gerade besiegt → dieser Lauf kostet nichts
+  } else if (c.freeStart) {   // Boss gerade besiegt → dieser Lauf kostet nichts, übrige Tränke kommen mit
+    const mit = _trankPlaetze(c.carryPotions);
     box = `<div class="p-kstart p-kstart--hell">
       ${kopf('var(--p-gold)', 'crownBig', 'Boss besiegt!', 'Der nächste Lauf kostet dich nichts.')}
+      ${mit.length ? `<div class="p-kstart-taler p-kstart-traenke"><span>Deine Tränke</span><div class="camp-plaetze">${mit.join('')}</div></div>` : ''}
       <button onclick="startCampaignRun()" class="p-kstart-btn p-kstart-btn--gratis">${iconHTML('flag', 14)}Neuen Lauf starten · gratis</button>
     </div>`;
   } else {
@@ -937,6 +943,11 @@ function _startScreenHtml() {
 
 // Reihenabstand wie Fragment 6.1 (82 px von Mitte zu Mitte).
 const _MAP_H = ROWS * 82;   // px Gesamthöhe der Karte
+
+// Je Tranksorte ein Platz, die Anzahl steht immer dabei, auch bei einem (Nutzer
+// 23.12.2026: „Die Menge der Tränke steht nicht beim Kampagnenübersicht“).
+const _trankPlaetze = (liste) => potionStacks(liste).map((s) =>
+  `<button onclick="campPotionInfo(this,'${s.key}')" class="camp-slot" aria-label="${POTIONS[s.key].name}, ${s.count} Stück" style="background:${POTION_TON[s.key] || 'var(--p-karte)'}">${iconHTML('potion', 14)}<span class="potion-n">${s.count}</span></button>`);
 
 function _mapHtml(run) {
   let nodesHtml = '';
@@ -982,13 +993,11 @@ function _mapHtml(run) {
     const hpPct = Math.max(0, Math.round(run.hp / run.hpMax * 100));
     // Mitgeführte Tränke über der Lebensanzeige (spielbar sind sie erst im Kampf — hier
     // nur Anzeige; Antippen zeigt Name+Wirkung als kleine Sprechblase daneben).
-    // Gleiche Tränke liegen auf EINEM Platz mit kleiner Anzahl in der Ecke; mindestens
+    // Gleiche Tränke liegen auf EINEM Platz mit der Anzahl in der Ecke; mindestens
     // drei Plätze stehen immer da (leer gestrichelt), damit man sieht, wo etwas hinkommt.
-    const slots = potionStacks(run.potions).map(s =>
-      `<button onclick="campPotionInfo(this,'${s.key}')" class="camp-slot" style="background:${POTION_TON[s.key] || 'var(--p-karte)'}">${iconHTML('potion', 14)}${
-        s.count > 1 ? `<span class="potion-n">${s.count}</span>` : ''}</button>`);
+    const slots = _trankPlaetze(run.potions);
     while (slots.length < 3) slots.push('<div class="camp-slot empty"></div>');
-    const potionsHtml = `<div style="display:flex;gap:6px;flex:none">${slots.join('')}</div>`;
+    const potionsHtml = `<div class="camp-plaetze">${slots.join('')}</div>`;
     // Runde = Stufe des laufenden Aufstiegs (1. Boss-Sieg schließt Runde 1 ab, danach läuft
     // Runde 2 usw.; eine Niederlage setzt zurück auf Runde 1);
     // Run-Länge = wie weit dieser Aufstieg insgesamt gekommen ist (alle Karten zusammen,

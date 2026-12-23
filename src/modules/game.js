@@ -747,7 +747,9 @@ function renderQuestion(q) {
     // Antworten liegen in der Fragekarte (4.3, 4.5, 4.12).
     html+=`<div class="p-fragekarte">${head}${frage}<div class="choices">`;
     q.choices.forEach(c=>{
-      html+=`<button class="choice-btn" onclick="checkMC(this,'${esc(c)}')">${c}</button>`;
+      // Das Wort steht nur im Text, nicht im onclick: ein " im Wort hat den Knopf sonst
+      // zerstört, die Runde hing (23.12.2026).
+      html+=`<button class="choice-btn" onclick="checkMC(this,this.textContent)">${window.escHtml(c)}</button>`;
     });
     html+=`</div></div>`;
   } else if(q.type==='type'){
