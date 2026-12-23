@@ -4,7 +4,7 @@ import { effectivePct, istSicher, statKeyFor } from './stats.js';
 import { syncMirrorFromActiveDeck, renderDecks, renderModeSubBy, migrateStatKeys, migrateDeckModes, deckMode, activeDeckIdForMode, createDeck, deleteDeck, tourAufgeklappt, _modusZeile, renameDeck, talerGeholt, FERTIG_SIEGEL, deckProgress, istFertig } from './decks.js';
 import { getPresetCategories, entwurfAnbieten } from './vocab.js';
 import { releaseMicStream, stopVisualizer, voskStop, speakWord, aufnahmeBeenden, _shouldUseVosk } from './speech.js';
-import { signIn, signUp, signOut, resendConfirmation, requestPasswordReset, updatePassword, signInWithGoogle } from './auth.js';
+import { signIn, signUp, signOut, deleteAccount, resendConfirmation, requestPasswordReset, updatePassword, signInWithGoogle } from './auth.js';
 import { cloudLoad, cloudReset, saveDeck, saveWordStats, saveExam, markDirty, flushPendingSync, setCloudConfirmed, getPendingCount, setKnownSig, cloudChangedRemotely, queuePresetStatDelete, mitGeraetZusammenfuehren, beiNeuerCloud, isUUID, isCloudConfirmed } from './sync.js';
 import { commitDirty } from './dialog.js';
 import { isIOS, isStandalone, probetestFragen } from './config.js';
@@ -2098,6 +2098,8 @@ export function showEinstellungen() {
       : zeile('Nicht eingeloggt', 'Damit lernst du auf allen Geräten weiter',
           '<button onclick="showAuth()" class="pf-cloud-knopf">Anmelden</button>');
   }
+  const weg = document.getElementById('pf-konto-weg');
+  if (weg) weg.style.display = window.currentUser ? '' : 'none';
   fehlerZeigen();
 }
 
@@ -2828,6 +2830,36 @@ export async function authLogout() {
   window._abmeldenLaeuft = true;
   try { await signOut(); } finally { window._abmeldenLaeuft = false; }
   handleLogout();
+}
+
+// Konto löschen (23.12.2026): zwei Fragen und ein getipptes Wort, damit es keinem Kind
+// aus Versehen passiert.
+export async function kontoLoeschen() {
+  if (!window.currentUser) return;
+  const ok = await window.esConfirm({
+    icon: '⚠️', title: 'Konto wirklich löschen?',
+    body: 'Deine Sammlungen, dein Fortschritt, dein Held und deine Freunde werden gelöscht. Zurückholen geht nicht.',
+    ok: 'Löschen', cancel: 'Behalten', danger: true,
+  });
+  if (!ok) return;
+  const wort = await window.esPrompt({
+    icon: '⚠️', title: 'Ganz sicher?', body: 'Schreib „löschen“ in das Feld.',
+    placeholder: 'löschen', ok: 'Konto löschen', danger: true,
+  });
+  if (wort === null) return;
+  if (wort.trim().toLowerCase() !== 'löschen') {
+    window.esAlert({ icon: '🔑', title: 'Nicht gelöscht', body: 'Im Feld stand nicht „löschen“. Dein Konto ist noch da.' });
+    return;
+  }
+  const btn = document.getElementById('pf-konto-weg');
+  if (btn) { btn.disabled = true; btn.textContent = 'Wird gelöscht…'; }
+  const fehler = await deleteAccount();
+  if (btn) { btn.disabled = false; btn.textContent = 'Konto löschen'; }
+  if (fehler) { window.esAlert({ icon: '❌', title: 'Das hat nicht geklappt', body: fehler }); return; }
+  window._abmeldenLaeuft = true;
+  try { await signOut(); } finally { window._abmeldenLaeuft = false; }
+  handleLogout();
+  window.esAlert({ icon: '🔑', title: 'Dein Konto ist gelöscht' });
 }
 
 export async function authGoogleSignIn() {

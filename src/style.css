@@ -1249,6 +1249,7 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
   text-align:center; cursor:pointer; font-family:var(--p-font);
 }
 .p-linkgruppe{ margin-top:14px; display:flex; flex-direction:column; gap:7px; }
+#settings-screen .p-linkgruppe, #auth-blatt > .p-linkgruppe:last-child{ gap:16px; margin-bottom:34px; }   /* frei von der Versionszeile */
 
 /* „oder"-Trenner zwischen E-Mail-Weg und Google. Beide Wege stehen gleichwertig
    nebeneinander — der E-Mail-Weg muss immer erreichbar bleiben. */

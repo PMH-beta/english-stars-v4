@@ -99,6 +99,9 @@
     <button id="auth-google-btn" onclick="authGoogleSignIn()" class="p-btn p-btn--sekundaer p-google">
       <span class="p-google-slot"><canvas data-icon="key" width="14" height="14" style="width:14px;height:14px;image-rendering:pixelated;flex:none"></canvas></span>Mit Google anmelden
     </button>
+    <div class="p-linkgruppe">
+      <a class="p-link" href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a>
+    </div>
   </div>
 </div>
 
@@ -343,6 +346,10 @@
 
   <!-- CLOUD-KONTO — gefüllt durch showEinstellungen() -->
   <div id="prof-cloud-section" class="pf-cloud"></div>
+  <div class="p-linkgruppe">
+    <a class="p-link" href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a>
+    <button class="p-link" id="pf-konto-weg" onclick="kontoLoeschen()">Konto löschen</button>
+  </div>
   <!-- LETZTE FEHLER (21.12.2026): nur wenn es welche gab, statt des roten Kastens -->
   <div id="pf-fehler" class="pf-fehler" style="display:none"></div>
   </div>
