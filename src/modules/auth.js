@@ -1,5 +1,6 @@
 // src/modules/auth.js
-import { supabase } from './supabase.js';
+import { supabase, googleClient, GOOGLE_SK } from './supabase.js';
+import { inStoreApp } from './config.js';
 
 const KEIN_NETZ = 'Keine Verbindung. Bitte Internet prüfen.';
 const ERR_MAP = {
@@ -36,7 +37,13 @@ function mapErr(msg) {
   return 'Das hat nicht geklappt. Versuch es gleich noch einmal.';
 }
 
+// Store-App: Links in Mails öffnen immer die Webseite, die Google-Anmeldung springt über
+// die eigene Adresse zurück. Beide müssen in Supabase als Weiterleitung erlaubt sein.
+export const WEB_ADRESSE = 'https://pmh-beta.github.io/english-stars-v4/';
+export const APP_ADRESSE = 'de.vondu.app://anmeldung';
+
 function _redirectTo() {
+  if (inStoreApp()) return WEB_ADRESSE;
   // Gibt die korrekte App-URL zurück, z.B. https://pmh-beta.github.io/english-stars-v4/
   // Funktioniert sowohl auf GitHub Pages (mit Subpfad) als auch lokal (localhost:5173/)
   return window.location.origin + window.location.pathname.replace(/index\.html$/, '');
@@ -136,7 +143,68 @@ export async function updatePassword(newPassword) {
   }
 }
 
+// ── Google in der Store-App (23.12.2026) ──
+// Google sperrt seine Anmeldeseite in eingebetteten Fenstern. Darum öffnet die App den
+// Browser des Handys; danach ruft Android die App über APP_ADRESSE wieder auf und bringt
+// einen Einmal-Code mit. Es ist dieselbe Anmeldung wie im Web, also dasselbe Konto.
+const ABBRUCH_NACH = 1500;   // Browser zu und so lange kein Rücksprung = abgebrochen
+let _googleWartet = null;    // Antwort an den Knopf auf dem Anmelde-Screen
+let _letzteAdresse = '';     // Start und Ereignis können dieselbe Adresse melden
+
+/** Rücksprung aus dem Browser. Gibt den angemeldeten Nutzer oder einen Fehlertext zurück. */
+export async function googleRueckkehr(url) {
+  if (!String(url || '').startsWith(APP_ADRESSE) || url === _letzteAdresse) return null;
+  _letzteAdresse = url;
+  let antwort;
+  try {
+    // Nach einem Neuladen meldet Android dieselbe Adresse noch einmal: ohne offenen Vorgang nichts tun.
+    if (!localStorage.getItem(GOOGLE_SK + '-code-verifier')) return null;
+    const p = new URL(url.replace('#', '?')).searchParams;
+    const code = p.get('code');
+    if (!code) {
+      antwort = p.get('error') === 'access_denied' ? { abgebrochen: true } : { error: mapErr(p.get('error_description')) };
+    } else {
+      const { data, error } = await googleClient().auth.exchangeCodeForSession(code);
+      if (error) antwort = { error: mapErr(error.message) };
+      else {
+        const { access_token, refresh_token } = data.session;
+        const r = await supabase.auth.setSession({ access_token, refresh_token });
+        antwort = r.error ? { error: mapErr(r.error.message) } : { user: r.data.user };
+      }
+    }
+  } catch (e) {
+    antwort = { error: KEIN_NETZ };
+  }
+  try { Object.keys(localStorage).filter((k) => k.startsWith(GOOGLE_SK)).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+  _googleWartet?.(antwort);
+  return antwort;
+}
+
+async function _googleInDerApp(forceAccountPicker) {
+  const { Browser } = window.Capacitor.Plugins;
+  try {
+    const { data, error } = await googleClient().auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: APP_ADRESSE, skipBrowserRedirect: true,
+        ...(forceAccountPicker ? { queryParams: { prompt: 'select_account' } } : {}) },
+    });
+    if (error) return { error: mapErr(error.message) };
+    let zu = null;
+    const antwort = new Promise((r) => { _googleWartet = r; });
+    const horcher = await Browser.addListener('browserFinished', () => {
+      zu = zu || setTimeout(() => _googleWartet?.({ abgebrochen: true }), ABBRUCH_NACH);
+    });
+    try {
+      await Browser.open({ url: data.url });
+      return await antwort;
+    } finally { clearTimeout(zu); _googleWartet = null; horcher.remove(); }
+  } catch (e) {
+    return { error: KEIN_NETZ };
+  }
+}
+
 export async function signInWithGoogle(forceAccountPicker = false) {
+  if (inStoreApp()) return _googleInDerApp(forceAccountPicker);
   try {
     const opts = { redirectTo: _redirectTo() };
     if (forceAccountPicker) opts.queryParams = { prompt: 'select_account' };

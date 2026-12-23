@@ -1,5 +1,5 @@
 // src/modules/pwa.js
-import { isIOS, isStandalone, APP_VERSION } from './config.js';
+import { isIOS, isStandalone, inStoreApp, APP_VERSION } from './config.js';
 import { iconHTML } from './pixel-icons.js';
 
 let _pwaPrompt = null;
@@ -170,7 +170,8 @@ async function _neuenStandSuchen(reg) {
   } catch (e) { /* offline oder Server weg: beim nächsten Mal */ }
 }
 
-if ('serviceWorker' in navigator) {
+// In der Store-App liegen alle Dateien im Paket, neue Stände kommen über den Store.
+if ('serviceWorker' in navigator && !inStoreApp()) {
   window.addEventListener('load', async () => {
     requestPersistentStorage();
     let reg = null;

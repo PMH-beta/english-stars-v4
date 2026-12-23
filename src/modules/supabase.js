@@ -20,6 +20,19 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   },
 });
 
+// Store-App (Capacitor, app/): Die Anmeldung bei Google läuft dort im Browser des Handys
+// und kommt mit einem Einmal-Code zurück (PKCE). Dafür ein eigener Client mit eigenem
+// Speicher: Würde der normale umgestellt, gingen die Links in Bestätigungs- und
+// Passwort-Mails nicht mehr, denn die öffnen sich in einem anderen Browser.
+export const GOOGLE_SK = 'es-google';
+let _google = null;
+export function googleClient() {
+  _google = _google || createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { flowType: 'pkce', storageKey: GOOGLE_SK, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  return _google;
+}
+
 /**
  * Liest die gespeicherte Session direkt aus dem localStorage — Notnagel für den
  * Start, falls supabase.auth.getSession() über ein totes Netz hängen bleibt.

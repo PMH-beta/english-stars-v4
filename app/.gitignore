@@ -1,0 +1,6 @@
+node_modules/
+www/
+# Signaturschlüssel und Zugänge kommen nie ins Repo
+*.jks
+*.keystore
+keystore.properties

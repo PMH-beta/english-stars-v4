@@ -4,7 +4,8 @@ import { _sfx, primeSfx } from './game.js';
 import { startMusicSync, musikVorladen } from './audio.js';
 import { showScreen, showMenu, handleLogin, handleLogout, showNewPasswordScreen, spielstandVorladen, werkeVorbereiten, reiterVorbereiten } from './ui.js';
 import { supabase, cachedSessionUser } from './supabase.js';
-import { onAuthChange } from './auth.js';
+import { onAuthChange, googleRueckkehr } from './auth.js';
+import { inStoreApp } from './config.js';
 
 // Guard: onAuthChange-Listener ignoriert Feuern während des Startvorgangs
 let _startupComplete = false;
@@ -70,13 +71,25 @@ export async function startupSequence() {
   // Reihenfolge: erst wissen WER da ist, dann der Button.
   // Ein abgemeldetes Kind soll den Login sehen und nicht erst "Los geht's" tippen
   // müssen, um dann auf dem Anmeldeformular zu landen.
+  const google = await googleBeimStart();
   await resolveSession();
 
   if (_pendingRecovery) { _startupComplete = true; showNewPasswordScreen(); return; }
-  if (!window.currentUser) { _startupComplete = true; showScreen('auth-screen'); _linkHinweis(); return; }
+  if (!window.currentUser) { _startupComplete = true; showScreen('auth-screen'); _linkHinweis(); if (google?.error) window.esAlert({ icon: '🔑', title: 'Anmeldung nicht fertig', body: google.error }); return; }
 
   showStartGate();
   _linkHinweis();
+}
+
+// Store-App: Rücksprung von der Google-Anmeldung. Hat Android die App währenddessen beendet,
+// startet sie mit der Adresse; sonst kommt sie als Ereignis.
+async function googleBeimStart() {
+  if (!inStoreApp()) return null;
+  try {
+    const { App } = window.Capacitor.Plugins;
+    App.addListener('appUrlOpen', ({ url }) => { googleRueckkehr(url); });
+    return await googleRueckkehr((await App.getLaunchUrl())?.url);
+  } catch (e) { return null; }
 }
 
 // ── Ring + Prozentanzeige ein-/ausblenden ──

@@ -1,4 +1,5 @@
 // src/modules/screen-shell.js
+import { inStoreApp } from './config.js';
 // Grundton eines Screens setzen — Pastell-Redesign.
 //
 // Die Spezifikation erlaubt pro Screen genau EINEN Grundton. Er steckt in der
@@ -75,7 +76,7 @@ function _bildFarbe(img, x, y) {
 // theme-color färbt dort nur die Leiste UNTEN. Im Kampf wird deshalb am unteren Rand
 // gemessen, die Leiste passt dann zum Boden der Kampfarena (Wunsch des Nutzers
 // 15.10.2026). Sonst und in der installierten App wie bisher oben.
-const _handyBrowser = /Android/i.test(navigator.userAgent) && !!window.matchMedia?.('(display-mode: browser)').matches;
+const _handyBrowser = !inStoreApp() && /Android/i.test(navigator.userAgent) && !!window.matchMedia?.('(display-mode: browser)').matches;
 function _obenFarbe() {
   const x = window.innerWidth / 2;
   const y = _handyBrowser && document.getElementById('cf-overlay') ? window.innerHeight - 2 : 1;

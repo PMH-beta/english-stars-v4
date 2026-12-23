@@ -1,7 +1,7 @@
 // src/modules/config.js
 // Zentrale Konstanten und Konfiguration
 
-export const APP_VERSION = 'v4.0.691';
+export const APP_VERSION = 'v4.0.692';
 
 export const QPERROUND = 20;
 export const EXAM_QUESTIONS = 30;
@@ -49,9 +49,12 @@ export function isIOS() {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
+// Store-App (Capacitor, Ordner app/)? Die Brücke steht dort schon vor dem ersten Modul.
+export const inStoreApp = () => !!window.Capacitor?.isNativePlatform?.();
+
 // Erkennt ob die App standalone (als PWA installiert) läuft
 export function isStandalone() {
-  return window.matchMedia('(display-mode: standalone)').matches ||
+  return inStoreApp() || window.matchMedia('(display-mode: standalone)').matches ||
     window.navigator.standalone === true;
 }
 

@@ -1,0 +1,78 @@
+// Nur in der Store-App geladen (bauen.mjs setzt das Skript vor src/main.js).
+// Ergänzt, was einer verpackten App gegenüber dem Browser fehlt.
+(() => {
+  const C = window.Capacitor;
+  if (!C || !C.isNativePlatform()) return;
+  const App = C.registerPlugin('App'), Browser = C.registerPlugin('Browser'), Vorlesen = C.registerPlugin('Vorlesen');
+  const WEB = 'https://pmh-beta.github.io/english-stars-v4/';
+
+  // ── Zurück-Taste ──
+  // Android gibt sie der App, nicht der Seite. Die Regeln stehen in ui.js (_onBackNavPop)
+  // und hängen am Verlauf; ist keiner mehr da, geht die App in den Hintergrund.
+  // CloseWatcher bekommt hier nie ein Zurück ab, ohne ihn nimmt ui.js den Verlauf.
+  try { delete window.CloseWatcher; } catch (e) {}
+  App.addListener('backButton', ({ canGoBack }) => { if (canGoBack) history.back(); else App.minimizeApp(); });
+
+  // ── Links nach draußen (Lizenzen, Datenschutz) öffnen den Browser des Handys ──
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[target="_blank"]');
+    if (!a) return;
+    e.preventDefault();
+    Browser.open({ url: new URL(a.getAttribute('href'), WEB).href }).catch(() => {});
+  }, true);
+
+  // ── Vorlesen ──
+  // Verpackte Android-Apps kennen speechSynthesis nicht. Gleiche Schnittstelle wie im
+  // Browser, dahinter die Stimme des Handys (VorlesenPlugin.java); speech.js merkt nichts.
+  class Aeusserung {
+    constructor(text) {
+      this.text = String(text == null ? '' : text);
+      this.lang = ''; this.voice = null; this.volume = 1; this.rate = 1; this.pitch = 1;
+      this.onstart = this.onend = this.onerror = null;
+    }
+  }
+  const ziel = new EventTarget(), offen = new Map();
+  let nr = 0, stimmen = [];
+  const melden = (u, art, error) => {
+    const f = u['on' + art];
+    if (f) try { f.call(u, { type: art, utterance: u, error }); } catch (e) { console.error(e); }
+  };
+  const sprecher = {
+    onvoiceschanged: null,
+    get speaking() { return offen.size > 0; },
+    get pending() { return offen.size > 1; },
+    paused: false,
+    getVoices: () => stimmen,
+    speak(u) {
+      const id = String(++nr);
+      offen.set(id, u);
+      Vorlesen.sprechen({ id, text: u.text, stimme: u.voice ? u.voice.voiceURI : '', sprache: u.lang || 'en-US',
+        tempo: u.rate, hoehe: u.pitch, laut: u.volume,
+      }).catch(() => { if (offen.delete(id)) melden(u, 'error', 'synthesis-failed'); });
+    },
+    cancel() {
+      if (!offen.size) return;
+      const alt = [...offen.values()];
+      offen.clear();
+      Vorlesen.stopp().catch(() => {});
+      setTimeout(() => alt.forEach((u) => melden(u, 'error', 'canceled')));
+    },
+    pause() {}, resume() {},
+    addEventListener: (...a) => ziel.addEventListener(...a),
+    removeEventListener: (...a) => ziel.removeEventListener(...a),
+  };
+  Vorlesen.addListener('ereignis', ({ id, art }) => {
+    const u = offen.get(id);
+    if (!u) return;
+    if (art !== 'start') offen.delete(id);
+    melden(u, art, art === 'error' ? 'synthesis-failed' : undefined);
+  });
+  Vorlesen.stimmen().then(({ stimmen: s }) => {
+    stimmen = s.map((v, i) => ({ name: v.name, voiceURI: v.name, lang: v.sprache, localService: true, default: i === 0 }));
+    const e = new Event('voiceschanged');
+    if (sprecher.onvoiceschanged) sprecher.onvoiceschanged(e);
+    ziel.dispatchEvent(e);
+  }).catch(() => {});
+  Object.defineProperty(window, 'speechSynthesis', { value: sprecher, configurable: true });
+  Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: Aeusserung, configurable: true, writable: true });
+})();

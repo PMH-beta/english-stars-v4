@@ -1,0 +1,10 @@
+{
+  "appId": "de.vondu.app",
+  "appName": "Vondu",
+  "webDir": "www",
+  "backgroundColor": "#C9B8FF",
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "SystemBars": { "style": "LIGHT" }
+  }
+}
