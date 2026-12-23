@@ -33,7 +33,7 @@ const PRECACHE = [
   './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/favicon-32.png',
   './vondu-logo.svg', './vondu-wordmark.svg',
-  './src/style.css', './src/main.js',
+  './src/style.css', './src/main.js', './fonts/nunito-latin.woff2', './fonts/nunito-latin-ext.woff2',
   './vendor/supabase-js.esm.js',
   './src/modules/audio.js', './src/modules/auth.js', './src/modules/avatar.js',
   './src/modules/campaign-balance.js', './src/modules/campaign-equipment.js',
