@@ -60,8 +60,9 @@ export async function startupSequence() {
       // Steht der "Los geht's"-Gate offen, NICHT von hier aus weiterlaufen: das
       // SIGNED_IN-Event und authSubmit kommen praktisch gleichzeitig, und wer
       // zuerst da ist, entscheidet sonst per Zufall, ob der Gate übersprungen wird.
-      // Der Gate übernimmt; hier reicht es, currentUser gesetzt zu haben.
-      if (!_gateOpen) handleLogin(user);          // Email-Bestätigung redirect in anderem Tab
+      // Darum öffnet auch dieser Weg den Gate (24.12.2026): Kam SIGNED_IN zuerst, ging es
+      // ohne Tippen ins Menü, und Musik, Töne und Stimme blieben aus bis zum nächsten Start.
+      showStartGate(user);          // auch: E-Mail in einem anderen Tab bestätigt
     }
   });
 
@@ -133,6 +134,7 @@ function setProgress(pct, msg) {
  */
 export function showStartGate(user) {
   if (user) window.currentUser = user;
+  if (_gateOpen) return;   // SIGNED_IN und die Anmeldung melden sich beide
   showScreen('loading-screen');
   const startBtn = document.getElementById('loading-start-btn');
   if (!startBtn) { bootWork().then(() => finishStartup()); return; }
