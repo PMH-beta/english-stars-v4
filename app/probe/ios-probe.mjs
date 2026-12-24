@@ -43,7 +43,7 @@ createServer((req, res) => {
   if (p.startsWith('/web/')) { const d = p.slice(5); geholt.push(d); return neu[d] ? ende(200, neu[d]) : existsSync(join(WWW, d)) ? ende(200, readFileSync(join(WWW, d))) : ende(404); }
   if (p === '/hallo') return ende(200, '<meta name=viewport content="width=device-width"><h1>Browser in der App</h1>', 'text/html');
   if (p === '/adresse') { execFile('xcrun', ['simctl', 'openurl', geraet, 'de.vondu.app://anmeldung?error=access_denied']); return ende(200); }
-  if (p === '/foto') return execFile('xcrun', ['simctl', 'io', geraet, 'screenshot', join(ordner, u.searchParams.get('name') + '.png')], { timeout: 30000 }, () => ende(200));
+  if (p === '/foto') return execFile('xcrun', ['simctl', 'io', geraet, 'screenshot', join(ordner, u.searchParams.get('name') + '.png')], { timeout: 60000 }, () => ende(200));
   if (p === '/melden') {
     let s = ''; req.on('data', (d) => (s += d)); req.on('end', () => {
       const { art, was } = JSON.parse(s);
@@ -64,7 +64,7 @@ try {
   simctl('install', geraet, app);
   for (const r of ['microphone', 'camera']) simctl('privacy', geraet, 'grant', r, 'de.vondu.app');
   anbieten('v9.9.8'); aufgabe = 'rundgang';
-  starten(); for (let i = 1; i <= 6; i++) execFileSync('xcrun', ['simctl', 'io', geraet, 'screenshot', join(ordner, `startbild-${i}.png`)], { timeout: 30000 });
+  starten(); for (let i = 1; i <= 6; i++) try { execFileSync('xcrun', ['simctl', 'io', geraet, 'screenshot', join(ordner, `startbild-${i}.png`)], { timeout: 90000, stdio: 'ignore' }); } catch (e) { sag('  (Startbild ' + i + ' nicht fotografiert)'); }
   await bis(() => starts.length, 60000); ok('App startet mit dem Stand aus dem Paket', starts[0]?.version === alt, starts[0]?.version);
   const schnell = await bis(() => letzte() === 'v9.9.8', 25000); ok('holt den neueren Stand selbst', geholt.includes('src/modules/config.js'), geholt.join());
   if (!schnell) { sag('  (Ladescreen war vorher weg: gilt beim nächsten Start)'); starten(); await bis(() => letzte() === 'v9.9.8', 30000); }
