@@ -18,6 +18,9 @@ const ersetze = (datei, alt, neu) => {
 // Android packt Dateien mit der Endung .gz beim Bauen aus und benennt sie um.
 renameSync(join(ZIEL, 'models/vosk-model-small-en-us-0.15.tar.gz'), join(ZIEL, 'models/vosk-model-small-en-us-0.15.tgz'));
 ersetze('src/modules/speech.js', 'vosk-model-small-en-us-0.15.tar.gz', 'vosk-model-small-en-us-0.15.tgz');
+// Die Seite steht zwischen den Handyleisten statt darunter (wie die installierte Web-App);
+// die Farbe der Leisten setzt LeistePlugin.java.
+ersetze('index.html', ', viewport-fit=cover', '');
 // Brücke und Hülle vor die App
 cpSync(join(HIER, 'node_modules/@capacitor/core/dist/capacitor.js'), join(ZIEL, 'capacitor.js'));
 cpSync(join(HIER, 'huelle/huelle.js'), join(ZIEL, 'huelle.js'));

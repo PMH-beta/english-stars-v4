@@ -3,7 +3,8 @@
 (() => {
   const C = window.Capacitor;
   if (!C || !C.isNativePlatform()) return;
-  const App = C.registerPlugin('App'), Browser = C.registerPlugin('Browser'), Vorlesen = C.registerPlugin('Vorlesen');
+  const App = C.registerPlugin('App'), Browser = C.registerPlugin('Browser'), Vorlesen = C.registerPlugin('Vorlesen'),
+    Leiste = C.registerPlugin('Leiste');
   const WEB = 'https://pmh-beta.github.io/english-stars-v4/';
 
   // ── Zurück-Taste ──
@@ -12,6 +13,16 @@
   // CloseWatcher bekommt hier nie ein Zurück ab, ohne ihn nimmt ui.js den Verlauf.
   try { delete window.CloseWatcher; } catch (e) {}
   App.addListener('backButton', ({ canGoBack }) => { if (canGoBack) history.back(); else App.minimizeApp(); });
+
+  // ── Farbe der Statusleiste ──
+  // screen-shell.js führt <meta name="theme-color"> Bild für Bild nach. Im Browser färbt das
+  // die Leiste, in der App reicht es LeistePlugin.java weiter.
+  document.addEventListener('DOMContentLoaded', () => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const faerben = () => Leiste.farbe({ farbe: meta.content });
+    new MutationObserver(faerben).observe(meta, { attributes: true, attributeFilter: ['content'] });
+    faerben();
+  });
 
   // ── Links nach draußen (Lizenzen, Datenschutz) öffnen den Browser des Handys ──
   document.addEventListener('click', (e) => {
