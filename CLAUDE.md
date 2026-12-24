@@ -20,6 +20,24 @@ Google angewiesen sein — E-Mail-Weg muss immer Alternative bleiben.
 - Antworten knapp: was geändert wurde + warum. Kein Prosa-Bericht.
 - Bei Unklarheit kurz nachfragen statt drauflos zu bauen.
 
+## Web, Android und iOS gemeinsam
+Ein Push auf main (dev) bringt jede Änderung an der Web-App auch in die
+installierten Apps: Sie vergleichen beim Start `app/stand.json` und laden
+nur geänderte Dateien nach (`Stand.java`, `src/modules/pwa.js`).
+- Immer für alle drei bauen. Nur für eine Version, wenn der Nutzer sie
+  ausdrücklich nennt. Schalter: `inStoreApp()` (config.js) und die Klasse
+  `.huelle` (style.css, Abschnitt „Store-App“).
+- `app/stand.json` schreibt der Commit-Hook. Einmal je Rechner einrichten:
+  `git config core.hooksPath scripts/hooks`. Vor dem Push:
+  `node app/stand.mjs --pruefen`.
+- Ein neues Paket (APK/Store) braucht nur, was in `app/android`,
+  `app/capacitor.config.json` oder an den Capacitor-Paketen geändert ist.
+  Braucht die Web-App dafür die neue Funktion, `huelle` in
+  `app/package.json` um 1 erhöhen: Ältere Apps bleiben dann beim alten
+  Stand, bis das neue Paket installiert ist.
+- Paket bauen: in `app/` `npm run bauen`, in `app/android`
+  `gradlew assembleDebug` (JAVA_HOME = JDK 21).
+
 ## Nicht tun
 - gh ist nicht installiert — nicht nutzen versuchen.
 - Deploy-Status NICHT selbst per API/PowerShell abfragen.

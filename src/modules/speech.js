@@ -2,6 +2,7 @@
 // Text-to-Speech + Spracherkennung (Web Speech API + Vosk Offline).
 // Shared state (_ttsVoices, _spokenForQuestion, _voskStatus, _voskModel, …)
 // liegt auf window damit Legacy-Code in index.html direkt darauf zugreifen kann.
+import { inStoreApp } from './config.js';
 import { ensureVosk } from './lazyload.js';
 import { iconHTML } from './pixel-icons.js';
 import { zielFormen, pruefliste, urteil, nurGeraeusch, sofortRichtig, vorleseText } from './aussprache-pruefen.js';
@@ -282,7 +283,8 @@ window._voskLoad = async function() {
     // Same-origin gehostet (models/) → vom Service Worker cache-first persistent
     // gecacht, kein Re-Download bei jedem Kaltstart. document.baseURI macht den
     // Pfad unter dem GitHub-Pages-Projektpfad (/english-stars-v4/) korrekt.
-    const modelUrl = new URL('models/vosk-model-small-en-us-0.15.tar.gz', document.baseURI).href;
+    // Im App-Paket heißt es .tgz: Android packt Dateien auf .gz beim Bauen aus (app/bauen.mjs).
+    const modelUrl = new URL('models/vosk-model-small-en-us-0.15.' + (inStoreApp() ? 'tgz' : 'tar.gz'), document.baseURI).href;
     const model = await Vosk.createModel(modelUrl);
     window._voskModel = model;
     window._voskStatus = 'ready';

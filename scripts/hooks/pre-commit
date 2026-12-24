@@ -1,0 +1,25 @@
+#!/bin/sh
+# Zählt vor jedem Commit die Version in src/modules/config.js hoch und schreibt app/stand.json
+# (daran erkennt die Store-App neue Stände). Einrichten je Rechner: git config core.hooksPath scripts/hooks
+
+FILE="src/modules/config.js"
+
+CURRENT=$(grep -o 'v[0-9]*\.[0-9]*\.[0-9]*' "$FILE" | head -1)
+if [ -z "$CURRENT" ]; then
+  exit 0
+fi
+
+MAJOR=$(echo "$CURRENT" | cut -d. -f1)
+MINOR=$(echo "$CURRENT" | cut -d. -f2)
+PATCH=$(echo "$CURRENT" | cut -d. -f3)
+NEW_PATCH=$((PATCH + 1))
+NEW="${MAJOR}.${MINOR}.${NEW_PATCH}"
+
+sed -i "s/$CURRENT/$NEW/" "$FILE"
+git add "$FILE"
+echo "[pre-commit] version $CURRENT → $NEW"
+
+# Ohne Node bleibt die Liste alt, dann lädt die Store-App diesen Stand erst mit dem nächsten Commit.
+if command -v node >/dev/null 2>&1; then
+  node app/stand.mjs && git add app/stand.json
+fi

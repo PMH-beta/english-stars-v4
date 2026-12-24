@@ -13,6 +13,13 @@ cp -r claude-skills/app-im-browser-pruefen claude-skills/speicherfeld-pruefen cl
 ```
 Quelle der Wahrheit ist `claude-skills/`. Änderungen dort machen, committen, dann neu kopieren.
 
+## 1b · Commit-Hook (Version + Liste für die Store-Apps)
+```bash
+git config core.hooksPath scripts/hooks
+```
+Zählt bei jedem Commit die Version hoch und schreibt `app/stand.json`. Ohne den Hook bekommen die
+installierten Apps neue Stände nicht mit. Prüfen vor dem Push: `node app/stand.mjs --pruefen`.
+
 ## 2 · Fremd-Skills (MIT, auf Windows gelesen und geprüft)
 In einen leeren Ordner unter /tmp klonen, auf den geprüften Stand setzen, kopieren:
 ```bash

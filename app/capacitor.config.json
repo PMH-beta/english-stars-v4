@@ -5,6 +5,6 @@
   "backgroundColor": "#C9B8FF",
   "server": { "androidScheme": "https" },
   "plugins": {
-    "SystemBars": { "style": "LIGHT" }
+    "SystemBars": { "style": "LIGHT", "initialViewportFitValueHint": "cover" }
   }
 }

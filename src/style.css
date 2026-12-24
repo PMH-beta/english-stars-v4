@@ -5584,3 +5584,32 @@ html:not(.tastatur) .pf-ton-balken:has(input:focus-visible){ outline:none; }
 @media (prefers-reduced-motion: reduce){ .mg-einschlag.mgw-nah{ animation:none; } }
 .tf-paar.mgw-neu{ animation:sp-karte .3s ease-out both; }
 @media (prefers-reduced-motion: reduce){ .tf-paar.mgw-neu{ animation:none; } }
+
+/* ══ STORE-APP: die Handyleisten schweben über der Seite ═══════════════════════
+   (Nutzer 24.12.2026: „dass die Overlays von Android dann über dem so schweben …
+   wenn man dann hochscrollt … bleibt ja dann so an der Kante stehen … und dann kann
+   ja das ausfaden oben so langsam“.) Die Klasse .huelle setzt app/huelle/huelle.js,
+   im Browser gibt es sie nicht. --rand-o und --rand-u: Höhe der Leiste oben und unten,
+   gelesen auch von config.js handyRand(). */
+html.huelle{ --rand-o:env(safe-area-inset-top,0px); --rand-u:env(safe-area-inset-bottom,0px); }
+/* Beim Scrollen bleibt die runde Kante des Blatts unter der Statusleiste stehen (.p-blatt::before).
+   Ihr Farbstreifen reicht bis ganz oben und läge in Ruhe auf dem Kopf: Der Kopf liegt davor,
+   schiebt sich beim Scrollen über den Streifen nach oben und blendet unter der Uhr aus. */
+.huelle body:not(.tour-aktiv) .p-kopf{ position:relative; z-index:9; }
+.huelle body.tour-aktiv .p-blatt::before{ clip-path:inset(-6px 0 0 0); }
+.huelle .p-screen::after{
+  content:''; position:fixed; z-index:10; top:0; left:0; right:0; height:calc(var(--rand-o) + 8px);
+  background-color:inherit; pointer-events:none;
+  -webkit-mask-image:linear-gradient(#000 45%, transparent); mask-image:linear-gradient(#000 45%, transparent);
+}
+/* Fenster und Ebenen: Hintergrund bis an den Rand, Inhalt zwischen den Leisten. */
+.huelle .p-dlg-grund, .huelle .uv-fill-overlay{
+  padding-top:calc(18px + var(--rand-o)); padding-bottom:calc(18px + var(--rand-u));
+}
+.huelle .p-dlg-karte, .huelle .uv-fill-card{ max-height:min(86vh, calc(100dvh - 36px - var(--rand-o) - var(--rand-u))); }
+.huelle .p-dlg-karte.p-tf-karte{ max-height:calc(100dvh - 36px - var(--rand-o) - var(--rand-u)); }
+.huelle .rest-ov{ box-sizing:border-box; padding-top:var(--rand-o); padding-bottom:var(--rand-u); }
+/* Kampf: kann verkleinert sein (campaign-fight.js _passeGroesse), die Leisten sind es nicht. */
+.huelle #cf-overlay{ box-sizing:border-box; padding-bottom:calc(var(--rand-u) / var(--cf-zoom,1)); }
+.huelle .cf-kopf{ padding-top:calc(10px + var(--rand-o) / var(--cf-zoom,1)); }
+.huelle .vm-schwebe-platz{ height:calc(96px + var(--rand-u)); }

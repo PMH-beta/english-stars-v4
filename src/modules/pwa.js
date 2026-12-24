@@ -170,7 +170,48 @@ async function _neuenStandSuchen(reg) {
   } catch (e) { /* offline oder Server weg: beim nächsten Mal */ }
 }
 
-// In der Store-App liegen alle Dateien im Paket, neue Stände kommen über den Store.
+// ── Store-App: derselbe neue Stand, ohne neue Installation (24.12.2026) ──
+// (Nutzer: „dass sich mit einem Kommando alle 3 Sachen immer anpassen“.) Was auf der Webseite
+// liegt, holt sich auch die App: Stand.java vergleicht app/stand.json und lädt nur geänderte
+// Dateien. Ist der neue Stand da, während noch der Ladescreen steht, gilt er sofort, sonst ab
+// dem nächsten Start oder nach einer Pause wie beim Dauerläufer oben.
+function _standInDerApp() {
+  const Stand = window.Capacitor.registerPlugin('Stand');
+  const seit = performance.now();
+  const sichtbar = (id) => !!document.getElementById(id)?.offsetWidth;
+  let bereit = false, sucht = false;
+  const suchen = async () => {
+    if (sucht || navigator.onLine === false) return;
+    sucht = true;
+    _letztePruefung = Date.now();
+    try {
+      const { status } = await Stand.pruefen();
+      bereit = status === 'bereit';
+      if (status !== 'aktuell') console.log('[Stand]', status);
+      if (bereit && sichtbar('loading-screen') && performance.now() - seit < 6000) await Stand.wechseln();
+    } catch (e) { console.log('[Stand] später noch einmal:', e?.message); }
+    sucht = false;
+  };
+  suchen();
+  // Lebenszeichen: Der Stand ist gestartet, wenn der Start-Knopf oder ein Screen dahinter da ist.
+  // Bleibt es aus, geht die App von selbst zum vorigen Stand zurück.
+  const t = setInterval(() => {
+    if (sichtbar('loading-screen') && !sichtbar('loading-start-btn')) return;
+    if (![...document.querySelectorAll('.p-screen')].some((s) => s.offsetWidth)) return;
+    clearInterval(t);
+    Stand.bestaetigen().catch(() => {});
+  }, 300);
+  let verstecktSeit = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { verstecktSeit = Date.now(); return; }
+    const lange = verstecktSeit && Date.now() - verstecktSeit > DAUERLAEUFER_MS;
+    verstecktSeit = 0;
+    if (bereit && lange && !_beschaeftigt()) { Stand.wechseln().catch(() => {}); return; }
+    if (Date.now() - _letztePruefung > PRUEF_ABSTAND) suchen();
+  });
+}
+if (inStoreApp()) window.addEventListener('load', _standInDerApp);
+
 if ('serviceWorker' in navigator && !inStoreApp()) {
   window.addEventListener('load', async () => {
     requestPersistentStorage();

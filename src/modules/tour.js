@@ -13,6 +13,7 @@
 // Speichern und Sync sind so lange gesperrt. Der echte Stand wird dabei weder
 // angezeigt noch verändert; am Ende zeichnet showMenu/showEinstellungen ihn neu.
 
+import { handyRand } from './config.js';
 import { VONDU_FRAMES, decodeSprite } from './pixel-world-fine.js';
 import { werkstueckBild } from './world.js';
 import { atemBilderHTML, paintStages } from './hero.js';
@@ -271,10 +272,11 @@ function _platziere() {
   const ziel = _lauf.ziel, box = _lauf.box;
   if (!ziel) return;
   const LUFT = 12;
-  const vh = window.innerHeight;
+  const rand = handyRand();
+  const vh = window.innerHeight - rand.unten;
   const b = box.getBoundingClientRect(), z = ziel.getBoundingClientRect();
   const oben = box.classList.contains('tv-box--oben');
-  const frei0 = oben ? b.bottom + LUFT : LUFT;
+  const frei0 = oben ? b.bottom + LUFT : LUFT + rand.oben;
   const frei1 = oben ? vh - LUFT : b.top - LUFT;
   if (z.bottom <= frei1) return;
   const dy = Math.min(z.bottom - frei1, z.top - frei0);

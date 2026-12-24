@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <style>@keyframes spin{to{transform:rotate(360deg)}}@keyframes initBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}</style>
+<!-- Nur in der Store-App (dort ist window.Capacitor schon da): Brücke und Hülle vor der App laden -->
+<script>if (window.Capacitor) document.write('<script src="capacitor.js"><\/script><script src="app/huelle/huelle.js"><\/script>')</script>
 <script type="module" src="src/main.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Vondu</title>

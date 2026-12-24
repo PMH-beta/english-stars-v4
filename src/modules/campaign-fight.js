@@ -24,6 +24,7 @@
 // jsonb mit) → Reload mitten im Kampf verliert nichts; nur das aktuelle Wort der
 // Welle wird neu gezogen.
 
+import { handyRand } from './config.js';
 import { scaledEnemy, roundTimeFactor, FORM_BONUS, PERK_DOLCH_DODGE, STORM_BASE_MS, STORM_PER_LETTER_MS, STORM_MISS_DMG, MISS_DMG_ANTEIL, WEAK_TIME_BONUS, WEAK_EMA, METEOR_FALL_MS, METEOR_MIN_MS, METEOR_COUNT, ECHO_TIME_MS, ECHO_CHOICES, TF_PAIRS, TF_TIME_MS, PERK_SPEER_BOSS, PERK_AXT_ELITE, PERK_HAMMER_MULT, PERK_BOGEN_FIGHT, POTION_HEAL, POTION_POWER, POTION_TIME_MS, POTION_TIME_WAVES, BOSS_NOCHMAL_TALER, CF_MIN_ASKED, CF_MASTER, CF_NO_REPEAT, CF_SEEN_MIN, CF_LEARNED_WEIGHT, CF_TOPF_MIX, CF_TOPF_VOLL, CF_BOGEN_FRUEH_C, CF_BOGEN_SPAET_C, CF_BOGEN_SPAET_W, CF_STUFE_FENSTER, CF_STUFE_HOCH, CF_STUFE_RUNTER, CF_STUFE_MAX, CF_NEU_OFFEN, CF_ABSTAND, CF_W_FAELLIG, CF_W_NICHT_FAELLIG, CF_W_GEUEBT, CF_GEUEBT_TAGE, VERB_OWN_SEEN_MIN, VERB_BOGEN_BIS, VERB_TIER_SPREAD, VERB_TIER_FLOOR, VERB_FILLED_BONUS } from './campaign-balance.js';
 import { startLetterstorm, stormTarget } from './minigame-letterstorm.js';
 import { startMeteors } from './minigame-meteors.js';
@@ -548,7 +549,8 @@ function _passeGroesse() {
   const ov = _el('cf-overlay');
   if (!ov) return;
   const w = window.innerWidth, h = window.innerHeight;
-  const max = Math.min(1, w / _MIN_W, h / _MIN_H);
+  const rand = handyRand(), frei = h - rand.oben - rand.unten;   // Store-App: Platz zwischen den Handyleisten
+  const max = Math.min(1, w / _MIN_W, frei / _MIN_H);
   _zoom = 1;
   if (max < 1) {
     const dpr = window.devicePixelRatio || 1;
@@ -561,7 +563,8 @@ function _passeGroesse() {
   ov.style.height = klein ? (h / _zoom) + 'px' : '';
   ov.style.transform = klein ? `scale(${_zoom})` : '';
   ov.style.transformOrigin = '0 0';
-  ov.style.setProperty('--cf-h', (h / _zoom) + 'px');
+  ov.style.setProperty('--cf-h', (frei / _zoom) + 'px');
+  ov.style.setProperty('--cf-zoom', _zoom);
 }
 
 // Kampfplatz (Update 1: fertiges Bild, fest 2×, unten mittig). Welcher erscheint,

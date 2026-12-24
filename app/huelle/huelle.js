@@ -6,6 +6,7 @@
   const App = C.registerPlugin('App'), Browser = C.registerPlugin('Browser'), Vorlesen = C.registerPlugin('Vorlesen'),
     Leiste = C.registerPlugin('Leiste');
   const WEB = 'https://pmh-beta.github.io/english-stars-v4/';
+  document.documentElement.classList.add('huelle');   // style.css „Store-App“
 
   // ── Zurück-Taste ──
   // Android gibt sie der App, nicht der Seite. Die Regeln stehen in ui.js (_onBackNavPop)
@@ -14,12 +15,19 @@
   try { delete window.CloseWatcher; } catch (e) {}
   App.addListener('backButton', ({ canGoBack }) => { if (canGoBack) history.back(); else App.minimizeApp(); });
 
-  // ── Farbe der Statusleiste ──
-  // screen-shell.js führt <meta name="theme-color"> Bild für Bild nach. Im Browser färbt das
-  // die Leiste, in der App reicht es LeistePlugin.java weiter.
+  // ── Farbe der Zeichen in den Handyleisten ──
+  // Die Seite läuft unter den Leisten durch, gefärbt wird also nichts. Uhr, Akku und Tasten
+  // müssen aber zum Grund passen (dunkel auf hell, hell auf dunkel). Oben sagt es
+  // <meta name="theme-color"> (screen-shell.js), unten ist nur im Kampf und am Lagerfeuer Dunkles.
   document.addEventListener('DOMContentLoaded', () => {
     const meta = document.querySelector('meta[name="theme-color"]');
-    const faerben = () => Leiste.farbe({ farbe: meta.content });
+    let zuletzt = '';
+    const faerben = () => {
+      const unten = document.querySelector('#cf-overlay, .rest-ov') ? '#1F1F24' : '#F1EEE0';
+      if (meta.content + unten === zuletzt) return;
+      zuletzt = meta.content + unten;
+      Leiste.farbe({ oben: meta.content, unten });
+    };
     new MutationObserver(faerben).observe(meta, { attributes: true, attributeFilter: ['content'] });
     faerben();
   });

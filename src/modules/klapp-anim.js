@@ -10,6 +10,7 @@
 // nachher, die Karten werden über ihre Reihenfolge zugeordnet. Bei „Bewegung
 // reduzieren“ springt alles wie bisher.
 
+import { handyRand } from './config.js';
 import { verfolge, loescheUnschaerfe } from './unschaerfe.js';
 
 // Seit 10.10.2026 (Wunsch des Nutzers: „langsam – schnell – langsam“, vorher war
@@ -67,7 +68,8 @@ function _mitzug(sel, hoeheVorher, obenBild = null) {
   if (!el) return null;
   const r = el.getBoundingClientRect(), oben = obenBild ?? r.top;   // schon neu gezeichnet: volle Höhe
   if (r.height - hoeheVorher < 1) return null;
-  const weit = Math.min(oben + r.height + RAND_UNTEN - window.innerHeight, oben - RAND_OBEN);
+  const rand = handyRand();
+  const weit = Math.min(oben + r.height + RAND_UNTEN + rand.unten - window.innerHeight, oben - RAND_OBEN - rand.oben);
   if (weit < 1) return null;
   let schon = 0;
   return (anteil) => {

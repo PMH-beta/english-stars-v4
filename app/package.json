@@ -2,6 +2,7 @@
   "name": "vondu-app",
   "version": "1.0.0",
   "private": true,
+  "huelle": 1,
   "type": "module",
   "description": "Hülle für die Store-App (Capacitor). Die App selbst liegt eine Ebene höher und wird von bauen.mjs hierher kopiert.",
   "scripts": {

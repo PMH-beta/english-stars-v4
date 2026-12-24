@@ -1,7 +1,7 @@
 // src/modules/config.js
 // Zentrale Konstanten und Konfiguration
 
-export const APP_VERSION = 'v4.0.694';
+export const APP_VERSION = 'v4.0.695';
 
 export const QPERROUND = 20;
 export const EXAM_QUESTIONS = 30;
@@ -51,6 +51,13 @@ export function isIOS() {
 
 // Store-App (Capacitor, Ordner app/)? Die Brücke steht dort schon vor dem ersten Modul.
 export const inStoreApp = () => !!window.Capacitor?.isNativePlatform?.();
+// Store-App: Höhe von Statusleiste und unterer Leiste in px. Die Seite läuft darunter durch
+// (style.css „Store-App“); im Browser immer 0.
+export function handyRand() {
+  if (!inStoreApp()) return { oben: 0, unten: 0 };
+  const s = getComputedStyle(document.documentElement);
+  return { oben: parseFloat(s.getPropertyValue('--rand-o')) || 0, unten: parseFloat(s.getPropertyValue('--rand-u')) || 0 };
+}
 
 // Erkennt ob die App standalone (als PWA installiert) läuft
 export function isStandalone() {

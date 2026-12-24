@@ -10,6 +10,7 @@
 // Tränke (💎 Schatz): 3 zufällige zur Wahl, run-gebunden (run.potions), im
 // Kampf spielbar — Definitionen hier, Kampf-Logik in campaign-fight.js.
 
+import { handyRand } from './config.js';
 import { HP_MAX, FIST_DMG, WEAPON_BASE_DMG, WEAPON_GOLD_BONUS, EQUIP_EFFECT, RUESTUNG_SCHUTZ, TALISMAN_BONUS, RING_POTION_BONUS, RING_POTION_BONUS_GOLD, RING_GOLD_NEHMEN, COMPANION_GUARDS, WEAPON_PERK, PERK_SCHWERT_DMG, PERK_DOLCH_DODGE, PERK_SPEER_BOSS, PERK_AXT_ELITE, PERK_HAMMER_MULT, PERK_STAB_MS, PERK_BOGEN_FIGHT, PERK_KOLBEN_GUARD, POTION_CHOICES, POTION_HEAL, POTION_POWER, POTION_TIME_MS, POTION_TIME_WAVES, TEIL_WIRKUNG } from './campaign-balance.js';
 import { getConstellations, forgeObject, objektName, FORGE_OBJECTS } from './irregular-verbs.js';
 import { schrittLit, SLOTS_PER_FORM } from './irregular-game.js';
@@ -717,7 +718,8 @@ function _tascheInsBild() {
   const puppe = host && host.querySelector('.pf-puppe');
   const ziel = host && host.querySelector('.pf-auswahl');   // mit dem reservierten Platz für die Karte
   if (!puppe || !ziel) return;
-  const frei = window.innerHeight - 12;   // Musikknopf gibt es seit SW-5 nicht mehr
+  const hoehe = window.innerHeight - handyRand().unten;
+  const frei = hoehe - 12;   // Musikknopf gibt es seit SW-5 nicht mehr
   const kb = ziel.getBoundingClientRect();
   // Unterkante des Anlegen/Ablegen-Knopfs — ohne Karte dort, wo er im reservierten
   // Platz säße (10 Abstand + halbe Karte 50 + halber Knopf 22). So rollt das erste
@@ -729,7 +731,7 @@ function _tascheInsBild() {
   if (um > grenze) {
     // Kleine Handys: beides geht nicht. Dann mindestens Knopf frei und Bereich ganz
     // im Bild; die Puppe rutscht nur so weit wie dafür nötig aus dem Bild.
-    um = Math.max(grenze, knopfUnten - frei, kb.bottom - (window.innerHeight - 8));
+    um = Math.max(grenze, knopfUnten - frei, kb.bottom - (hoehe - 8));
     um = Math.min(um, kb.top - 8);
   }
   if (um < 1) return;

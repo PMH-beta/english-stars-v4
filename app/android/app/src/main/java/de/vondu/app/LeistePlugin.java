@@ -19,14 +19,17 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Färbt die Handyleisten wie bei der installierten Web-App: oben die Farbe des Screens
- * (theme-color, app/huelle/huelle.js), unten Schwarz (F-103). Die Seite selbst steht dank
- * SystemBars von Capacitor zwischen den Leisten; hier wird nur die Fläche dahinter gemalt.
+ * Die Seite läuft unter den Handyleisten durch (style.css „Store-App“); hier werden nur Uhr, Akku und
+ * Tasten passend zum Grund hell oder dunkel gestellt (app/huelle/huelle.js sagt, was darunter liegt).
+ *
+ * Mit einer alten WebView (unter 140) stellt Capacitor die Seite stattdessen zwischen die Leisten. Dann
+ * malt die Fläche dahinter die Leisten wie bei der Web-App: oben die Farbe des Screens, unten Schwarz.
  */
 @CapacitorPlugin(name = "Leiste")
 public class LeistePlugin extends Plugin {
 
     private final Flaeche flaeche = new Flaeche();
+    private int oben = Color.parseColor("#C9B8FF"), unten = oben;
 
     @Override
     public void load() {
@@ -38,14 +41,16 @@ public class LeistePlugin extends Plugin {
 
     @PluginMethod(returnType = PluginMethod.RETURN_NONE)
     public void farbe(PluginCall call) {
-        final int neu;
+        final int o, u;
         try {
-            neu = Color.parseColor(call.getString("farbe", ""));
+            o = Color.parseColor(call.getString("oben", ""));
+            u = Color.parseColor(call.getString("unten", ""));
         } catch (IllegalArgumentException e) {
             return;
         }
         getActivity().runOnUiThread(() -> {
-            flaeche.oben.setColor(neu);
+            oben = o;
+            unten = u;
             anwenden();
         });
     }
@@ -56,10 +61,18 @@ public class LeistePlugin extends Plugin {
         if (wurzel.getBackground() != flaeche) wurzel.setBackground(flaeche);
         flaeche.invalidateSelf();
         if (Build.VERSION.SDK_INT >= 29) fenster.setNavigationBarContrastEnforced(false);
-        // Uhr und Akku dunkel auf hellem, hell auf dunklem Grund; unten immer hell auf Schwarz.
         WindowInsetsControllerCompat leisten = WindowCompat.getInsetsController(fenster, wurzel);
-        leisten.setAppearanceLightStatusBars(ColorUtils.calculateLuminance(flaeche.oben.getColor()) > 0.3);
-        leisten.setAppearanceLightNavigationBars(false);
+        leisten.setAppearanceLightStatusBars(hell(oben));
+        leisten.setAppearanceLightNavigationBars(!dazwischen() && hell(unten));
+    }
+
+    private static boolean hell(int farbe) {
+        return ColorUtils.calculateLuminance(farbe) > 0.3;
+    }
+
+    /** Alte WebView: Die Seite steht zwischen den Leisten, Capacitor rückt sie dafür ein. */
+    private boolean dazwischen() {
+        return getActivity().getWindow().getDecorView().getPaddingTop() > 0;
     }
 
     /** SystemBars setzt Farbe und Stil beim Start und bei jedem Wechsel (hell/dunkel) selbst: danach drankommen. */
@@ -78,22 +91,17 @@ public class LeistePlugin extends Plugin {
         anwendenDanach();
     }
 
-    /** Oben ein Streifen in der Höhe der Statusleiste, der Rest schwarz. */
     private final class Flaeche extends Drawable {
 
-        final Paint oben = new Paint();
-        private final Paint unten = new Paint();
-
-        Flaeche() {
-            oben.setColor(Color.parseColor("#C9B8FF"));
-            unten.setColor(Color.BLACK);
-        }
+        private final Paint farbe = new Paint();
 
         @Override
         public void draw(Canvas c) {
             int grenze = getActivity().getWindow().getDecorView().getPaddingTop();
-            c.drawRect(getBounds().left, grenze, getBounds().right, getBounds().bottom, unten);
-            c.drawRect(getBounds().left, 0, getBounds().right, grenze, oben);
+            farbe.setColor(dazwischen() ? Color.BLACK : unten);
+            c.drawRect(getBounds().left, grenze, getBounds().right, getBounds().bottom, farbe);
+            farbe.setColor(oben);
+            c.drawRect(getBounds().left, 0, getBounds().right, grenze, farbe);
         }
 
         @Override

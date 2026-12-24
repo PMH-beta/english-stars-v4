@@ -1654,6 +1654,8 @@ function showEnd() {
   buehneAus();
   schwungAus();
   hideFeedback();saveProgress();
+  // Bei 100 % steht die gelöste Karte noch kurz da: Sie zählt nicht noch einmal (24.12.2026).
+  window.answered=true;
   if(window.isExamMode){
     const totalQ=window.questionPool.length;
     const pct=window.totalCorrect/Math.max(1,totalQ);

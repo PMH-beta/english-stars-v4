@@ -10,7 +10,12 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 // Eine Versionsnummer für Web und App: v4.0.691 → Name 4.0.691, Nummer 4000691
 def version = (file("$rootDir/../../src/modules/config.js").getText("UTF-8") =~ /APP_VERSION = 'v(\d+)\.(\d+)\.(\d+)'/)[0]
 
+// Nummer der eingebauten Android-Funktionen (StandPlugin): Braucht die Web-App eine höhere, wartet
+// die App mit dem Nachladen auf ein neues Paket.
+def huelle = new groovy.json.JsonSlurper().parse(file("$rootDir/../package.json")).huelle
+
 android {
+    buildFeatures { buildConfig = true }
     namespace = "de.vondu.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
@@ -18,6 +23,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode version[1].toInteger() * 1000000 + version[2].toInteger() * 10000 + version[3].toInteger()
         versionName "${version[1]}.${version[2]}.${version[3]}"
+        buildConfigField "int", "HUELLE", "$huelle"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

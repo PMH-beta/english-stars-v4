@@ -10,6 +10,8 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(VorlesenPlugin.class);
         registerPlugin(LeistePlugin.class);
+        registerPlugin(StandPlugin.class);
+        bridgeBuilder.setRouteProcessor(StandPlugin.starten(this));
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Sonst vergrößert die Schriftgröße des Handys nur die Texte, nicht die Kästen darum;
