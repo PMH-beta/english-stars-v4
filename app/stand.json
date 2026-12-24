@@ -1,5 +1,5 @@
 {
-"version": "v4.0.700",
+"version": "v4.0.701",
 "huelle": 1,
 "dateien": {
   "app/huelle/huelle.js": "6d1ae84c98cfa88cfb25e3d6583564d99a6081b6",
@@ -27,7 +27,7 @@
   "icons/icon-512.png": "10f759940b35f84a319f85beb25b33e4d379aed4",
   "icons/maskable-192.png": "f70c7aa0972206764ca83a43058f5324a9182582",
   "icons/maskable-512.png": "fe5ecee2e49e32bba4c26f53e9997223c6a47a10",
-  "index.html": "788cb74c743dac0e131b682f9b11a1d59a2b4c43",
+  "index.html": "b1be40334a925eb7ffd14102498b33ee6f70b342",
   "manifest.json": "53a731e74b83123c7f73793e6386eec7fd2c4d8f",
   "models/paddle-v5/LICENSE": "ab68e50ab2d0af41c9c8c30947a694a6285cde3f",
   "models/paddle-v5/MODEL_LICENSES.md": "3f66af490abe83df801bfb8d1ea80eed7b0048ae",
@@ -66,7 +66,7 @@
   "src/modules/campaign-feuer.js": "62bdd1ea2c99faa4376c88aceaf6b4f4c1d89a31",
   "src/modules/campaign-fight.js": "49d58738a3c411e3ff7de8c0b1c2249f4f9c7cbb",
   "src/modules/campaign.js": "a36d24bef0ee54a4ca3340a29674cf526fb1491f",
-  "src/modules/config.js": "c48064d87b403abaf817755c698fafa9a10e0078",
+  "src/modules/config.js": "c2a7d4951ab22845b93e27339e2bc6a2b0fd8bad",
   "src/modules/decks.js": "0723d3ad6db02c3c50a363a6c5eb5dc8fd2a082a",
   "src/modules/default-decks.js": "c1843c2b025fde46b738f17a13bc33dbec025bbf",
   "src/modules/dialog.js": "fb7d7c21685e960020206b3606e72965dcb9b545",
@@ -130,7 +130,7 @@
   "src/modules/wortpruefung-worker.js": "8d2519ea20f3578ece78150d4c1acfe134516a13",
   "src/modules/wortpruefung.js": "8a87ebce56c5074f2ac5598ed71fcb35599e538e",
   "src/modules/zusammen.js": "3a8afd0f523a3b05d5da60e3afbac6b7d1b8b132",
-  "src/style.css": "1265924745cdb81bfa4f53014b568275dbad41b5",
+  "src/style.css": "6feffb839d908c1e3c3a199f9e60b3edb36571e5",
   "vendor/ort-1.31.1/LICENSE.txt": "a50262d9b6283812cb0555324e1686121a82e173",
   "vendor/ort-1.31.1/ort-wasm-simd-threaded.wasm": "8b883986f9ac577c67639c48d31f580594819789",
   "vendor/ort-1.31.1/ort.wasm.bundle.min.mjs": "4b0b9330ba9e1d63bd928eeab376371dab553d0a",

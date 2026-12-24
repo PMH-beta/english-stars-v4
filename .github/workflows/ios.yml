@@ -1,10 +1,11 @@
 # Baut die iPhone-App auf einem Mac bei GitHub und probiert sie in drei Simulatoren aus (app/probe).
-# Läuft nur, wenn sich am App-Teil etwas ändert; reine Web-Änderungen lädt die App selbst nach.
-# Fotos und Bericht landen auf den Zweigen ios-probe-<gerät>. Es wird nichts signiert oder verteilt.
+# Läuft beim Push auf den Zweig ios-vorarbeit, wenn sich am App-Teil etwas ändert; reine
+# Web-Änderungen lädt die App selbst nach. Fotos und Bericht landen auf den Zweigen ios-probe-<gerät>,
+# das Paket für echte Geräte (ohne Signatur) in Teilen auf ios-paket.
 name: iPhone-App
 on:
   push:
-    branches: [main, ios-vorarbeit]
+    branches: [ios-vorarbeit]
     paths: ['app/ios/**', 'app/probe/**', 'app/huelle/**', 'app/package*.json', 'app/capacitor.config.json', 'app/bauen.mjs', '.github/workflows/ios.yml']
   workflow_dispatch:
 permissions:
@@ -20,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: iphone, typ: iPhone-17-Pro }
+          - { name: iphone, typ: iPhone-13-mini }   # 375 × 812 wie iPhone X, XS, 11 Pro
           - { name: klein, typ: iPhone-SE-3rd-generation }
           - { name: ipad, typ: iPad-A16 }
     runs-on: macos-26
@@ -37,10 +38,10 @@ jobs:
       - name: Simulator starten (läuft sich warm, solange gebaut wird)
         run: |
           mkdir -p "$RUNNER_TEMP/ergebnis"
-          G=$(xcrun simctl create Probe com.apple.CoreSimulator.SimDeviceType.${{ matrix.typ }} 2> "$RUNNER_TEMP/ergebnis/simulator.txt") || { xcrun simctl list runtimes devicetypes >> "$RUNNER_TEMP/ergebnis/simulator.txt"; bash app/probe/ablegen.sh ${{ matrix.name }} 'Gerät fehlt'; exit 1; }
+          G=$(xcrun simctl create Probe com.apple.CoreSimulator.SimDeviceType.${{ matrix.typ }} 2> "$RUNNER_TEMP/ergebnis/simulator.txt") || { xcrun simctl list runtimes devicetypes >> "$RUNNER_TEMP/ergebnis/simulator.txt"; bash app/probe/ablegen.sh ios-probe-${{ matrix.name }} 'Gerät fehlt'; exit 1; }
           echo "GERAET=$G" >> "$GITHUB_ENV"
           xcrun simctl boot "$G"
-          bash app/probe/ablegen.sh ${{ matrix.name }} "Simulator startet"
+          bash app/probe/ablegen.sh ios-probe-${{ matrix.name }} "Simulator startet"
       - name: Web-App ins Paket
         working-directory: app
         run: |
@@ -66,22 +67,41 @@ jobs:
       - name: Im Simulator ausprobieren
         timeout-minutes: 18   # läuft er fest, kommt der Bericht trotzdem
         run: |
-          bash app/probe/ablegen.sh ${{ matrix.name }} gebaut
+          bash app/probe/ablegen.sh ios-probe-${{ matrix.name }} gebaut
           xcrun simctl bootstatus "$GERAET" -b 2>&1 | tail -4 >> "$RUNNER_TEMP/ergebnis/simulator.txt"
           xcrun simctl status_bar "$GERAET" override --time 9:41 --batteryState charged --batteryLevel 100
-          bash app/probe/ablegen.sh ${{ matrix.name }} "Simulator bereit"
+          bash app/probe/ablegen.sh ios-probe-${{ matrix.name }} "Simulator bereit"
           node app/probe/ios-probe.mjs testen "$RUNNER_TEMP/simulator/Build/Products/Debug-iphonesimulator/App.app" "$GERAET" "$RUNNER_TEMP/ergebnis"
-      - name: Für echte Geräte bauen (ohne Signatur)
-        if: matrix.name == 'iphone' && !cancelled()
-        run: |
-          # erst wieder ohne das Probe-Skript, so wie die App wirklich ist
-          (cd app && npx --no-install cap sync ios)
-          git checkout -q app/ios/App/App/Info.plist
-          [ ! -e app/ios/App/App/public/ios-seite.js ]
-          xcodebuild -project app/ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
-            -derivedDataPath "$RUNNER_TEMP/geraet" CODE_SIGNING_ALLOWED=NO $NUMMERN build > "$RUNNER_TEMP/bau.txt" 2>&1 || GEHT=nein
-          grep -E "error:|warning: .*App/App|BUILD" "$RUNNER_TEMP/bau.txt" | sort -u | head -60 | tee "$RUNNER_TEMP/ergebnis/bau-geraet.txt"
-          [ -z "$GEHT" ]
       - name: Fotos und Bericht ablegen
         if: '!cancelled()'
-        run: bash app/probe/ablegen.sh ${{ matrix.name }} fertig
+        run: bash app/probe/ablegen.sh ios-probe-${{ matrix.name }} fertig
+  geraet:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      ZEICHEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - name: Für echte Geräte bauen (ohne Signatur)
+        run: |
+          mkdir -p "$RUNNER_TEMP/ergebnis" "$RUNNER_TEMP/paket/Payload"
+          (cd app && npm ci --ignore-scripts && node bauen.mjs && npx --no-install cap sync ios)
+          V=$(sed -nE "s/.*APP_VERSION = 'v([0-9.]+)'.*/\1/p" src/modules/config.js)
+          IFS=. read -r a b c <<< "$V"
+          xcodebuild -project app/ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/geraet" CODE_SIGNING_ALLOWED=NO MARKETING_VERSION=$V CURRENT_PROJECT_VERSION=$((a * 1000000 + b * 10000 + c)) build > "$RUNNER_TEMP/bau.txt" 2>&1 || GEHT=nein
+          grep -E "error:|warning: .*App/App|BUILD" "$RUNNER_TEMP/bau.txt" | sort -u | head -60 | tee "$RUNNER_TEMP/ergebnis/bau-geraet.txt"
+          [ -z "$GEHT" ]
+          cd "$RUNNER_TEMP/paket"
+          cp -R "$RUNNER_TEMP/geraet/Build/Products/Release-iphoneos/App.app" Payload/
+          zip -qry Vondu.ipa Payload
+          shasum -a 256 Vondu.ipa > "$RUNNER_TEMP/ergebnis/Vondu.ipa.sha256"
+          split -b 40m Vondu.ipa "$RUNNER_TEMP/ergebnis/Vondu.ipa.teil-"
+      - name: Paket ablegen
+        if: '!cancelled()'
+        run: bash app/probe/ablegen.sh ios-paket fertig

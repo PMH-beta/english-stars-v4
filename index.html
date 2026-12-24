@@ -626,7 +626,8 @@
 // ganz unten in den Einstellungen (Entscheidung 21.12.2026, ui.js fehlerZeigen).
 (function(){
   let box=null;
-  const TEST=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  // Auch die Store-Apps heißen intern „localhost“, zählen aber als echte App.
+  const TEST=/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !window.Capacitor?.isNativePlatform?.();
   function merken(msg){
     let l=[];
     try{ const alt=JSON.parse(localStorage.getItem('es_fehler')||'[]'); if(Array.isArray(alt)) l=alt; }catch(e){}

@@ -40,11 +40,14 @@ nur geänderte Dateien nach (`Stand.java`, `Stand.swift`,
   `gradlew assembleDebug` (JAVA_HOME = JDK 21), für den Play Store
   `gradlew bundleRelease` (Schlüssel: `app/android/keystore.properties`,
   nie ins Repo).
-- iPhone/iPad: baut nur auf einem Mac, das macht GitHub
-  (`.github/workflows/ios.yml`) und probiert die App in drei Simulatoren
-  aus (`app/probe`). Fotos und Bericht liegen auf den Zweigen
-  `ios-probe-iphone|klein|ipad`, per `git fetch dev` lesen. Unter Windows
-  nur `cap sync android`, nie `cap sync ios`.
+- iPhone/iPad: baut nur auf einem Mac, das macht GitHub beim Push auf den
+  Zweig `ios-vorarbeit` (`.github/workflows/ios.yml`) und probiert die App
+  in drei Simulatoren aus (`app/probe`). Fotos und Bericht liegen auf den
+  Zweigen `ios-probe-iphone|klein|ipad`, das Paket ohne Signatur auf
+  `ios-paket`, per `git fetch dev` lesen. Danach erst auf main. Unter
+  Windows nur `cap sync android`, nie `cap sync ios`.
+- Neuer Screen oder neuer Kopf: in der App liegt er unter der Uhr. Mit den
+  Rändern prüfen, WebKit malt anders als Chrome (Fotos ansehen).
 
 ## Nicht tun
 - gh ist nicht installiert — nicht nutzen versuchen.

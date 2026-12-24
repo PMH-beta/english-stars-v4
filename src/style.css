@@ -5595,7 +5595,13 @@ html.huelle{ --rand-o:env(safe-area-inset-top,0px); --rand-u:env(safe-area-inset
 /* Beim Scrollen bleibt die runde Kante des Blatts unter der Statusleiste stehen (.p-blatt::before).
    Ihr Farbstreifen reicht bis ganz oben und läge in Ruhe auf dem Kopf: Der Kopf liegt davor,
    schiebt sich beim Scrollen über den Streifen nach oben und blendet unter der Uhr aus. */
-.huelle body:not(.tour-aktiv) .p-kopf{ position:relative; z-index:9; }
+.huelle body:not(.tour-aktiv) .p-kopf, .huelle .p-lockup{ position:relative; z-index:9; }
+/* Safari übersieht, dass der Streifen über seinen Kasten hinausragt, und malte den Kopf
+   darunter. Mit eigener Ebene stimmt die Reihenfolge. */
+.huelle.ios body:not(.tour-aktiv) .p-kopf, .huelle.ios .p-lockup{ will-change:transform; }
+/* Screens ohne Kopfzeile (Anmelden, Name, Passwort, Ergebnis …): Abstand zu den Leisten hier. */
+.huelle .p-screen:not(:has(> .p-kopf)){ padding-top:var(--rand-o); }
+.huelle #end-screen{ padding-bottom:var(--rand-u); }
 /* Tablet: Das Blatt liegt dort frei auf dem Grundton. Die stehende Kante ist so breit wie das
    Blatt samt Kontur; sein Polster sind je 4 % der eigenen Breite, darum geteilt durch .92. */
 @media (min-width:800px){

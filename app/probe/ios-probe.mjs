@@ -3,7 +3,7 @@
 //   node ios-probe.mjs testen <App.app> <Gerät> <Ordner>
 // Ablauf: Die App startet mit dem Stand aus dem Paket, auf dem Server hier liegt ein neuerer. Sie muss ihn
 // selbst holen, danach der Rundgang mit Fotos, dann ein Neustart und zuletzt ein kaputter Stand.
-import { execFileSync, execFile } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -25,7 +25,9 @@ let fehler = 0; const anfang = Date.now();
 const sag = (z) => { z = String(Math.round((Date.now() - anfang) / 1000)).padStart(4) + ' s ' + z; appendFileSync(join(ordner, 'bericht.txt'), z + '\n'); console.log(z); };
 const ok = (t, b, w = '') => { if (!b) fehler++; sag(`  ${b ? 'ok    ' : 'FEHLER'} ${t}${w !== '' ? ' · ' + w : ''}`); };
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
-const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', timeout: 180000, env: { ...process.env, SIMCTL_CHILD_VONDU_WEB: 'http://localhost:5199/web/' } });
+// Nie synchron: Der Server hier muss antworten, während simctl arbeitet.
+const simctl = (...a) => new Promise((ja, nein) => execFile('xcrun', ['simctl', ...a], { encoding: 'utf8', timeout: 180000, env: { ...process.env, SIMCTL_CHILD_VONDU_WEB: 'http://localhost:5199/web/' } }, (e, aus, err) => (e ? nein(new Error(a[0] + ': ' + (err || e.message))) : ja(aus + err))));
+const foto = (name) => simctl('io', geraet, 'screenshot', join(ordner, name + '.png')).catch((e) => sag('  (kein Foto ' + name + ')'));
 
 // ── Neuere Stände, die der Server anbietet ──
 const paket = JSON.parse(readFileSync(join(WWW, 'app/stand.json'), 'utf8')), config = readFileSync(join(WWW, 'src/modules/config.js'), 'utf8');
@@ -42,8 +44,8 @@ createServer((req, res) => {
   if (p === '/web/app/stand.json') return ende(200, liste, 'application/json');
   if (p.startsWith('/web/')) { const d = p.slice(5); geholt.push(d); return neu[d] ? ende(200, neu[d]) : existsSync(join(WWW, d)) ? ende(200, readFileSync(join(WWW, d))) : ende(404); }
   if (p === '/hallo') return ende(200, '<meta name=viewport content="width=device-width"><h1>Browser in der App</h1>', 'text/html');
-  if (p === '/adresse') { execFile('xcrun', ['simctl', 'openurl', geraet, 'de.vondu.app://anmeldung?error=access_denied']); return ende(200); }
-  if (p === '/foto') return execFile('xcrun', ['simctl', 'io', geraet, 'screenshot', join(ordner, u.searchParams.get('name') + '.png')], { timeout: 60000 }, () => ende(200));
+  if (p === '/adresse') { simctl('openurl', geraet, 'de.vondu.app://anmeldung?error=access_denied').then((t) => ende(200, 'ok ' + t), (e) => ende(200, e.message)); return; }
+  if (p === '/foto') return void foto(u.searchParams.get('name')).then(() => ende(200));
   if (p === '/melden') {
     let s = ''; req.on('data', (d) => (s += d)); req.on('end', () => {
       const { art, was } = JSON.parse(s);
@@ -61,21 +63,22 @@ const letzte = () => starts.at(-1)?.version;
 
 try {
   const alt = paket.version;
-  simctl('install', geraet, app);
-  for (const r of ['microphone', 'camera']) simctl('privacy', geraet, 'grant', r, 'de.vondu.app');
+  await simctl('install', geraet, app);
+  for (const r of ['microphone', 'camera']) await simctl('privacy', geraet, 'grant', r, 'de.vondu.app');
   anbieten('v9.9.8'); aufgabe = 'rundgang';
-  starten(); for (let i = 1; i <= 6; i++) try { execFileSync('xcrun', ['simctl', 'io', geraet, 'screenshot', join(ordner, `startbild-${i}.png`)], { timeout: 90000, stdio: 'ignore' }); } catch (e) { sag('  (Startbild ' + i + ' nicht fotografiert)'); }
-  await bis(() => starts.length, 60000); ok('App startet mit dem Stand aus dem Paket', starts[0]?.version === alt, starts[0]?.version);
+  await starten(); for (let i = 1; i <= 6 && !starts.length; i++) await foto('startbild-' + i);
+  await bis(() => starts.length, 120000); ok('App startet mit dem Stand aus dem Paket', starts[0]?.version === alt, starts[0]?.version);
   const schnell = await bis(() => letzte() === 'v9.9.8', 25000); ok('holt den neueren Stand selbst', geholt.includes('src/modules/config.js'), geholt.join());
-  if (!schnell) { sag('  (Ladescreen war vorher weg: gilt beim nächsten Start)'); starten(); await bis(() => letzte() === 'v9.9.8', 30000); }
+  if (!schnell) sag('  (Ladescreen war vorher weg: gilt beim nächsten Start)');
+  for (let i = 0; i < 4 && letzte() !== 'v9.9.8'; i++) { await starten(); await bis(() => letzte() === 'v9.9.8', 60000); }
   ok('läuft mit dem neuen Stand', letzte() === 'v9.9.8', letzte()); ok('nur Geändertes geladen', geholt.length === 1, geholt.length + ' Dateien');
   ok('Rundgang fertig', await bis(() => fertig, 420000));
-  const n = starts.length; starten(); await bis(() => starts.length > n, 40000); ok('nach dem Neustart weiter der neue Stand', letzte() === 'v9.9.8', letzte()); await warte(4000);
+  const n = starts.length; await starten(); await bis(() => starts.length > n, 90000); ok('nach dem Neustart weiter der neue Stand', letzte() === 'v9.9.8', letzte()); await warte(4000);
   anbieten('v9.9.9', { 'src/main.js': Buffer.from('das ist kaputt (') });
-  starten(); await bis(() => geholt.filter((d) => d === 'src/main.js').length, 30000); if (!(await bis(() => letzte() === 'v9.9.9', 12000))) { starten(); await bis(() => letzte() === 'v9.9.9', 30000); }
+  await starten(); await bis(() => geholt.filter((d) => d === 'src/main.js').length, 30000); if (!(await bis(() => letzte() === 'v9.9.9', 12000))) { await starten(); await bis(() => letzte() === 'v9.9.9', 30000); }
   ok('kaputter Stand wird probiert', letzte() === 'v9.9.9', letzte()); const m = starts.length;
-  await bis(() => starts.length > m, 50000); ok('geht von selbst zum vorigen zurück', letzte() === 'v9.9.8', letzte());
-  starten(); await warte(9000); ok('kaputter Stand kommt nicht wieder', letzte() === 'v9.9.8', letzte());
+  await bis(() => starts.length > m, 60000); ok('geht von selbst zum vorigen zurück', letzte() === 'v9.9.8', letzte());
+  await starten(); await warte(9000); ok('kaputter Stand kommt nicht wieder', letzte() === 'v9.9.8', letzte());
 } catch (e) { ok('ABBRUCH', false, String(e.stderr || e.stack || e).slice(0, 600)); }
 sag(`${fehler} Fehler`);
 process.exit(0);

@@ -41,9 +41,9 @@
   // ── Messen: Was steht unter der Uhr oder unter dem Strich? ──
   const messen = async (name) => {
     const { handyRand } = await import(new URL('src/modules/config.js', document.baseURI)), { oben, unten } = handyRand(), f = [];
-    for (const e of [...document.querySelectorAll('.p-screen, body > .p-dlg-grund, #cf-overlay, .rest-ov')].filter((x) => x.offsetWidth).flatMap((s) => [...s.querySelectorAll('button, input, a, h1, h2, h3, .p-kopf *')])) {
+    for (const e of [...document.querySelectorAll('.p-screen, body > .p-dlg-grund, #cf-overlay, .rest-ov')].filter((x) => x.offsetWidth).flatMap((s) => [...s.querySelectorAll('button, input, a, h1, h2, h3, .p-kopf *, img, canvas')])) {
       const b = e.getBoundingClientRect(), n = (e.id || String(e.className) || e.tagName).slice(0, 30);
-      if (b.width < 4 || b.height < 4 || b.bottom < 0 || getComputedStyle(e).visibility === 'hidden') continue;
+      if (b.width < 4 || b.height < 4 || b.bottom < 0 || getComputedStyle(e).visibility === 'hidden' || e.closest('#cf-overlay, .rest-ov') && /IMG|CANVAS/.test(e.tagName)) continue;
       if (scrollY === 0 && b.top < oben - 1) f.push(`${n} oben ${Math.round(b.top)}`);
       if (b.left < -1 && getComputedStyle(e).position !== 'absolute' || b.right > innerWidth + 1) f.push(`${n} seitlich ${Math.round(b.left)}–${Math.round(b.right)}`);
     }
@@ -87,6 +87,7 @@
 
   async function rundgang() {
     await bis(() => da('auth-screen') || da('menu-screen')); await messen('Anmelden'); ok('„Mit Apple anmelden“ sichtbar', da('auth-apple-btn')); await foto('anmelden');
+    window.authToggleMode(); await warte(400); await messen('Registrieren'); await foto('registrieren'); window.authToggleMode(); await warte(300);
     $('auth-email').value = nutzer.email; $('auth-password').value = 'geheim123'; $('auth-submit-btn').click();
     ok('Angemeldet, „Los geht’s“ da', !!(await bis(() => da('loading-start-btn')))); await foto('losgehts'); $('loading-start-btn').click(); ok('Menü', !!(await bis(() => da('menu-screen'))));
     window.SD.tourSeen = true; Object.assign(window.SD.campaign, { tourSeen: true, schuljahr: { rolle: 'frei', starts: [] } });
@@ -102,6 +103,7 @@
     await szene('figur', () => window.showCharacter());
     await szene('formen', () => { window.showMenu(); window.setActiveMode('irregular'); }, [200]);
     await szene('ueben', () => window.startGameWithDeck(id, 'vocab'));
+    await szene('ende', () => window.showScreen('end-screen'));
     await szene('dialog', () => { window.showMenu(); window.esConfirm({ icon: '🔑', title: 'Lang', body: 'Text '.repeat(250) }); });
     await szene('karte', async () => { window.showMenu(); window.setActiveMode('campaign'); await warte(200); if (!window.SD.campaign.run) window.startCampaignRun(); }, [200]);
     await szene('feuer', () => karte('rest')); document.querySelectorAll('.rest-ov').forEach((x) => x.remove());
@@ -109,7 +111,7 @@
     await szene('scan', () => { window.openVocabManager(id); window.vmTab('scan'); }); await scannen();
     await szene('kampf', async () => { await karte('fight'); await warte(3500); ok('Kampf offen', !!$('cf-overlay')); const o = $('cf-overlay'); ok('Kampf passt ohne Rollen', !o || o.scrollHeight <= o.clientHeight + 1, o ? [o.scrollHeight, o.clientHeight] : ''); });
     const C = window.Capacitor;
-    const adresse = new Promise((r) => C.Plugins.App.addListener('appUrlOpen', (e) => r(e.url))); await echt(MAC + 'adresse'); await foto('ruecksprung'); ok('Rücksprung in die App (Google-Anmeldung)', (await Promise.race([adresse, warte(15000)])) === 'de.vondu.app://anmeldung?error=access_denied');
+    const adresse = new Promise((r) => C.Plugins.App.addListener('appUrlOpen', (e) => r(e.url))); melde('info', 'openurl: ' + await (await echt(MAC + 'adresse')).text()); await foto('ruecksprung'); ok('Rücksprung in die App (Google-Anmeldung)', (await Promise.race([adresse, warte(25000)])) === 'de.vondu.app://anmeldung?error=access_denied');
   }
 
   addEventListener('load', async () => {
