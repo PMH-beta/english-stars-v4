@@ -63,9 +63,12 @@ jobs:
           grep -E "error:|warning: .*App/App|BUILD" "$RUNNER_TEMP/bau.txt" | sort -u | head -60 | tee "$RUNNER_TEMP/ergebnis/bau-simulator.txt"
           [ -z "$GEHT" ]
       - name: Im Simulator ausprobieren
+        timeout-minutes: 18   # läuft er fest, kommt der Bericht trotzdem
         run: |
           G=$(xcrun simctl create Probe com.apple.CoreSimulator.SimDeviceType.${{ matrix.typ }})
-          xcrun simctl bootstatus "$G" -b
+          date > "$RUNNER_TEMP/ergebnis/simulator.txt"
+          xcrun simctl bootstatus "$G" -b 2>&1 | tail -5 >> "$RUNNER_TEMP/ergebnis/simulator.txt"
+          date >> "$RUNNER_TEMP/ergebnis/simulator.txt"
           xcrun simctl status_bar "$G" override --time 9:41 --batteryState charged --batteryLevel 100
           node app/probe/ios-probe.mjs testen "$RUNNER_TEMP/simulator/Build/Products/Debug-iphonesimulator/App.app" "$G" "$RUNNER_TEMP/ergebnis"
       - name: Fotos und Bericht ablegen

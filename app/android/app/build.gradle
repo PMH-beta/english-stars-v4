@@ -31,8 +31,24 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Schlüssel für den Play Store: liegt nur auf dem Rechner (app/android/keystore.properties mit
+    // storeFile, storePassword, keyAlias, keyPassword). Ohne ihn entsteht ein Paket ohne Signatur.
+    def schluessel = rootProject.file('keystore.properties')
+    if (schluessel.exists()) {
+        def p = new Properties()
+        schluessel.withInputStream { p.load(it) }
+        signingConfigs {
+            release {
+                storeFile rootProject.file(p.storeFile)
+                storePassword p.storePassword
+                keyAlias p.keyAlias
+                keyPassword p.keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (schluessel.exists()) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

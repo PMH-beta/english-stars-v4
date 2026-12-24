@@ -5,7 +5,7 @@
 // selbst holen, danach der Rundgang mit Fotos, dann ein Neustart und zuletzt ein kaputter Stand.
 import { execFileSync, execFile } from 'node:child_process';
 import { createServer } from 'node:http';
-import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pruefsumme, version } from '../stand.mjs';
@@ -21,8 +21,8 @@ if (was === 'vorbereiten') {
 }
 
 mkdirSync(ordner, { recursive: true });
-const zeilen = []; let fehler = 0;
-const sag = (z) => { zeilen.push(z); console.log(z); };
+let fehler = 0; const anfang = Date.now();
+const sag = (z) => { z = String(Math.round((Date.now() - anfang) / 1000)).padStart(4) + ' s ' + z; appendFileSync(join(ordner, 'bericht.txt'), z + '\n'); console.log(z); };
 const ok = (t, b, w = '') => { if (!b) fehler++; sag(`  ${b ? 'ok    ' : 'FEHLER'} ${t}${w !== '' ? ' · ' + w : ''}`); };
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', timeout: 180000, env: { ...process.env, SIMCTL_CHILD_VONDU_WEB: 'http://localhost:5199/web/' } });
@@ -43,7 +43,7 @@ createServer((req, res) => {
   if (p.startsWith('/web/')) { const d = p.slice(5); geholt.push(d); return neu[d] ? ende(200, neu[d]) : existsSync(join(WWW, d)) ? ende(200, readFileSync(join(WWW, d))) : ende(404); }
   if (p === '/hallo') return ende(200, '<meta name=viewport content="width=device-width"><h1>Browser in der App</h1>', 'text/html');
   if (p === '/adresse') { execFile('xcrun', ['simctl', 'openurl', geraet, 'de.vondu.app://anmeldung?error=access_denied']); return ende(200); }
-  if (p === '/foto') return execFile('xcrun', ['simctl', 'io', geraet, 'screenshot', join(ordner, u.searchParams.get('name') + '.png')], () => ende(200));
+  if (p === '/foto') return execFile('xcrun', ['simctl', 'io', geraet, 'screenshot', join(ordner, u.searchParams.get('name') + '.png')], { timeout: 30000 }, () => ende(200));
   if (p === '/melden') {
     let s = ''; req.on('data', (d) => (s += d)); req.on('end', () => {
       const { art, was } = JSON.parse(s);
@@ -64,7 +64,7 @@ try {
   simctl('install', geraet, app);
   for (const r of ['microphone', 'camera']) simctl('privacy', geraet, 'grant', r, 'de.vondu.app');
   anbieten('v9.9.8'); aufgabe = 'rundgang';
-  starten(); await warte(1200); execFileSync('xcrun', ['simctl', 'io', geraet, 'screenshot', join(ordner, 'startbild.png')]);
+  starten(); for (let i = 1; i <= 6; i++) execFileSync('xcrun', ['simctl', 'io', geraet, 'screenshot', join(ordner, `startbild-${i}.png`)], { timeout: 30000 });
   await bis(() => starts.length, 60000); ok('App startet mit dem Stand aus dem Paket', starts[0]?.version === alt, starts[0]?.version);
   const schnell = await bis(() => letzte() === 'v9.9.8', 25000); ok('holt den neueren Stand selbst', geholt.includes('src/modules/config.js'), geholt.join());
   if (!schnell) { sag('  (Ladescreen war vorher weg: gilt beim nächsten Start)'); starten(); await bis(() => letzte() === 'v9.9.8', 30000); }
@@ -78,5 +78,4 @@ try {
   starten(); await warte(9000); ok('kaputter Stand kommt nicht wieder', letzte() === 'v9.9.8', letzte());
 } catch (e) { ok('ABBRUCH', false, String(e.stderr || e.stack || e).slice(0, 600)); }
 sag(`${fehler} Fehler`);
-writeFileSync(join(ordner, 'bericht.txt'), zeilen.join('\n') + '\n');
 process.exit(0);

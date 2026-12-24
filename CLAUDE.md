@@ -23,20 +23,28 @@ Google angewiesen sein — E-Mail-Weg muss immer Alternative bleiben.
 ## Web, Android und iOS gemeinsam
 Ein Push auf main (dev) bringt jede Änderung an der Web-App auch in die
 installierten Apps: Sie vergleichen beim Start `app/stand.json` und laden
-nur geänderte Dateien nach (`Stand.java`, `src/modules/pwa.js`).
+nur geänderte Dateien nach (`Stand.java`, `Stand.swift`,
+`src/modules/pwa.js`). Beide Fassungen immer gleich halten.
 - Immer für alle drei bauen. Nur für eine Version, wenn der Nutzer sie
   ausdrücklich nennt. Schalter: `inStoreApp()` (config.js) und die Klasse
   `.huelle` (style.css, Abschnitt „Store-App“).
 - `app/stand.json` schreibt der Commit-Hook. Einmal je Rechner einrichten:
   `git config core.hooksPath scripts/hooks`. Vor dem Push:
   `node app/stand.mjs --pruefen`.
-- Ein neues Paket (APK/Store) braucht nur, was in `app/android`,
+- Ein neues Paket (APK/Store) braucht nur, was in `app/android`, `app/ios`,
   `app/capacitor.config.json` oder an den Capacitor-Paketen geändert ist.
   Braucht die Web-App dafür die neue Funktion, `huelle` in
   `app/package.json` um 1 erhöhen: Ältere Apps bleiben dann beim alten
   Stand, bis das neue Paket installiert ist.
-- Paket bauen: in `app/` `npm run bauen`, in `app/android`
-  `gradlew assembleDebug` (JAVA_HOME = JDK 21).
+- Android-Paket bauen: in `app/` `npm run bauen`, in `app/android`
+  `gradlew assembleDebug` (JAVA_HOME = JDK 21), für den Play Store
+  `gradlew bundleRelease` (Schlüssel: `app/android/keystore.properties`,
+  nie ins Repo).
+- iPhone/iPad: baut nur auf einem Mac, das macht GitHub
+  (`.github/workflows/ios.yml`) und probiert die App in drei Simulatoren
+  aus (`app/probe`). Fotos und Bericht liegen auf den Zweigen
+  `ios-probe-iphone|klein|ipad`, per `git fetch dev` lesen. Unter Windows
+  nur `cap sync android`, nie `cap sync ios`.
 
 ## Nicht tun
 - gh ist nicht installiert — nicht nutzen versuchen.

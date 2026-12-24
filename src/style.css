@@ -5596,6 +5596,19 @@ html.huelle{ --rand-o:env(safe-area-inset-top,0px); --rand-u:env(safe-area-inset
    Ihr Farbstreifen reicht bis ganz oben und läge in Ruhe auf dem Kopf: Der Kopf liegt davor,
    schiebt sich beim Scrollen über den Streifen nach oben und blendet unter der Uhr aus. */
 .huelle body:not(.tour-aktiv) .p-kopf{ position:relative; z-index:9; }
+/* Tablet: Das Blatt liegt dort frei auf dem Grundton. Die stehende Kante ist so breit wie das
+   Blatt samt Kontur; sein Polster sind je 4 % der eigenen Breite, darum geteilt durch .92. */
+@media (min-width:800px){
+  .huelle .p-blatt::before{
+    content:''; display:block; flex:none; box-sizing:border-box; pointer-events:none;
+    position:sticky; z-index:8; top:calc(6px + var(--rand-o));
+    width:calc((100% + 4px) / .92); max-width:none; height:var(--p-r-blatt);
+    margin:calc(-2px - var(--p-blatt-oben)) 0 calc(2px + var(--p-blatt-oben) - var(--p-r-blatt)) calc(-2px - (100% + 4px) * .04 / .92);
+    border:var(--p-rahmen); border-bottom:0; border-radius:var(--p-r-blatt) var(--p-r-blatt) 0 0;
+    box-shadow:0 -20px 0 20px var(--p-ton,var(--p-lila));
+    clip-path:inset(calc(-6px - var(--rand-o)) 0 0 0);
+  }
+}
 .huelle body.tour-aktiv .p-blatt::before{ clip-path:inset(-6px 0 0 0); }
 .huelle .p-screen::after{
   content:''; position:fixed; z-index:10; top:0; left:0; right:0; height:calc(var(--rand-o) + 8px);

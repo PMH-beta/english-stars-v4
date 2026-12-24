@@ -67,6 +67,7 @@
     const stimmen = await bis(() => { const s = speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en')); return s.length && s; }, 5000); ok('englische Stimmen', !!stimmen, stimmen ? stimmen.length + ' · ' + stimmen[0].name : 'keine');
     ok('Erweiterungen da', ['Stand', 'AppleAnmelden', 'App', 'Browser', 'SystemBars'].every((p) => C.isPluginAvailable(p)), ['Stand', 'AppleAnmelden', 'App', 'Browser', 'SystemBars'].filter((p) => !C.isPluginAvailable(p)).join());
     ok('Test-Helfer nicht in der App', !window.talerTest);
+    const ein = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput').length; melde('info', 'Mikrofone im Simulator: ' + ein);
     try { const s = await Promise.race([navigator.mediaDevices.getUserMedia({ audio: true }), warte(8000).then(() => { throw new Error('keine Antwort'); })]); ok('Mikrofon', s.getAudioTracks().length === 1); s.getTracks().forEach((t) => t.stop()); } catch (e) { ok('Mikrofon', false, String(e)); }
     const t = performance.now(), modell = await Promise.race([window._voskLoad(), warte(60000)]); ok('Spracherkennung lädt', !!modell, Math.round(performance.now() - t) + ' ms');
     try { await C.Plugins.Browser.open({ url: MAC + 'hallo' }); await foto('browser'); await C.Plugins.Browser.close(); ok('Safari-Fenster in der App auf und zu', true); } catch (e) { ok('Safari-Fenster in der App auf und zu', false, String(e?.message || e)); }
@@ -104,9 +105,9 @@
     await szene('dialog', () => { window.showMenu(); window.esConfirm({ icon: '🔑', title: 'Lang', body: 'Text '.repeat(250) }); });
     await szene('karte', async () => { window.showMenu(); window.setActiveMode('campaign'); await warte(200); if (!window.SD.campaign.run) window.startCampaignRun(); }, [200]);
     await szene('feuer', () => karte('rest')); document.querySelectorAll('.rest-ov').forEach((x) => x.remove());
-    await szene('kampf', async () => { await karte('fight'); await warte(3500); ok('Kampf offen', !!$('cf-overlay')); const o = $('cf-overlay'); ok('Kampf passt ohne Rollen', !o || o.scrollHeight <= o.clientHeight + 1, o ? [o.scrollHeight, o.clientHeight] : ''); }); $('cf-overlay')?.remove();
     await szene('tour', () => { window.showMenu(); window.tourAnsehen(); }); document.body.classList.remove('tour-aktiv');
-    await szene('scan', () => window.showScreen('scan-screen')); window.openVocabManager(id); await scannen();
+    await szene('scan', () => { window.openVocabManager(id); window.vmTab('scan'); }); await scannen();
+    await szene('kampf', async () => { await karte('fight'); await warte(3500); ok('Kampf offen', !!$('cf-overlay')); const o = $('cf-overlay'); ok('Kampf passt ohne Rollen', !o || o.scrollHeight <= o.clientHeight + 1, o ? [o.scrollHeight, o.clientHeight] : ''); });
     const C = window.Capacitor;
     const adresse = new Promise((r) => C.Plugins.App.addListener('appUrlOpen', (e) => r(e.url))); await echt(MAC + 'adresse'); await foto('ruecksprung'); ok('Rücksprung in die App (Google-Anmeldung)', (await Promise.race([adresse, warte(15000)])) === 'de.vondu.app://anmeldung?error=access_denied');
   }
