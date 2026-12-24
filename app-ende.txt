@@ -1,0 +1,198 @@
+⚡️  Loading app at capacitor://localhost...
+⚡️  To Native ->  App addListener 53291030
+⚡️  [warn] - Capacitor plugin "SystemBars" already registered. Cannot register plugins twice.
+⚡️  WebView loaded
+⚡️  [log] - [main] English Stars v9.9.8 startet…
+⚡️  To Native ->  SystemBars setStyle 53291031
+⚡️  TO JS undefined
+⚡️  To Native ->  Stand pruefen 53291032
+⚡️  [log] - [Startup] Boot-Start: 1351ms
+⚡️  [log] - [Startup] Loading-Screen: 1351ms
+⚡️  To Native ->  App addListener 53291033
+⚡️  To Native ->  App getLaunchUrl 53291034
+⚡️  TO JS undefined
+⚡️  [log] - [supabase] Verbunden ✓ Session: keine
+⚡️  To Native ->  SystemBars setStyle 53291035
+⚡️  TO JS undefined
+⚡️  [log] - [Startup] Auth-Resolved: 1384ms — nicht eingeloggt
+⚡️  TO JS {"status":"aktuell"}
+⚡️  To Native ->  Stand bestaetigen 53291036
+⚡️  TO JS undefined
+⚡️  [log] - [Startup] App-Ready: 8366ms
+⚡️  [log] - [handleLogin] CALLED with user: test@example.invalid (vorab geladen)
+⚡️  [log] - [handleLogin] SD bereit: Mia 0
+⚡️  [log] - [releaseMicStream] called — _micActive: false SR: false stream: false
+⚡️  [log] - [talerTest] verfügbar: 50
+⚡️  [log] - [releaseMicStream] called — _micActive: false SR: false stream: false
+⚡️  [warn] - [friends] realtime CHANNEL_ERROR channel error: transport failure
+⚡️  To Native ->  SystemBars setStyle 53291037
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291038
+⚡️  TO JS undefined
+⚡️  [warn] - [presets] Laden fehlgeschlagen: leere Antwort 
+⚡️  To Native ->  Browser open 53291039
+⚡️  [log] - [Vosk] Modell geladen
+⚡️  TO JS undefined
+⚡️  To Native ->  Browser close 53291040
+⚡️  TO JS undefined
+⚡️  [log] - [releaseMicStream] called — _micActive: false SR: false stream: false
+⚡️  To Native ->  SystemBars setStyle 53291041
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291042
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291043
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291044
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291045
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291046
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291047
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291048
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291049
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291050
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291051
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291052
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291053
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291054
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291055
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291056
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291057
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291058
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291059
+⚡️  TO JS undefined
+⚡️  [warn] - [friends] realtime TIMED_OUT 
+⚡️  To Native ->  SystemBars setStyle 53291060
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291061
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291062
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291063
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291064
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291065
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291066
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291067
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291068
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291069
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291070
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291071
+⚡️  TO JS undefined
+⚡️  [log] - [releaseMicStream] called — _micActive: false SR: false stream: false
+⚡️  To Native ->  SystemBars setStyle 53291072
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291073
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291074
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291075
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291076
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291077
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291078
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291079
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291080
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291081
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291082
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291083
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291084
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291085
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291086
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291087
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291088
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291089
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291090
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291091
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291092
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291093
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291094
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291095
+⚡️  TO JS undefined
+⚡️  [log] - [releaseMicStream] called — _micActive: false SR: false stream: false
+⚡️  To Native ->  SystemBars setStyle 53291096
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291097
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291098
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291099
+⚡️  TO JS undefined
+⚡️  [log] - [releaseMicStream] called — _micActive: false SR: false stream: false
+⚡️  [warn] - [presets] Laden fehlgeschlagen: leere Antwort 
+⚡️  To Native ->  SystemBars setStyle 53291100
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291101
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291102
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291103
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291104
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291105
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291106
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291107
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291108
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291109
+⚡️  TO JS undefined
+⚡️  [log] - [releaseMicStream] called — _micActive: false SR: false stream: false
+⚡️  [warn] - [presets] Laden fehlgeschlagen: leere Antwort 
+⚡️  To Native ->  SystemBars setStyle 53291110
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291111
+⚡️  TO JS undefined
+⚡️  [log] - [releaseMicStream] called — _micActive: false SR: false stream: false
+⚡️  [warn] - [presets] Laden fehlgeschlagen: leere Antwort 
+⚡️  To Native ->  SystemBars setStyle 53291112
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291113
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291114
+⚡️  TO JS undefined
+⚡️  To Native ->  SystemBars setStyle 53291115
+⚡️  TO JS undefined
+⚡️  To Native -> 

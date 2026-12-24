@@ -1,0 +1,64 @@
+  49 s Start: {"version":"v4.0.701","adresse":"capacitor://localhost","klassen":"huelle ios","oben":"0px","unten":"0px","breite":375,"hoehe":812,"geraet":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"}
+  49 s   ok     App startet mit dem Stand aus dem Paket · v4.0.701
+  74 s   ok     holt den neueren Stand selbst · src/modules/config.js
+  74 s   (Ladescreen war vorher weg: gilt beim nächsten Start)
+  80 s Start: {"version":"v9.9.8","adresse":"capacitor://localhost","klassen":"huelle ios","oben":"50px","unten":"34px","breite":375,"hoehe":812,"geraet":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"}
+  80 s   ok     Anmelden: nichts unter der Uhr, nichts ragt heraus
+  80 s   ok     „Mit Apple anmelden“ sichtbar
+  80 s   ok     läuft mit dem neuen Stand · v9.9.8
+  80 s   ok     nur Geändertes geladen · 1 Dateien
+  82 s   ok     Registrieren: nichts unter der Uhr, nichts ragt heraus
+  85 s   ok     Angemeldet, „Los geht’s“ da
+  88 s   ok     Menü
+  88 s   (konsole) warn: [friends] realtime CHANNEL_ERROR channel error: transport failure
+  88 s   ok     Erweiterungen da
+  92 s   ok     Musik-Datei ladbar · {"datei":"music/abend-1.mp3","status":0,"bytes":2822443}
+  93 s   (info) Mikrofone im Simulator: 1
+  93 s   ok     Test-Helfer nicht in der App
+  94 s   ok     Musik läuft
+  94 s   (konsole) warn: [presets] Laden fehlgeschlagen: leere Antwort 
+  94 s   ok     Spracherkennung lädt · 4655 ms
+  94 s   ok     Mikrofon
+  94 s   ok     sicherer Kontext, Verschlüsselung
+  95 s   ok     englische Stimmen · 25 · Samantha
+ 113 s   ok     Safari-Fenster in der App auf und zu
+ 114 s   ok     vokabeln: nichts unter der Uhr, nichts ragt heraus
+ 118 s   ok     profil: nichts unter der Uhr, nichts ragt heraus
+ 122 s   ok     verwalten: nichts unter der Uhr, nichts ragt heraus
+ 122 s   (konsole) warn: [friends] realtime TIMED_OUT 
+ 126 s   ok     einstellungen: nichts unter der Uhr, nichts ragt heraus
+ 130 s   ok     figur: nichts unter der Uhr, nichts ragt heraus
+ 133 s   ok     formen: nichts unter der Uhr, nichts ragt heraus
+ 136 s   ok     ueben: nichts unter der Uhr, nichts ragt heraus
+ 138 s   ok     ende: nichts unter der Uhr, nichts ragt heraus
+ 141 s   ok     dialog: nichts unter der Uhr, nichts ragt heraus
+ 143 s   (konsole) warn: [presets] Laden fehlgeschlagen: leere Antwort 
+ 144 s   ok     karte: nichts unter der Uhr, nichts ragt heraus
+ 148 s   (konsole) warn: [presets] Laden fehlgeschlagen: leere Antwort 
+ 149 s   ok     feuer: nichts unter der Uhr, nichts ragt heraus
+ 150 s   (konsole) warn: [presets] Laden fehlgeschlagen: leere Antwort 
+ 151 s   ok     tour: nichts unter der Uhr, nichts ragt heraus
+ 153 s   ok     scan: nichts unter der Uhr, nichts ragt heraus
+ 156 s   ok     Foto-Erkennung lädt · 0 ms
+ 159 s   ok     Foto-Erkennung liest · {"woerter":[{"text":"garden","confidence":97.73909846941629,"zeile":0,"alt":[],"bbox":{"x0":43.09714610975465,"x1":178.63733611342218,"y0":170.51263126047425,"y
+ 159 s   (konsole) warn: [presets] Laden fehlgeschlagen: leere Antwort 
+ 165 s   ok     Kampf offen
+ 165 s   ok     Kampf passt ohne Rollen · [974,974]
+ 165 s   ok     kampf: nichts unter der Uhr, nichts ragt heraus
+ 176 s   (info) openurl: ok 
+ 274 s   FEHLER Rücksprung in die App (Google-Anmeldung) · 
+ 274 s   ok     Rundgang fertig
+ 306 s Start: {"version":"v9.9.8","adresse":"capacitor://localhost","klassen":"huelle ios","oben":"0px","unten":"0px","breite":375,"hoehe":812,"geraet":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"}
+ 306 s   ok     nach dem Neustart weiter der neue Stand · v9.9.8
+ 316 s Start: {"version":"v9.9.8","adresse":"capacitor://localhost","klassen":"huelle ios","oben":"50px","unten":"34px","breite":375,"hoehe":812,"geraet":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"}
+ 316 s   (konsole) error: [cloudLoad] probetests: AbortError: Promise was rejected because the browsing context is going away
+ 316 s   (konsole) warn: [sync] cloudLoad Versuch 1/2 fehlgeschlagen: [sync] cloudLoad Stände: AbortError: Promise was rejected because the browsing context is going away
+ 316 s   (konsole) error: Unexpected identifier 'ist'
+ 316 s   FEHLER JS: SyntaxError: Unexpected identifier 'ist' main.js:1
+ 316 s Start: {"version":"v9.9.9","adresse":"capacitor://localhost","klassen":"huelle ios","oben":"50px","unten":"34px","breite":375,"hoehe":812,"geraet":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"}
+ 316 s   ok     kaputter Stand wird probiert · v9.9.9
+ 346 s Start: {"version":"v9.9.8","adresse":"capacitor://localhost","klassen":"huelle ios","oben":"50px","unten":"34px","breite":375,"hoehe":812,"geraet":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"}
+ 347 s   ok     geht von selbst zum vorigen zurück · v9.9.8
+ 352 s Start: {"version":"v9.9.8","adresse":"capacitor://localhost","klassen":"huelle ios","oben":"50px","unten":"34px","breite":375,"hoehe":812,"geraet":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"}
+ 358 s   ok     kaputter Stand kommt nicht wieder · v9.9.8
+ 358 s 2 Fehler
