@@ -101,6 +101,8 @@
     <button id="auth-google-btn" onclick="authGoogleSignIn()" class="p-btn p-btn--sekundaer p-google">
       <span class="p-google-slot"><canvas data-icon="key" width="14" height="14" style="width:14px;height:14px;image-rendering:pixelated;flex:none"></canvas></span>Mit Google anmelden
     </button>
+    <!-- Nur in der iPhone-App (style.css „Store-App“): Apple verlangt ihn, sobald es Google gibt -->
+    <button id="auth-apple-btn" onclick="authAppleSignIn()" class="p-btn p-google p-apple"><span class="p-apple-logo" aria-hidden="true">&#xF8FF;</span>Mit Apple anmelden</button>
   </div>
 </div>
 

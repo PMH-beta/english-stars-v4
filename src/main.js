@@ -1,6 +1,6 @@
 // src/main.js
 // Einstiegspunkt - lädt die Legacy-App und ergänzt sie schrittweise mit Modulen
-import { APP_VERSION, isIOS, isStandalone } from './modules/config.js';
+import { APP_VERSION, inStoreApp, isIOS, isStandalone } from './modules/config.js';
 import { persist, loadData, freshData } from './modules/storage.js';
 import { _initTTS, speakWord, speakWordOnce, ensureMicStream, releaseMicStream, startVisualizer, stopVisualizer, voskStart, voskStop, _shouldUseVosk, startRecording, startVoskRecognition } from './modules/speech.js';
 import { startMusicSync } from './modules/audio.js';
@@ -9,7 +9,7 @@ import { buildPool, startGame, testFortsetzen, confirmHome, goHomeSaving, nextQu
 import { syncMirrorFromActiveDeck, activeDeck, switchDeck, createDeck, deleteDeck, renameDeck, deckProgress, renderDecks, deckIdGetauscht, toggleDeck, toggleSchuljahr, activateDeck, startGameWithDeck, newDeckPrompt, renameDeckPrompt, confirmDeleteDeck, resetDeckProgress, vmDeleteWord, vmEditWord, vmAddManual, vmAddEingabe, vmAddVerlassen, vmAddRueckgaengig, openDeckStats } from './modules/decks.js';
 import { charReiter, charOption, charSchritt, charFarbe } from './modules/avatar.js';
 import { tourAnsehen } from './modules/tour.js';
-import { zielTon, showScreen, saveName, showMenu, showProfile, showEinstellungen, editPlayerName, showCharacter, showCharacterOnboarding, finishCharacterOnboarding, closeCharacter, charSpeichern, charNameBearbeiten, charZurSchmiede, showStats, showFriendStats, closeFriendStats, confirmReset, showFeedback, hideFeedback, exportData, importData, showAuth, authToggleMode, authSubmit, authResend, authLogout, kontoLoeschen, authGoogleSignIn, handleLogin, handleLogout, showPasswordReset, submitPasswordReset, showNewPasswordScreen, submitNewPassword, cancelNewPassword, setActiveMode, renderModeContent, openProbetestPicker, toggleProbetestHistory, deleteProbetestEntry, uvFlip, uvInfo, uvWaffenInfo, uvTeilFertig, uvOpenFill, uvTestForge, uvTestForgeRandom, toggleUvTraining, uvTrainOpenCreate, uvTrainDelete, uvTrainToggleDeck, uvTrainChooseForms, uvTrainReset, uvTrainOpenStats, uvTrainRename, onAppResume, resumeNachholen, checkForRemoteChange, softRefresh, softRefreshMoeglich } from './modules/ui.js';
+import { zielTon, showScreen, saveName, showMenu, showProfile, showEinstellungen, editPlayerName, showCharacter, showCharacterOnboarding, finishCharacterOnboarding, closeCharacter, charSpeichern, charNameBearbeiten, charZurSchmiede, showStats, showFriendStats, closeFriendStats, confirmReset, showFeedback, hideFeedback, exportData, importData, showAuth, authToggleMode, authSubmit, authResend, authLogout, kontoLoeschen, authGoogleSignIn, authAppleSignIn, handleLogin, handleLogout, showPasswordReset, submitPasswordReset, showNewPasswordScreen, submitNewPassword, cancelNewPassword, setActiveMode, renderModeContent, openProbetestPicker, toggleProbetestHistory, deleteProbetestEntry, uvFlip, uvInfo, uvWaffenInfo, uvTeilFertig, uvOpenFill, uvTestForge, uvTestForgeRandom, toggleUvTraining, uvTrainOpenCreate, uvTrainDelete, uvTrainToggleDeck, uvTrainChooseForms, uvTrainReset, uvTrainOpenStats, uvTrainRename, onAppResume, resumeNachholen, checkForRemoteChange, softRefresh, softRefreshMoeglich } from './modules/ui.js';
 import { pwaInstall } from './modules/pwa.js';
 import { tonVorab, tonVorabEnde } from './modules/screen-shell.js';
 import { zeigeWochenkarte } from './modules/lernwoche.js';
@@ -170,7 +170,8 @@ window.startCampaignRun = startCampaignRun;
 window.campaignNode = campaignNode;
 window.campPotionInfo = campPotionInfo;
 // Test-Helfer nur am Rechner (localhost), nicht in der Live-App (W-4, 24.11.2026).
-const _testHelfer = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+// Auch die Store-Apps laufen intern unter „localhost“, dort gibt es sie nicht.
+const _testHelfer = !inStoreApp() && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 if (_testHelfer) {
   window.talerTest = talerTest;   // Debug: Test-Taler in der Konsole (talerTest(50))
   window.talerDeckTest = talerDeckTest;   // Debug: Taler aus „fertigen" Deck-Übungsarten (talerDeckTest(4))
@@ -218,6 +219,7 @@ window.authResend = authResend;
 window.authLogout = authLogout;
 window.kontoLoeschen = kontoLoeschen;
 window.authGoogleSignIn = authGoogleSignIn;
+window.authAppleSignIn = authAppleSignIn;
 window.handleLogin = handleLogin;
 window.handleLogout = handleLogout;
 window.showPasswordReset = showPasswordReset;

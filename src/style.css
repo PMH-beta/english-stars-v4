@@ -5609,6 +5609,11 @@ html.huelle{ --rand-o:env(safe-area-inset-top,0px); --rand-u:env(safe-area-inset
 .huelle .p-dlg-karte, .huelle .uv-fill-card{ max-height:min(86vh, calc(100dvh - 36px - var(--rand-o) - var(--rand-u))); }
 .huelle .p-dlg-karte.p-tf-karte{ max-height:calc(100dvh - 36px - var(--rand-o) - var(--rand-u)); }
 .huelle .rest-ov{ box-sizing:border-box; padding-top:var(--rand-o); padding-bottom:var(--rand-u); }
+/* „Mit Apple anmelden“ nur in der iPhone-App. Schwarz auf Weiß und das Zeichen aus Apples
+   eigener Schrift, das schreibt Apple so vor. */
+#auth-apple-btn{ display:none; }
+.huelle.ios #auth-apple-btn{ display:flex; margin-top:10px; background:#fff; color:#000; }
+.p-apple-logo{ font:400 21px -apple-system,system-ui; line-height:1; }
 /* Kampf: kann verkleinert sein (campaign-fight.js _passeGroesse), die Leisten sind es nicht. */
 .huelle #cf-overlay{ box-sizing:border-box; padding-bottom:calc(var(--rand-u) / var(--cf-zoom,1)); }
 .huelle .cf-kopf{ padding-top:calc(10px + var(--rand-o) / var(--cf-zoom,1)); }

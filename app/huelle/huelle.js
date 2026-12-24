@@ -4,9 +4,9 @@
   const C = window.Capacitor;
   if (!C || !C.isNativePlatform()) return;
   const App = C.registerPlugin('App'), Browser = C.registerPlugin('Browser'), Vorlesen = C.registerPlugin('Vorlesen'),
-    Leiste = C.registerPlugin('Leiste');
+    Leiste = C.registerPlugin('Leiste'), Leisten = C.registerPlugin('SystemBars'), ANDROID = C.getPlatform() === 'android';
   const WEB = 'https://pmh-beta.github.io/english-stars-v4/';
-  document.documentElement.classList.add('huelle');   // style.css „Store-App“
+  document.documentElement.classList.add('huelle', C.getPlatform());   // style.css „Store-App“
 
   // ── Zurück-Taste ──
   // Android gibt sie der App, nicht der Seite. Die Regeln stehen in ui.js (_onBackNavPop)
@@ -19,6 +19,10 @@
   // Die Seite läuft unter den Leisten durch, gefärbt wird also nichts. Uhr, Akku und Tasten
   // müssen aber zum Grund passen (dunkel auf hell, hell auf dunkel). Oben sagt es
   // <meta name="theme-color"> (screen-shell.js), unten ist nur im Kampf und am Lagerfeuer Dunkles.
+  const hell = (hex) => {   // wie in LeistePlugin.java: Helligkeit über 0,3
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3;
+  };
   document.addEventListener('DOMContentLoaded', () => {
     const meta = document.querySelector('meta[name="theme-color"]');
     let zuletzt = '';
@@ -26,7 +30,9 @@
       const unten = document.querySelector('#cf-overlay, .rest-ov') ? '#1F1F24' : '#F1EEE0';
       if (meta.content + unten === zuletzt) return;
       zuletzt = meta.content + unten;
-      Leiste.farbe({ oben: meta.content, unten });
+      if (ANDROID) Leiste.farbe({ oben: meta.content, unten });
+      // iPhone: Den Strich unten färbt iOS selbst, die Uhr richtet sich nach der Seite.
+      else Leisten.setStyle({ style: hell(meta.content) ? 'LIGHT' : 'DARK' }).catch(() => {});
     };
     new MutationObserver(faerben).observe(meta, { attributes: true, attributeFilter: ['content'] });
     faerben();
@@ -40,7 +46,8 @@
     Browser.open({ url: new URL(a.getAttribute('href'), WEB).href }).catch(() => {});
   }, true);
 
-  // ── Vorlesen ──
+  // ── Vorlesen (nur Android, das iPhone kann es selbst) ──
+  if (!ANDROID) return;
   // Verpackte Android-Apps kennen speechSynthesis nicht. Gleiche Schnittstelle wie im
   // Browser, dahinter die Stimme des Handys (VorlesenPlugin.java); speech.js merkt nichts.
   class Aeusserung {

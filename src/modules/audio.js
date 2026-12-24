@@ -13,6 +13,7 @@
 // Herkunft und Lizenzen: music/LIZENZEN.txt.
 
 import { _sfx } from './game.js';
+import { dateiDa } from './config.js';
 
 const MUSIC_BASE = 'music/';
 // Neues Stück = neue Nummer im Dateinamen: der Musik-Cache des Service Workers
@@ -126,7 +127,7 @@ const _fertig = new Map();
 function _blobUrl(datei) {
   if (_laden.has(datei)) return _laden.get(datei);
   const p = fetch(MUSIC_BASE + datei)
-    .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+    .then((r) => { if (!dateiDa(r)) throw new Error('HTTP ' + r.status); return r.blob(); })
     .then((b) => {
       const url = URL.createObjectURL(b);
       _fertig.set(datei, url);

@@ -1,7 +1,7 @@
 // src/modules/config.js
 // Zentrale Konstanten und Konfiguration
 
-export const APP_VERSION = 'v4.0.697';
+export const APP_VERSION = 'v4.0.698';
 
 export const QPERROUND = 20;
 export const EXAM_QUESTIONS = 30;
@@ -58,6 +58,9 @@ export function handyRand() {
   const s = getComputedStyle(document.documentElement);
   return { oben: parseFloat(s.getPropertyValue('--rand-o')) || 0, unten: parseFloat(s.getPropertyValue('--rand-u')) || 0 };
 }
+
+// Datei aus dem App-Paket da? Die iPhone-App liefert Töne ohne Statusnummer (0 statt 200).
+export const dateiDa = (r) => r.ok || (r.status === 0 && inStoreApp());
 
 // Erkennt ob die App standalone (als PWA installiert) läuft
 export function isStandalone() {

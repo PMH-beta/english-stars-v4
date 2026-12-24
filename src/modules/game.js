@@ -1,5 +1,5 @@
 // src/modules/game.js
-import { QPERROUND, EXAM_QUESTIONS, probetestFragen, calcGrade, gradeText, UV_LVL, UV_MASTERY_MIN_ATTEMPTS, MASTERY_MIN_ATTEMPTS } from './config.js';
+import { QPERROUND, EXAM_QUESTIONS, probetestFragen, calcGrade, gradeText, UV_LVL, UV_MASTERY_MIN_ATTEMPTS, MASTERY_MIN_ATTEMPTS, dateiDa } from './config.js';
 import { effectivePct, isMastered, istSicher, statKeyFor, getVocabStat, SP_TEILE, spWort, spKurz, spellingStand, wortScore, presetStatStore, merkeGeuebt, heuteTag, wiederAnker, wiederFaellig, wiederNachAntwort, gleicheBedeutung } from './stats.js';
 import { activeDeck, syncMirrorFromActiveDeck } from './decks.js';
 import { showScreen, showMenu, hideFeedback, showFeedback, TP_DISZ } from './ui.js';
@@ -1466,7 +1466,7 @@ export function schlaegeVorladen() {
   const ctx=_sfx(); if(!ctx) return;
   for(const [art,url] of Object.entries(SCHLAEGE)){
     if(_schlagBuf[art]||_schlagLaden[art]) continue;
-    _schlagLaden[art]=fetch(url).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.arrayBuffer(); })
+    _schlagLaden[art]=fetch(url).then(r=>{ if(!dateiDa(r)) throw new Error('HTTP '+r.status); return r.arrayBuffer(); })
       .then(b=>new Promise((ok,nein)=>ctx.decodeAudioData(b,ok,nein)))
       .then(buf=>{ _schlagBuf[art]=buf; })
       .catch(e=>{ console.warn('[Schlag]',art,e?.message); delete _schlagLaden[art]; });

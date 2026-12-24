@@ -150,6 +150,7 @@ export async function updatePassword(newPassword) {
 const ABBRUCH_NACH = 1500;   // Browser zu und so lange kein Rücksprung = abgebrochen
 let _googleWartet = null;    // Antwort an den Knopf auf dem Anmelde-Screen
 let _letzteAdresse = '';     // Start und Ereignis können dieselbe Adresse melden
+let _rueckkehrLaeuft = false; // Antwort ist da und wird eingelöst: kein Abbruch mehr
 
 /** Rücksprung aus dem Browser. Gibt den angemeldeten Nutzer oder einen Fehlertext zurück. */
 export async function googleRueckkehr(url) {
@@ -159,6 +160,9 @@ export async function googleRueckkehr(url) {
   try {
     // Nach einem Neuladen meldet Android dieselbe Adresse noch einmal: ohne offenen Vorgang nichts tun.
     if (!localStorage.getItem(GOOGLE_SK + '-code-verifier')) return null;
+    _rueckkehrLaeuft = true;
+    // Das iPhone lässt das Browser-Fenster offen, Android schließt es selbst.
+    if (window.Capacitor.getPlatform() === 'ios') window.Capacitor.Plugins.Browser.close().catch(() => {});
     const p = new URL(url.replace('#', '?')).searchParams;
     const code = p.get('code');
     if (!code) {
@@ -175,6 +179,7 @@ export async function googleRueckkehr(url) {
   } catch (e) {
     antwort = { error: KEIN_NETZ };
   }
+  _rueckkehrLaeuft = false;
   try { Object.keys(localStorage).filter((k) => k.startsWith(GOOGLE_SK)).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
   _googleWartet?.(antwort);
   return antwort;
@@ -192,7 +197,7 @@ async function _googleInDerApp(forceAccountPicker) {
     let zu = null;
     const antwort = new Promise((r) => { _googleWartet = r; });
     const horcher = await Browser.addListener('browserFinished', () => {
-      zu = zu || setTimeout(() => _googleWartet?.({ abgebrochen: true }), ABBRUCH_NACH);
+      zu = zu || setTimeout(() => { if (!_rueckkehrLaeuft) _googleWartet?.({ abgebrochen: true }); }, ABBRUCH_NACH);
     });
     try {
       await Browser.open({ url: data.url });
@@ -200,6 +205,21 @@ async function _googleInDerApp(forceAccountPicker) {
     } finally { clearTimeout(zu); _googleWartet = null; horcher.remove(); }
   } catch (e) {
     return { error: KEIN_NETZ };
+  }
+}
+
+/** iPhone-App: Apple fragt im eigenen Fenster und gibt ein Zeichen zurück, das Supabase prüft. */
+export async function signInWithApple() {
+  const hex = (b) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  try {
+    // Einmal-Wort: Apple bekommt nur den Abdruck, Supabase das Original. So lässt sich nichts wiederverwenden.
+    const wort = hex(crypto.getRandomValues(new Uint8Array(32)));
+    const nonce = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(wort))));
+    const { token } = await window.Capacitor.registerPlugin('AppleAnmelden').anmelden({ nonce });
+    const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token, nonce: wort });
+    return error ? { error: mapErr(error.message) } : { user: data.user };
+  } catch (e) {
+    return e?.code === 'abgebrochen' ? { abgebrochen: true } : { error: mapErr(e?.message) };
   }
 }
 

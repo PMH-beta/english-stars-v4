@@ -4,7 +4,7 @@ import { effectivePct, istSicher, statKeyFor } from './stats.js';
 import { syncMirrorFromActiveDeck, renderDecks, renderModeSubBy, migrateStatKeys, migrateDeckModes, deckMode, activeDeckIdForMode, createDeck, deleteDeck, tourAufgeklappt, _modusZeile, renameDeck, talerGeholt, FERTIG_SIEGEL, deckProgress, istFertig } from './decks.js';
 import { getPresetCategories, entwurfAnbieten } from './vocab.js';
 import { releaseMicStream, stopVisualizer, voskStop, speakWord, aufnahmeBeenden, _shouldUseVosk } from './speech.js';
-import { signIn, signUp, signOut, deleteAccount, resendConfirmation, requestPasswordReset, updatePassword, signInWithGoogle } from './auth.js';
+import { signIn, signUp, signOut, deleteAccount, resendConfirmation, requestPasswordReset, updatePassword, signInWithGoogle, signInWithApple } from './auth.js';
 import { cloudLoad, cloudReset, saveDeck, saveWordStats, saveExam, markDirty, flushPendingSync, setCloudConfirmed, getPendingCount, setKnownSig, cloudChangedRemotely, queuePresetStatDelete, mitGeraetZusammenfuehren, beiNeuerCloud, isUUID, isCloudConfirmed } from './sync.js';
 import { commitDirty } from './dialog.js';
 import { isIOS, isStandalone, probetestFragen } from './config.js';
@@ -2868,10 +2868,16 @@ export async function authGoogleSignIn() {
     forceAccountPicker = sessionStorage.getItem('force_account_picker') === '1';
     if (forceAccountPicker) sessionStorage.removeItem('force_account_picker');
   } catch(e) {}
-  const btn = document.getElementById('auth-google-btn');
+  return _anmeldenMit('auth-google-btn', () => signInWithGoogle(forceAccountPicker));
+}
+
+export const authAppleSignIn = () => _anmeldenMit('auth-apple-btn', signInWithApple);
+
+async function _anmeldenMit(knopf, weg) {
+  const btn = document.getElementById(knopf);
   const inhalt = btn ? [...btn.childNodes] : [];
   if (btn) { btn.disabled = true; btn.textContent = '…'; }
-  const { error, user, abgebrochen } = await signInWithGoogle(forceAccountPicker);
+  const { error, user, abgebrochen } = await weg();
   // Im Web wechselt der Browser jetzt zu Google. In der Store-App ist die Antwort schon da.
   if (!error && !user && !abgebrochen) return;
   if (btn) { btn.disabled = false; btn.replaceChildren(...inhalt); }
