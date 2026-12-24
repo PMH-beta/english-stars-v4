@@ -1,0 +1,30 @@
+  ok     Prüfsumme wie Git
+  ok     frisch: Paket gilt
+  ok     gleicher Stand: aktuell
+  ok     neuer Stand (10 nach 9): bereit
+  ok     nur Geändertes geladen
+  ok     gilt noch nicht
+  ok     nochmal prüfen: weiter bereit
+  ok     wechseln
+  ok     wartet auf Lebenszeichen
+  ok     nach Neustart weiter neuer Stand
+  ok     nächster Stand
+  ok     gilt beim nächsten Start
+  ok     einmal ohne Lebenszeichen: noch ein Versuch
+  ok     zweimal: zurück zum vorigen
+  ok     kaputter Stand kommt nicht wieder
+  ok     reparierter Stand kommt
+  ok     stumm: sofort zurück
+  ok     bestätigt: Uhr tut nichts
+  ok     Webseite halb umgestellt: abgelehnt
+  ok     danach klappt es
+  ok     Altes aufgeräumt
+  ok     braucht neue App-Funktionen: Store
+  ok     älterer Stand: nie zurückstufen
+  ok     Unsinn statt Liste: bleibt
+  ok     Versionsname mit Pfad: abgelehnt
+  ok     Webseite weg: bleibt
+  ok     Pfad nach außen: Paket
+  ok     Datei verschwunden: Paket gilt
+  ok     neues Paket: Paket gilt
+29 ok, 0 Fehler
