@@ -1,5 +1,5 @@
 {
-"version": "v4.0.695",
+"version": "v4.0.696",
 "huelle": 1,
 "dateien": {
   "app/huelle/huelle.js": "d1de62ba5d620a31d3c10837c4a8cbadf7c651ad",
@@ -27,7 +27,7 @@
   "icons/icon-512.png": "10f759940b35f84a319f85beb25b33e4d379aed4",
   "icons/maskable-192.png": "f70c7aa0972206764ca83a43058f5324a9182582",
   "icons/maskable-512.png": "fe5ecee2e49e32bba4c26f53e9997223c6a47a10",
-  "index.html": "7b7bd7a3d1085bf6931ebc659aec9236f7cbd970",
+  "index.html": "db84588ace42890f8581c6db0888c78f508c75d5",
   "manifest.json": "53a731e74b83123c7f73793e6386eec7fd2c4d8f",
   "models/paddle-v5/LICENSE": "ab68e50ab2d0af41c9c8c30947a694a6285cde3f",
   "models/paddle-v5/MODEL_LICENSES.md": "3f66af490abe83df801bfb8d1ea80eed7b0048ae",
@@ -66,7 +66,7 @@
   "src/modules/campaign-feuer.js": "62bdd1ea2c99faa4376c88aceaf6b4f4c1d89a31",
   "src/modules/campaign-fight.js": "49d58738a3c411e3ff7de8c0b1c2249f4f9c7cbb",
   "src/modules/campaign.js": "a36d24bef0ee54a4ca3340a29674cf526fb1491f",
-  "src/modules/config.js": "239f0e71320f7913e17cd305a3bf95dc91ac4787",
+  "src/modules/config.js": "9e9af0a0fb09444c8ae4330261871f4b5f33f5ec",
   "src/modules/decks.js": "0723d3ad6db02c3c50a363a6c5eb5dc8fd2a082a",
   "src/modules/default-decks.js": "c1843c2b025fde46b738f17a13bc33dbec025bbf",
   "src/modules/dialog.js": "fb7d7c21685e960020206b3606e72965dcb9b545",
