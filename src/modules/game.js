@@ -883,13 +883,13 @@ function renderQuestion(q) {
       html+=`<div class="order-tray letters" id="order-tray"><span class="sp-wortgruppe">`
         +(q.vorsatz ? `<span class="sp-vorsatz is-platz">${window.escHtml(q.vorsatz)}</span>` : '');
       q.tiles.forEach((t,i)=>{
-        html+=`<div class="order-heim" data-heim="${i}"><div class="order-tile" data-val="${t}" data-heim="${i}">${t}</div></div>`;
+        html+=`<div class="order-heim" data-heim="${i}"><div class="order-tile" data-val="${window.escHtml(t)}" data-heim="${i}">${window.escHtml(t)}</div></div>`;
         if(q.luecken?.includes(i)) html+=`</span><span class="sp-wortgruppe">`;
       });
       html+=`</span></div>`;
     } else {
       html+=`<div class="order-tray formen" id="order-tray">`;
-      q.tiles.forEach((t,i)=>{ html+=`<div class="order-heim" data-heim="${i}"><div class="order-tile" data-val="${t}" data-heim="${i}">${t}</div></div>`; });
+      q.tiles.forEach((t,i)=>{ html+=`<div class="order-heim" data-heim="${i}"><div class="order-tile" data-val="${window.escHtml(t)}" data-heim="${i}">${window.escHtml(t)}</div></div>`; });
       html+=`</div>`;
     }
     html+=`<button class="submit-btn uv-pruefen" id="order-check" onclick="checkOrder()" disabled>${iconHTML('check',14)}Prüfen</button></div>`;
