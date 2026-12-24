@@ -1,0 +1,4 @@
+14:44:22 Simulator startet
+14:51:13 gebaut
+14:51:28 Simulator bereit
+14:57:42 fertig

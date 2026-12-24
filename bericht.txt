@@ -1,0 +1,60 @@
+  59 s Start: {"version":"v4.0.700","adresse":"capacitor://localhost","klassen":"huelle ios","oben":"0px","unten":"0px","breite":820,"hoehe":1180,"geraet":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"}
+  60 s   ok     App startet mit dem Stand aus dem Paket · v4.0.700
+  85 s   ok     holt den neueren Stand selbst · src/modules/config.js
+  85 s   (Ladescreen war vorher weg: gilt beim nächsten Start)
+  99 s Start: {"version":"v9.9.8","adresse":"capacitor://localhost","klassen":"huelle ios","oben":"32px","unten":"20px","breite":820,"hoehe":1180,"geraet":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"}
+  99 s   ok     läuft mit dem neuen Stand · v9.9.8
+  99 s   ok     nur Geändertes geladen · 1 Dateien
+  99 s   ok     Anmelden: nichts unter der Uhr, nichts ragt heraus
+  99 s   ok     „Mit Apple anmelden“ sichtbar
+ 109 s   ok     Angemeldet, „Los geht’s“ da
+ 115 s   ok     Menü
+ 117 s   (konsole) warn: [friends] realtime CHANNEL_ERROR channel error: transport failure
+ 117 s   ok     Test-Helfer nicht in der App
+ 118 s   ok     Musik-Datei ladbar · {"datei":"music/abend-1.mp3","status":0,"bytes":2822443}
+ 118 s   (info) Mikrofone im Simulator: 1
+ 119 s   (konsole) warn: [presets] Laden fehlgeschlagen: leere Antwort 
+ 119 s   ok     Musik läuft
+ 120 s   ok     Mikrofon
+ 122 s   ok     sicherer Kontext, Verschlüsselung
+ 122 s   ok     englische Stimmen · 25 · Samantha
+ 122 s   ok     Erweiterungen da
+ 125 s   ok     Spracherkennung lädt · 7935 ms
+ 161 s   ok     Safari-Fenster in der App auf und zu
+ 161 s   ok     vokabeln: nichts unter der Uhr, nichts ragt heraus
+ 170 s   (konsole) warn: [friends] realtime TIMED_OUT 
+ 175 s   ok     profil: nichts unter der Uhr, nichts ragt heraus
+ 184 s   ok     verwalten: nichts unter der Uhr, nichts ragt heraus
+ 189 s   ok     einstellungen: nichts unter der Uhr, nichts ragt heraus
+ 192 s   ok     figur: nichts unter der Uhr, nichts ragt heraus
+ 195 s   ok     formen: nichts unter der Uhr, nichts ragt heraus
+ 207 s   ok     ueben: nichts unter der Uhr, nichts ragt heraus
+ 211 s   ok     dialog: nichts unter der Uhr, nichts ragt heraus
+ 214 s   (konsole) warn: [presets] Laden fehlgeschlagen: leere Antwort 
+ 214 s   (konsole) warn: [presets] Laden fehlgeschlagen: leere Antwort 
+ 216 s   ok     karte: nichts unter der Uhr, nichts ragt heraus
+ 223 s   (konsole) warn: [presets] Laden fehlgeschlagen: leere Antwort 
+ 224 s   ok     feuer: nichts unter der Uhr, nichts ragt heraus
+ 227 s   (konsole) warn: [presets] Laden fehlgeschlagen: leere Antwort 
+ 227 s   ok     tour: nichts unter der Uhr, nichts ragt heraus
+ 229 s   ok     scan: nichts unter der Uhr, nichts ragt heraus
+ 235 s   ok     Foto-Erkennung lädt · 0 ms
+ 239 s   ok     Foto-Erkennung liest · {"woerter":[{"text":"garden","confidence":97.73909846941629,"zeile":0,"alt":[],"bbox":{"x0":43.09714610975465,"x1":178.63733611342218,"y0":170.51263126047425,"y
+ 240 s   (konsole) warn: [presets] Laden fehlgeschlagen: leere Antwort 
+ 244 s   ok     Kampf offen
+ 244 s   ok     Kampf passt ohne Rollen · [1180,1180]
+ 245 s   ok     kampf: nichts unter der Uhr, nichts ragt heraus
+ 294 s   FEHLER Rücksprung in die App (Google-Anmeldung) · 
+ 294 s   ok     Rundgang fertig
+ 312 s Start: {"version":"v9.9.8","adresse":"capacitor://localhost","klassen":"huelle ios","oben":"0px","unten":"0px","breite":820,"hoehe":1180,"geraet":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"}
+ 313 s   ok     nach dem Neustart weiter der neue Stand · v9.9.8
+ 324 s Start: {"version":"v9.9.8","adresse":"capacitor://localhost","klassen":"huelle ios","oben":"0px","unten":"0px","breite":820,"hoehe":1180,"geraet":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"}
+ 325 s   (konsole) error: Unexpected identifier 'ist'
+ 325 s   FEHLER JS: SyntaxError: Unexpected identifier 'ist' main.js:1
+ 325 s Start: {"version":"v9.9.9","adresse":"capacitor://localhost","klassen":"huelle ios","oben":"32px","unten":"20px","breite":820,"hoehe":1180,"geraet":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"}
+ 325 s   ok     kaputter Stand wird probiert · v9.9.9
+ 357 s Start: {"version":"v9.9.8","adresse":"capacitor://localhost","klassen":"huelle ios","oben":"32px","unten":"20px","breite":820,"hoehe":1180,"geraet":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"}
+ 357 s   ok     geht von selbst zum vorigen zurück · v9.9.8
+ 367 s Start: {"version":"v9.9.8","adresse":"capacitor://localhost","klassen":"huelle ios","oben":"0px","unten":"0px","breite":820,"hoehe":1180,"geraet":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"}
+ 370 s   ok     kaputter Stand kommt nicht wieder · v9.9.8
+ 370 s 2 Fehler

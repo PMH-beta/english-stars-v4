@@ -1,0 +1,4 @@
+No runtime specified, using 'iOS 26.5 (26.5 - 23F77) - com.apple.CoreSimulator.SimRuntime.iOS-26-5'
+Monitoring boot status for Probe (4755DD74-9A89-4E2D-9095-01D570DD26BD).
+Device already booted, nothing to do.
+
