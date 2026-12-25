@@ -18,7 +18,7 @@ const TEXT = {
 
 /** Wie name_sauber() in der Datenbank: unsichtbare Zeichen weg, Leerzeichen zusammen, höchstens 20. */
 export const nameSauber = (t) => [...String(t || '').normalize('NFC')
-  .replace(/[\u0001-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g, '')
+  .replace(/[\u0001-\u001F\u007F-\u009F\u00AD\u034F\u115F\u1160\u17B4\u17B5\u180B-\u180E\u200B-\u200F\u2028-\u202E\u2060-\u206F\u2800\u3164\uFEFF\uFFA0\u{E0000}-\u{E007F}]/gu, '')
   .replace(/\s+/g, ' ').trim()].slice(0, NAME_MAX).join('').trim();
 
 /** Was sich ohne Server sagen lässt: 'leer' | 'kurz' | 'ungueltig' | null (in Ordnung). */
@@ -28,9 +28,11 @@ export function nameForm(name) {
   return /@|:\/\/|www[.]|([0-9][^a-z]*){6,}/i.test(name) ? 'ungueltig' : null;
 }
 
+const _frist = (p, ms, dann) => Promise.race([p, new Promise((r) => setTimeout(r, ms, dann))]);
+
 async function _rpc(fn, n) {
   try {
-    const { data, error, status } = await supabase.rpc(fn, { n });
+    const { data, error, status } = await _frist(supabase.rpc(fn, { n }), 12000, { error: { message: 'keine Antwort' } });
     if (!error) return { data };
     if (error.code === 'PGRST202') return { alt: true };   // Datenbank kennt die Regel noch nicht
     console.warn('[name]', fn, error.message);
@@ -52,7 +54,8 @@ export async function namePruefen(roh) {
 export async function nameNehmen(roh) {
   const name = nameSauber(roh), form = nameForm(name);
   if (form) return { fehler: TEXT[form] };
-  if (!(await pruefeNamen(name)).ok) return { fehler: TEXT.schimpf };
+  // Kommen die Wortlisten nicht, wird durchgelassen (pruefen.js), hier schon nach 10 s
+  if (!(await _frist(pruefeNamen(name), 10000, { ok: true })).ok) return { fehler: TEXT.schimpf };
   if (!window.currentUser) return { name };
   const r = await _rpc('name_nehmen', name);
   if (r.alt || r.data === 'ok') return { name };

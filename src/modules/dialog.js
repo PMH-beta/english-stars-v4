@@ -264,7 +264,9 @@ export function esFormular(opts) {
       laeuft = true; fehler.style.display = 'none';
       ab.disabled = ok.disabled = true; ok.textContent = '…';
       let text;
-      try { text = await opts.senden(werte); } catch (err) { text = 'Das hat nicht geklappt. Versuch es gleich noch einmal.'; }
+      // Verbunden, aber der Server antwortet nicht: Das Fenster darf nicht gesperrt bleiben
+      const zuLang = new Promise((r) => setTimeout(r, 20000, 'Der Server antwortet gerade nicht. Versuch es gleich noch einmal.'));
+      try { text = await Promise.race([opts.senden(werte), zuLang]); } catch (err) { text = 'Das hat nicht geklappt. Versuch es gleich noch einmal.'; }
       laeuft = false;
       if (!text) { zu(werte); return; }
       ab.disabled = ok.disabled = false; ok.textContent = opts.ok || 'OK';

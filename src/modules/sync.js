@@ -49,6 +49,11 @@ export function setKnownSig(sig) { if (sig) _knownSig = sig; }
 const _eigenTs = {};
 let _eigenUnbekannt = false;
 const _tsGeprueft = new Set();
+/** Abgemeldet: Was dieses Gerät vom Stand der Cloud weiß, gehört zum alten Konto. */
+export function cloudStandVergessen() {
+  _knownSig = null; _eigenUnbekannt = false;
+  Object.keys(_eigenTs).forEach((t) => { delete _eigenTs[t]; });
+}
 function _merkeTs(tbl, rows) {
   const t = _maxTs(rows);
   if (!t) { _eigenUnbekannt = true; return; }
@@ -787,6 +792,8 @@ export function flushPendingSync() {
 // ändert das Profil, eine Zeile genügt; Sammlungen nur, wenn hier eine ansteht.
 let _beiNeuerCloud = null;
 export function beiNeuerCloud(fn) { _beiNeuerCloud = fn; }
+/** Nach einer eigenen Änderung am Profil neben saveProfile: still nachladen, sobald das Menü offen ist. */
+export function cloudNachladen() { _beiNeuerCloud?.(); }
 async function _cloudIstNeuer(userId, mitDecks) {
   const bekannt = _maxTs([_knownSig, ...Object.values(_eigenTs)].map((t) => ({ updated_at: t })));
   if (!bekannt) return false;

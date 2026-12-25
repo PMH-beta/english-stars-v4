@@ -6,6 +6,7 @@
 // löscht die Zeile → verschwindet bei beiden.
 
 import { supabase } from './supabase.js';
+import { cloudNachladen } from './sync.js';
 import { renderAvatarInto } from './avatar.js';
 import { iconHTML } from './pixel-icons.js';
 
@@ -94,6 +95,7 @@ export async function sucheSchalten(an) {
   const { data, error } = await supabase.from('profiles').update({ auffindbar: an }).eq('id', uid).select('auffindbar');
   if (error || !data?.length) { window.esAlert?.({ icon: '⚠️', title: 'Das hat nicht geklappt', body: 'Bitte prüfe dein Internet und versuch es noch einmal.' }); return; }
   if (_suche.uid === uid) _suche.an = an;
+  cloudNachladen();   // die Änderung ist von diesem Gerät, nicht „von einem anderen“
   suchKarteZeigen();
 }
 

@@ -5,7 +5,7 @@ import { syncMirrorFromActiveDeck, renderDecks, renderModeSubBy, migrateStatKeys
 import { getPresetCategories, entwurfAnbieten } from './vocab.js';
 import { releaseMicStream, stopVisualizer, voskStop, speakWord, aufnahmeBeenden, _shouldUseVosk } from './speech.js';
 import { signIn, signUp, signOut, deleteAccount, resendConfirmation, requestPasswordReset, updatePassword, signInWithGoogle, signInWithApple } from './auth.js';
-import { cloudLoad, cloudReset, saveDeck, saveWordStats, saveExam, markDirty, flushPendingSync, setCloudConfirmed, getPendingCount, setKnownSig, cloudChangedRemotely, queuePresetStatDelete, mitGeraetZusammenfuehren, beiNeuerCloud, isUUID, isCloudConfirmed } from './sync.js';
+import { cloudLoad, cloudReset, saveDeck, saveWordStats, saveExam, markDirty, flushPendingSync, setCloudConfirmed, getPendingCount, setKnownSig, cloudStandVergessen, cloudChangedRemotely, queuePresetStatDelete, mitGeraetZusammenfuehren, beiNeuerCloud, isUUID, isCloudConfirmed } from './sync.js';
 import { commitDirty } from './dialog.js';
 import { isIOS, isStandalone, probetestFragen } from './config.js';
 import { vorleseWort } from './aussprache-pruefen.js';
@@ -2201,8 +2201,9 @@ export function editPlayerName() {
       if (name.trim() === cur) return null;
       const r = await nameNehmen(name);
       if (r.vergeben) { feld.ideen(r.fehler); return ' '; }
+      if (r.fehler) return r.fehler;   // neu bleibt stehen, sonst löschte ein zweiter Versuch den Namen
       neu = r.name;
-      return r.fehler;
+      return null;
     },
   }).then(async ok => {
     if (!ok || neu === cur) return;
@@ -3333,6 +3334,7 @@ export function handleLogout() {
   unsubscribeFriendRealtime();   // WebSocket schließen
   window.currentUser = null;
   setCloudConfirmed(false);   // nächster Login muss den Cloud-Stand neu bestätigen
+  cloudStandVergessen();      // sonst hält das nächste Konto den Stand von diesem für seinen
   clearStorage();             // entfernt auch es_sync_meta
   window.SD = freshData();
   syncMirrorFromActiveDeck();
