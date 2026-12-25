@@ -1,5 +1,5 @@
 {
-"version": "v4.0.702",
+"version": "v4.0.703",
 "huelle": 1,
 "dateien": {
   "app/huelle/LIZENZEN-APP.txt": "4b6aa08486f721bc6afdba2b0a0e55f88e139062",
@@ -69,7 +69,7 @@
   "src/modules/campaign-feuer.js": "62bdd1ea2c99faa4376c88aceaf6b4f4c1d89a31",
   "src/modules/campaign-fight.js": "49d58738a3c411e3ff7de8c0b1c2249f4f9c7cbb",
   "src/modules/campaign.js": "a36d24bef0ee54a4ca3340a29674cf526fb1491f",
-  "src/modules/config.js": "b700089ffa3088620e2b19fcd1b39663f5e01c3e",
+  "src/modules/config.js": "95f52cb007d36a88298bea1baa39a99c8c55fb97",
   "src/modules/decks.js": "0723d3ad6db02c3c50a363a6c5eb5dc8fd2a082a",
   "src/modules/default-decks.js": "c1843c2b025fde46b738f17a13bc33dbec025bbf",
   "src/modules/dialog.js": "f1becb0c0fcdbf7acac61d5766e724377f0336e0",

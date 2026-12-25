@@ -1,7 +1,7 @@
 // Baut die Seiten neben der App (datenschutz, impressum, credits, konto-loeschen, bestaetigt)
 // aus einem Rahmen und den Texten in seiten/. Aufruf: node scripts/seiten-bauen.mjs
-// Angaben zum Betreiber stehen in seiten/angaben.json. Fehlt dort etwas, bricht das Skript ab:
-// Eine Seite mit Platzhaltern darf nicht online gehen (Probe mit Platzhaltern: --probe).
+// Angaben zum Betreiber stehen in seiten/angaben.json. Fehlt dort etwas, wird die Seite übersprungen
+// und nirgends verlinkt: Platzhalter dürfen nicht online gehen (Probe mit Platzhaltern: --probe).
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,13 +31,16 @@ ${gross.map((e) => `<li><strong>${link(e.quelleUrl, e.titel)}</strong><span clas
 ${g.notiz ? `<p class="darin">${h(g.notiz)}</p>\n` : ''}${klein.length ? `<p class="darin">Darin stecken außerdem: ${klein.map((e) => `${link(e.quelleUrl, e.titel)} (${h(e.urheber)}, ${link(e.lizenzUrl, e.lizenz)})`).join(', ')}.</p>\n` : ''}</section>`;
 }).join('\n');
 
+// Welche Angaben fehlen einem Text noch?
+const offen = (t) => [...new Set([...t.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]))].filter((k) => k !== 'credits' && !angaben[k]);
 // Unten nur Seiten verlinken, die es schon gibt
 const fuss = [['datenschutz', 'Datenschutz'], ['impressum', 'Impressum'], ['credits', 'Credits']]
-  .filter(([f]) => existsSync(join(TEXTE, f + '.html'))).map(([f, t]) => `<a href="${f}.html">${t}</a>`).join('');
+  .filter(([f]) => existsSync(join(TEXTE, f + '.html')) && (PROBE || !offen(readFileSync(join(TEXTE, f + '.html'), 'utf8')).length))
+  .map(([f, t]) => `<a href="${f}.html">${t}</a>`).join('');
 const rahmen = (titel, inhalt, kopf = '') => `<!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8">${PROBE ? '<base href="/">' : ''}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${titel} – Vondu</title>
 <link rel="icon" href="icons/favicon-32.png">
@@ -53,25 +56,17 @@ ${inhalt.trim()}
 </html>
 `;
 
-const fehlt = new Set();
 if (PROBE) mkdirSync(ZIEL, { recursive: true });
 const fertig = [];
 for (const f of readdirSync(TEXTE).filter((n) => n.endsWith('.html'))) {
   const roh = readFileSync(join(TEXTE, f), 'utf8').replaceAll('\r\n', '\n');
+  if (offen(roh).length && !PROBE) { console.warn(`Übersprungen: ${f}, in seiten/angaben.json fehlt ${offen(roh).join(', ')}`); continue; }
   // Erste Zeile: <!-- Titel -->, danach optional <!-- kopf --> … <!-- /kopf -->
   const titel = /^<!--\s*(.+?)\s*-->/.exec(roh)[1];
   let inhalt = roh.replace(/^<!--.+?-->\n/, ''), kopf = '';
   inhalt = inhalt.replace(/<!-- kopf -->\n([\s\S]*?)<!-- \/kopf -->\n/, (_, k) => { kopf = k; return ''; });
-  inhalt = inhalt.replace(/\{\{(\w+)\}\}/g, (_, k) => {
-    if (k === 'credits') return credits();
-    if (angaben[k]) return angaben[k];
-    fehlt.add(k); return `[[${k}]]`;
-  });
+  inhalt = inhalt.replace(/\{\{(\w+)\}\}/g, (_, k) => (k === 'credits' ? credits() : angaben[k] ? h(angaben[k]).replaceAll('\n', '<br>') : `[[${k}]]`));
   fertig.push([f, rahmen(titel, inhalt, kopf)]);
 }
-if (fehlt.size && !PROBE) {
-  console.error(`Nichts geschrieben. In seiten/angaben.json fehlt: ${[...fehlt].join(', ')}`);
-  process.exit(1);
-}
 for (const [f, text] of fertig) writeFileSync(join(ZIEL, f), text);
-console.log(`${fertig.length} Seiten gebaut${PROBE ? ' (Probe)' : ''}${fehlt.size ? `, offen: ${[...fehlt].join(', ')}` : ''}`);
+console.log(`${fertig.length} Seiten gebaut${PROBE ? ' (Probe)' : ''}`);
