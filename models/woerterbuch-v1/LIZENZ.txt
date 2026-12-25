@@ -1,9 +1,9 @@
 Wörterbuch für die Live-Übersetzung Deutsch ↔ Englisch
 =====================================================
 
-de-en.txt und en-de.txt stammen aus WikDict (https://www.wikdict.com),
+de-en.txt und en-de.txt stammen aus WikDict von Karl Bartel (https://www.wikdict.com),
 Stand der Daten: 23.06.2026. WikDict gewinnt seine Daten aus dem Wiktionary
-(https://www.wiktionary.org) über DBnary (http://kaiko.getalp.org/about-dbnary/).
+(https://www.wiktionary.org) über DBnary von Gilles Sérasset (http://kaiko.getalp.org/about-dbnary/).
 
 Lizenz: Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0
 (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/

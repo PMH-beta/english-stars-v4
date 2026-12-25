@@ -12,7 +12,7 @@ import { vorleseWort } from './aussprache-pruefen.js';
 import { setGrundton, clearGrundton } from './screen-shell.js';
 import { weichUmbauen } from './klapp-anim.js';
 import { iconHTML, paintIcons } from './pixel-icons.js';
-import { namenPrompt, nameErlaubt } from './pruefen.js';
+import { nameFeld, nameNehmen } from './spielername.js';
 import { uvMap, uvLernstand, constellationWords, FORGE_DISC, SLOTS_PER_FORM, uvTrainProgress, uvTrainForms, uvPruneOrphanSlotStats, UV_TRAIN_MIN, migrateUvTrainStats } from './irregular-game.js';
 import { raumMalen } from './raum.js';
 import { statistikZahlen, sammlungArchivieren, klappAbschnitt, abschnittOffen, bilanzHTML, kurzWerte, faehigkeitenHTML, probetestZahlenHTML, uvZahlenHTML, statistikBinden, ringHTML, statHTML, zahlHTML, werTexte } from './profil-statistik.js';
@@ -21,7 +21,7 @@ import { paintStages } from './hero.js';
 import { installHinweisEinmal, installMoeglich } from './pwa.js';
 import { IRREGULAR_PRESET_ID, uvAvailableVerbs, CONSTELLATION_SIZE, cefrOf, forgeObject, FORGE_OBJECTS, usedForgeObjects, allVerbsSorted, verbsByEns, UV_TRAIN_SUF, objektName, getConstellations, neuerFill, slotSuffix, verbNutzungen, VERB_MAX_NUTZUNG, IRREGULAR_VERBS } from './irregular-verbs.js';
 import { objectPerkText, renderEquipmentPanel, resetEquipmentSelection, forgedItems, equippedGearMap, objectInfoRows, ohneEmoji, SLOTS, vorschauGearMap, teilWerte, teilAnlegen, bonusBild, GEFAEHRTE_FEHLT } from './campaign-equipment.js';
-import { renderFriendsSection, refreshFriendBadge, friendProgress, subscribeFriendRealtime, unsubscribeFriendRealtime, friendRealtimeOrt } from './friends.js';
+import { suchKarteZeigen, renderFriendsSection, refreshFriendBadge, friendProgress, subscribeFriendRealtime, unsubscribeFriendRealtime, friendRealtimeOrt } from './friends.js';
 import { renderCampaign, renderCampaignDemo, updateTalerBadge, refreshClaimedTaler } from './campaign.js';
 import { tourStarten, tourLaeuft, tourZurueck, tourAbbrechen, TOUR_SCHRITTE } from './tour.js';
 import { itemTag, forgeTag, forgeGrauTag, forgeScale, PART_ANIM } from './world.js';
@@ -30,6 +30,7 @@ import { schuljahrFenster, schuljahrGewaehlt, schuljahrKarteZeigen, kapitelAnleg
 import { pauseLesen, pauseLoeschen } from './test-pause.js';
 import { wochenStand, wochenKnopfText, lernTageFrom, frischGeschafftAbholen, wochenNeuText, WOCHE_TALER, TAG_SCHWELLE } from './lernwoche.js';
 import { wochenKnopfHTML, feuerAnteil, feuerAnmalen } from './wochenfeuer.js';
+import { kontoKarteZeigen } from './konto.js';
 
 // ────────────────────────────────────────────────
 //  AUTH UI STATE
@@ -105,6 +106,7 @@ export function showScreen(id) {
     const el = document.getElementById(s); if (el) el.style.display = 'none';
   });
   const el = document.getElementById(id);
+  if (id === 'name-screen') _nameFeld = nameFeld(document.getElementById('name-input'));
   // Grundton setzen, bevor der Screen sichtbar wird — sonst blitzt die alte
   // Flaeche auf. Faerbt auch die Statusleiste (theme-color) mit.
   const ton = id === 'menu-screen'
@@ -431,11 +433,15 @@ function _hideExitToast() {
 // ────────────────────────────────────────────────
 //  NAME SCREEN
 // ────────────────────────────────────────────────
+let _nameFeld = null, _nameLaeuft = false;
 export async function saveName() {
-  const v = document.getElementById('name-input').value.trim();
-  if (!v) { document.getElementById('name-input').style.borderColor = 'var(--red)'; return; }
-  if (!await nameErlaubt(v)) { document.getElementById('name-input').style.borderColor = 'var(--red)'; return; }
-  window.SD.playerName = v;
+  if (_nameLaeuft) return;   // Doppeltippen
+  const input = document.getElementById('name-input'), knopf = document.getElementById('name-btn');
+  _nameLaeuft = knopf.disabled = true;
+  let r;
+  try { r = await nameNehmen(input.value); } finally { _nameLaeuft = knopf.disabled = false; }
+  if (r.fehler) { r.vergeben ? _nameFeld?.ideen(r.fehler) : _nameFeld?.fehler(r.fehler); input.focus(); return; }
+  window.SD.playerName = r.name;
   persist(window.SD);
   if (window.currentUser) { markDirty('profile'); await commitDirty(); }
   // Erst-Login: direkt in die Charakter-Anpassung (Onboarding-Variante).
@@ -2082,22 +2088,10 @@ export function showEinstellungen() {
   const inst = document.getElementById('pf-install');
   if (inst) inst.style.display = installMoeglich() ? '' : 'none';
   schuljahrKarteZeigen();
+  suchKarteZeigen();
   const tourSub = document.getElementById('pf-tour-sub');
   if (tourSub) tourSub.textContent = `${TOUR_SCHRITTE} kurze Schritte`;
-  // Cloud-Konto als blaue Karte (8.1). Nicht angemeldet: gleiche Karte mit
-  // „Anmelden" (Zustand fehlt im Entwurf).
-  const cloudSection = document.getElementById('prof-cloud-section');
-  if (cloudSection) {
-    const user = window.currentUser;
-    const zeile = (titel, sub, knopf) => `<div class="pf-cloud-kicker">Cloud-Konto</div>
-      <div class="pf-cloud-zeile"><div class="pf-cloud-text"><div class="pf-cloud-titel">${titel}</div>
-      <div class="pf-cloud-sub">${sub}</div></div>${knopf}</div>`;
-    cloudSection.innerHTML = user
-      ? zeile('Angemeldet', `${window.escHtml(user.email || '')} · wird synchronisiert`,
-          '<button onclick="authLogout()" class="pf-cloud-knopf">Abmelden</button>')
-      : zeile('Nicht eingeloggt', 'Damit lernst du auf allen Geräten weiter',
-          '<button onclick="showAuth()" class="pf-cloud-knopf">Anmelden</button>');
-  }
+  kontoKarteZeigen();   // Cloud-Konto als blaue Karte (8.1), konto.js
   const weg = document.getElementById('pf-konto-weg');
   if (weg) weg.style.display = window.currentUser ? '' : 'none';
   fehlerZeigen();
@@ -2198,9 +2192,21 @@ export async function charZurSchmiede() {
 
 export function editPlayerName() {
   const cur = window.SD.playerName || '';
-  namenPrompt({ icon: '✏️', title: 'Dein Name', value: cur, ok: 'Speichern' }).then(async trimmed => {
-    if (!trimmed) return;
-    window.SD.playerName = trimmed;
+  let neu = cur, feld = null;
+  window.esFormular({
+    icon: '✏️', title: 'Dein Name', ok: 'Speichern',
+    felder: [{ name: 'name', label: 'Andere können ihn sehen. Nimm lieber einen Fantasienamen.', value: cur }],
+    bereit: ([input]) => { feld = nameFeld(input, cur); input.select(); },
+    senden: async ({ name }) => {
+      if (name.trim() === cur) return null;
+      const r = await nameNehmen(name);
+      if (r.vergeben) { feld.ideen(r.fehler); return ' '; }
+      neu = r.name;
+      return r.fehler;
+    },
+  }).then(async ok => {
+    if (!ok || neu === cur) return;
+    window.SD.playerName = neu;
     persist(window.SD);
     if (window.currentUser) { markDirty('profile'); await commitDirty(); }
     const charEl = document.getElementById('character-screen');
@@ -3001,7 +3007,7 @@ export async function handleLogin(user) {
   window.currentUser = user;
   _standPruefen(user?.id);
   if (!vorab) setCloudConfirmed(false);
-  console.log('[handleLogin] CALLED with user:', user?.email, vorab ? '(vorab geladen)' : '');
+  console.log('[handleLogin] angemeldet:', !!user, vorab ? '(vorab geladen)' : '');
   try {
     // Instagram-Gefühl: ist schon ein lokaler Name da, sofort die Menü-Shell mit
     // Skeleton-Kacheln zeigen (statt Blockier-Ladescreen), während hart geladen wird.
@@ -3108,7 +3114,7 @@ async function _uvTrainStatsUmziehen() {
 function _finishLoginUI() {
   if (migrateStatKeys()) persist(window.SD);
   _uvTrainStatsUmziehen();
-  console.log('[handleLogin] SD bereit:', window.SD?.playerName, window.SD?.highscore);
+  console.log('[handleLogin] SD bereit:', !!window.SD?.playerName, window.SD?.highscore);
   subscribeFriendRealtime();   // Freundschaftsanfragen live empfangen (WebSocket statt Polling)
   if (!window.SD?.playerName) showScreen('name-screen');
   else { restoreLastScreen(); entwurfAnbieten(); }

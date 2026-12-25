@@ -31,7 +31,7 @@ const STATIC_RE = /\/(models|music|arena)\/|\/vendor\/vosk\.js$|\/vendor\/ort-/;
 // und wurde doppelt geladen; Seitenaufrufe bekommen index.html (seitenAntwort).
 const PRECACHE = [
   './index.html', './manifest.json',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/favicon-32.png',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/favicon-32.png', './icons/google-g.png',
   './vondu-logo.svg', './vondu-wordmark.svg',
   './src/style.css', './src/main.js', './fonts/nunito-latin.woff2', './fonts/nunito-latin-ext.woff2',
   './vendor/supabase-js.esm.js',
@@ -42,7 +42,7 @@ const PRECACHE = [
   './src/modules/campaign-feuer.js', './src/modules/feuer-ton.js',
   // Wählen-Bühne (10.12.2026) — game.js importiert sie statisch.
   './src/modules/wahl-buehne.js', './src/modules/uebung-schwung.js', './src/modules/kampf-auftakt.js', './src/modules/feuer-spiele.js', './src/modules/minigame-wucht.js',
-  './src/modules/decks.js', './src/modules/default-decks.js', './src/modules/dialog.js',
+  './src/modules/decks.js', './src/modules/default-decks.js', './src/modules/dialog.js', './src/modules/konto.js', './src/modules/spielername.js',
   './src/modules/friends.js', './src/modules/game.js', './src/modules/irregular-game.js',
   './src/modules/irregular-verbs.js', './src/modules/lazyload.js',
   './src/modules/minigame-echo.js', './src/modules/minigame-letterstorm.js', './src/modules/minigame-karte.js',

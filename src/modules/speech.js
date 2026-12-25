@@ -640,7 +640,9 @@ export function voskStop() {
 export function _shouldUseVosk() {
   const ua = navigator.userAgent || '';
   const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isMobile = /Mobi|Android|iPhone|iPad/i.test(ua);
+  // Große Android-Tablets melden sich in Chrome als Linux-Rechner: am Touchscreen erkennbar (25.12.2026).
+  const istTablet = /Linux/.test(ua) && navigator.maxTouchPoints > 1;
+  const isMobile = istTablet || /Mobi|Android|iPhone|iPad/i.test(ua);
   if (isIOS) return true;
   if (!isMobile) return false;
   return true;

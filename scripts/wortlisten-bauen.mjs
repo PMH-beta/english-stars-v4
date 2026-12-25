@@ -82,7 +82,7 @@ fs.writeFileSync(path.join(AUS, 'LIZENZEN.txt'), [
   '',
   '---------------------------------------------------------------------------',
   'namen.json — Schimpfwort-Listen (en, de) aus „List of Dirty, Naughty, Obscene, and Otherwise Bad Words“',
-  'von Shutterstock, https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words',
+  '© 2012–2020 Shutterstock, Inc., https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words',
   'Lizenz: Creative Commons Namensnennung 4.0 International (CC BY 4.0). Unverändert übernommen;',
   'ergänzt um eine daraus berechnete Liste „teilsicher“.',
   '',

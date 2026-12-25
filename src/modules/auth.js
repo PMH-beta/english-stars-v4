@@ -1,15 +1,17 @@
 // src/modules/auth.js
-import { supabase, googleClient, GOOGLE_SK } from './supabase.js';
+import { supabase, googleClient, pruefClient, GOOGLE_SK } from './supabase.js';
 import { inStoreApp } from './config.js';
 
 const KEIN_NETZ = 'Keine Verbindung. Bitte Internet prüfen.';
 const ERR_MAP = {
   'Invalid login credentials':  'E-Mail oder Passwort falsch.',
   'User already registered':    'Diese E-Mail ist bereits registriert.',
+  'already been registered':    'Zu dieser Adresse gibt es schon ein Konto. Nimm eine andere.',
   'Email not confirmed':        'Bitte zuerst E-Mail bestätigen.',
   'Password should be at least 6 characters': 'Passwort muss mind. 6 Zeichen haben.',
   'Unable to validate email address: invalid format': 'Ungültige E-Mail-Adresse.',
-  'signup disabled':            'Registrierung momentan deaktiviert.',
+  'signup disabled':            'Neue Konten gibt es gerade nicht. Bald geht es wieder.',
+  'Signups not allowed':        'Neue Konten gibt es gerade nicht. Bald geht es wieder.',
   'issued at future':           'Systemuhr nicht synchron. Bitte Datum/Uhrzeit prüfen.',
   // U-09 (21.12.2026): was Supabase und der Browser sonst auf Englisch melden.
   'Failed to fetch':            KEIN_NETZ,   // Chrome
@@ -21,6 +23,9 @@ const ERR_MAP = {
   'Auth session missing':       'Der Link ist abgelaufen. Fordere einen neuen an.',
   'Password should':            'Das Passwort ist zu einfach. Nimm ein längeres mit Zahlen.',
   'Password is known to be weak': 'Das Passwort ist zu einfach. Nimm ein längeres mit Zahlen.',
+  'not authorized':             'An diese Adresse kann gerade keine Mail verschickt werden. Versuch es später noch einmal.',
+  'current password':           'Dein jetziges Passwort stimmt nicht.',
+  'reauthentication':           'Melde dich einmal ab und wieder an. Dann klappt es.',
   'Error sending':              'Die Mail konnte nicht verschickt werden. Versuch es später noch einmal.',
   'is invalid':                 'Ungültige E-Mail-Adresse.',
 };
@@ -134,13 +139,58 @@ export async function requestPasswordReset(email) {
   }
 }
 
-export async function updatePassword(newPassword) {
+/** altes nur beim Ändern in den Einstellungen: Der Server prüft es mit, wenn das in Supabase eingeschaltet ist. */
+export async function updatePassword(newPassword, altes) {
   try {
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    const { error } = await supabase.auth.updateUser({ password: newPassword, ...(altes && { current_password: altes }) });
     return error ? mapErr(error.message) : null;
   } catch(e) {
     return 'Keine Verbindung. Bitte Internet prüfen.';
   }
+}
+
+// ── Anmeldedaten ändern (25.12.2026, konto.js) ──
+/** Womit sich das Konto anmeldet, z. B. ['email', 'google']. */
+export function anmeldeWege(user) {
+  const m = user?.app_metadata || {};
+  return Array.isArray(m.providers) && m.providers.length ? m.providers : [m.provider || 'email'];
+}
+
+/** Stimmt das Passwort? Fragt über einen eigenen Client, die laufende Anmeldung bleibt unberührt. */
+async function _passwortPruefen(email, password) {
+  try {
+    const c = pruefClient();
+    const { error } = await c.auth.signInWithPassword({ email, password });
+    if (error) return /invalid login credentials/i.test(error.message) ? 'Dein jetziges Passwort stimmt nicht.' : mapErr(error.message);
+    await c.auth.signOut({ scope: 'local' }).catch(() => {});   // nur diese Prüf-Sitzung wieder schließen
+    return null;
+  } catch (e) {
+    return KEIN_NETZ;
+  }
+}
+
+/** Neue Adresse beantragen. Sie gilt erst, wenn die Links in den Mails bestätigt sind. */
+export async function changeEmail(user, neu, passwort) {
+  const falsch = await _passwortPruefen(user.email, passwort);
+  if (falsch) return falsch;
+  try {
+    const { error } = await supabase.auth.updateUser({ email: neu }, { emailRedirectTo: _redirectTo() });
+    return error ? mapErr(error.message) : null;
+  } catch (e) {
+    return KEIN_NETZ;
+  }
+}
+
+export async function changePassword(user, neu, passwort) {
+  return (await _passwortPruefen(user.email, passwort)) || updatePassword(neu, passwort);
+}
+
+/** Nutzer frisch vom Server: Eine bestätigte Adresse kennt dieses Gerät sonst erst nach Stunden. */
+export async function frischerNutzer() {
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    return error ? null : data.user;
+  } catch (e) { return null; }
 }
 
 // ── Google in der Store-App (23.12.2026) ──
@@ -166,7 +216,9 @@ export async function googleRueckkehr(url) {
     const p = new URL(url.replace('#', '?')).searchParams;
     const code = p.get('code');
     if (!code) {
-      antwort = p.get('error') === 'access_denied' ? { abgebrochen: true } : { error: mapErr(p.get('error_description')) };
+      // access_denied schickt Supabase auch, wenn neue Konten gerade gesperrt sind. Das ist kein Abbruch.
+      const grund = p.get('error_description') || '';
+      antwort = p.get('error') === 'access_denied' && !/signups not allowed/i.test(grund) ? { abgebrochen: true } : { error: mapErr(grund) };
     } else {
       const { data, error } = await googleClient().auth.exchangeCodeForSession(code);
       if (error) antwort = { error: mapErr(error.message) };

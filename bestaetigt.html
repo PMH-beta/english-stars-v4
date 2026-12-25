@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Mail-Adresse bestätigen – Vondu</title>
+<link rel="icon" href="icons/favicon-32.png">
+<link rel="stylesheet" href="seiten/seiten.css">
+</head>
+<body>
+<header><a href="./" aria-label="Zu Vondu"><img src="vondu-logo.svg" alt="Vondu" width="62" height="59"></a><h1>E-Mail-Adresse bestätigen</h1></header>
+<main>
+<section id="gut"><h2>Deine neue Adresse gilt jetzt</h2><p>Ab sofort meldest du dich mit der neuen Adresse an. Dein Passwort bleibt gleich.</p><a class="knopf" href="./">Zu Vondu</a></section>
+<section id="halb" hidden><h2>Fast fertig</h2><p>Dieser Link ist bestätigt. Tippe jetzt noch auf den Link in der anderen Mail. Eine Mail ging an die alte Adresse, eine an die neue.</p></section>
+<script>
+// Kommt über index.html hierher. Die Anmeldung auf diesem Gerät bleibt, wie sie ist.
+var halb = /message=/.test(location.hash);
+document.getElementById('gut').hidden = halb;
+document.getElementById('halb').hidden = !halb;
+try { history.replaceState(null, '', location.pathname); } catch (e) {}
+</script>
+</main>
+<footer><a href="credits.html">Credits</a></footer>
+</body>
+</html>

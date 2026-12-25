@@ -1,0 +1,10 @@
+<!-- E-Mail-Adresse bestätigen -->
+<section id="gut"><h2>Deine neue Adresse gilt jetzt</h2><p>Ab sofort meldest du dich mit der neuen Adresse an. Dein Passwort bleibt gleich.</p><a class="knopf" href="./">Zu Vondu</a></section>
+<section id="halb" hidden><h2>Fast fertig</h2><p>Dieser Link ist bestätigt. Tippe jetzt noch auf den Link in der anderen Mail. Eine Mail ging an die alte Adresse, eine an die neue.</p></section>
+<script>
+// Kommt über index.html hierher. Die Anmeldung auf diesem Gerät bleibt, wie sie ist.
+var halb = /message=/.test(location.hash);
+document.getElementById('gut').hidden = halb;
+document.getElementById('halb').hidden = !halb;
+try { history.replaceState(null, '', location.pathname); } catch (e) {}
+</script>

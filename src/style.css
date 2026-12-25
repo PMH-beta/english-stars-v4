@@ -1259,11 +1259,11 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
   font:800 12px var(--p-font); letter-spacing:0; color:var(--p-text-2);
 }
 
-/* Google-Knopf: das Fremdlogo sitzt in einem eigenen 30×30-Slot links. */
+/* Google-Knopf: das „G“ in Originalfarben auf Weiß (Google-Vorgabe) in einem eigenen 30×30-Slot links. */
 .p-google{ gap:9px; font:800 13px var(--p-font); }
 .p-google-slot{
   width:34px; height:34px; flex:none;
-  border:var(--p-rahmen); border-radius:11px; background:var(--p-inaktiv);
+  border:var(--p-rahmen); border-radius:11px; background:#fff;
   display:flex; align-items:center; justify-content:center;
 }
 
@@ -1272,6 +1272,13 @@ html.popup-offen, html.popup-offen body{ overflow:hidden; overscroll-behavior:no
   border:var(--p-rahmen); border-radius:var(--p-r-karte); background:var(--p-falsch);
   color:var(--p-ink); font:800 11.5px/1.45 var(--p-font); padding:10px 13px; text-align:center;
 }
+/* Unter dem Namensfeld: Ist der Name frei? Bei einem vergebenen stehen dort freie Vorschläge. */
+.p-name-lage{ min-height:20px; margin-top:6px; text-align:center; font:800 12px/1.5 var(--p-font); color:var(--p-text-2); }
+.p-name-lage.is-gut::before, .p-name-lage.is-schlecht::before{ content:''; display:inline-block; width:10px; height:10px; box-sizing:border-box; margin-right:6px; border:var(--p-rahmen); border-radius:50%; background:var(--p-ok); }
+.p-name-lage.is-schlecht::before{ background:var(--p-falsch-stark); }
+.p-name-lage.is-gut, .p-name-lage.is-schlecht{ color:var(--p-ink); }
+.p-name-ideen{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:8px; }
+.p-name-ideen .p-chip{ min-height:40px; padding:0 14px; border-radius:14px; background:var(--p-karte-hell); font:800 13px var(--p-font); cursor:pointer; }
 /* Erfolgsmeldung (erneut gesendet). */
 .p-hinweis-ok{
   border:var(--p-rahmen); border-radius:var(--p-r-karte); background:var(--p-ok);
@@ -2224,6 +2231,14 @@ button.p-chip{ cursor:pointer; }
   font:900 12px var(--p-font); letter-spacing:0;
   color:var(--p-text-2); margin:0 0 5px 2px;
 }
+/* Formular im Fenster (Anmeldedaten ändern, dialog.js esFormular). */
+.p-dlg-form{ text-align:left; margin-top:14px; display:flex; flex-direction:column; gap:12px; }
+.p-dlg-form .p-dlg-feldlabel{ display:block; }
+.p-dlg-form .p-dlg-feld{ margin:0; }
+.p-dlg-form .p-dlg-knoepfe{ margin-top:4px; }
+.p-dlg-form .p-link{ padding:4px 0; }
+/* Adresse für den Passwortspeicher des Geräts: da, aber unsichtbar. */
+.p-dlg-konto{ position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
 
 /* Bandmeldung oben (Speichern-Hinweis, Toast): Tintenflaeche mit Goldtext, wie
    der Primaerknopf — im Design gibt es keine schwebenden grauen Pillen. */
@@ -4472,6 +4487,11 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
   border:0; border-radius:0; box-shadow:none; background:transparent; outline:none;
   font:inherit; color:inherit;
 }
+.fr-aus{
+  margin-top:12px; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:10px 12px; padding:12px 14px;
+  border:var(--p-rahmen-leer); border-radius:16px; font:700 12px/1.45 var(--p-font); color:var(--p-text-3);
+}
+.fr-aus > div{ flex:1 1 170px; min-width:0; }
 .fr-suche input::placeholder{ color:var(--p-text-2); opacity:.7; }
 .fr-liste{ display:flex; flex-direction:column; gap:8px; margin-top:12px; }
 .fr-liste > .fr-leer:only-child{ margin-top:-2px; }
@@ -4523,7 +4543,8 @@ details[open] > summary .fs-knopf::before{ border-color:var(--p-karte-hell); mar
 .pf-cloud-kicker{
   font:900 13px var(--p-font); letter-spacing:0; color:var(--p-text-2);
 }
-.pf-cloud-zeile{ display:flex; align-items:flex-end; gap:12px; margin-top:8px; }
+.pf-cloud-zeile{ display:flex; align-items:center; gap:12px; margin-top:8px; }
+.pf-cloud-zeile + .pf-cloud-zeile{ margin-top:12px; padding-top:12px; border-top:var(--p-trenner); }
 .pf-cloud-text{ flex:1; min-width:0; }
 .pf-cloud-titel{ font:900 14px var(--p-font); }
 .pf-cloud-sub{ font:700 11px/1.4 var(--p-font); color:var(--p-text-3); overflow-wrap:anywhere; }
@@ -4841,7 +4862,7 @@ span.am-haelfte{ cursor:default; }
 #character-screen .p-kopf{ padding-top:calc(6px + env(safe-area-inset-top,0px)); }
 #character-screen.ist-start .ce-nur-profil,
 #character-screen.ist-profil .ce-nur-start{ display:none !important; }
-.ce-kopf{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px; }
+.ce-kopf{ display:grid; grid-template-columns:minmax(min-content,1fr) minmax(0,auto) minmax(min-content,1fr); align-items:center; gap:8px; }
 .ce-kopf > .p-back{ justify-self:start; }
 .ce-kopf > .p-titel-text{ grid-column:2; height:34px; display:flex; align-items:center; }
 #character-screen.ist-start .ce-kopf{ display:flex; justify-content:center; }
@@ -5113,6 +5134,7 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
 }
 .pf-tour-titel{ font:900 14px var(--p-font); }
 .pf-install-kachel{ background:var(--p-mint); }
+.pf-suche-kachel{ background:var(--p-info); }
 .pf-tour-sub{ font:700 11px/1.4 var(--p-font); color:var(--p-text-2); }
 .pf-tour-knopf{
   height:48px; flex:none; padding:0 14px; cursor:pointer;
@@ -5158,7 +5180,8 @@ body.tour-aktiv #menu-screen{ pointer-events:none; }
 html:not(.tastatur) :is(button, a, summary, [role], [tabindex], input[type="range"], input[type="checkbox"], input[type="radio"]):focus-visible{ outline:none !important; }
 html:not(.tastatur) .pf-ton-balken:has(input:focus-visible){ outline:none; }
 .pf-ton-wert{ flex:none; width:38px; text-align:right; font:800 12px var(--p-font); color:var(--p-text-2); font-variant-numeric:tabular-nums; }
-.pf-ton-lizenz{ margin-top:4px; }
+a.pf-tour-knopf{ text-decoration:none; }
+.pf-ueber-kachel{ background:var(--p-rosa); }
 /* Schule oder einfach so: zwei Knöpfe, der gewählte golden; darunter das Schuljahr. */
 .pf-wahl{ display:flex; gap:8px; }
 .pf-wahl-knopf{

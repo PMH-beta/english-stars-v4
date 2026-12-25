@@ -1,7 +1,7 @@
 // src/modules/config.js
 // Zentrale Konstanten und Konfiguration
 
-export const APP_VERSION = 'v4.0.701';
+export const APP_VERSION = 'v4.0.702';
 
 export const QPERROUND = 20;
 export const EXAM_QUESTIONS = 30;
@@ -75,7 +75,9 @@ export function shouldUseVosk() {
   const ua = navigator.userAgent || '';
   const isIosDevice = /iPad|iPhone|iPod/.test(ua) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isMobileDevice = /Mobi|Android|iPhone|iPad/i.test(ua);
+  // Große Android-Tablets melden sich in Chrome als Linux-Rechner: am Touchscreen erkennbar (25.12.2026).
+  const istTablet = /Linux/.test(ua) && navigator.maxTouchPoints > 1;
+  const isMobileDevice = istTablet || /Mobi|Android|iPhone|iPad/i.test(ua);
   if (isIosDevice) return true;
   if (!isMobileDevice) return false;
   return true;

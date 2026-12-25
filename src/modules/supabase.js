@@ -33,6 +33,13 @@ export function googleClient() {
   return _google;
 }
 
+/** Nur zum Nachprüfen eines Passworts (auth.js): merkt sich nichts, die echte Anmeldung bleibt. */
+export function pruefClient() {
+  return createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { storageKey: 'es-pruefung', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
+
 /**
  * Liest die gespeicherte Session direkt aus dem localStorage — Notnagel für den
  * Start, falls supabase.auth.getSession() über ein totes Netz hängen bleibt.

@@ -1,0 +1,377 @@
+[
+ {
+  "gruppe": "Musik",
+  "eintraege": [
+   {
+    "titel": "Leafless Quince Tree",
+    "urheber": "Rolemusic",
+    "lizenz": "CC BY 4.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by/4.0/deed.de",
+    "quelleUrl": "https://freemusicarchive.org/music/Rolemusic/Straw_Fields/02_rolemusic_-_leafless_quince_tree/",
+    "hinweis": "Menü."
+   },
+   {
+    "titel": "Saw Adventure",
+    "urheber": "Andrey Avkhimovich",
+    "lizenz": "CC BY 3.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by/3.0/deed.de",
+    "quelleUrl": "https://www.jamendo.com/track/773628",
+    "hinweis": "Kampfplatz Abend."
+   },
+   {
+    "titel": "Boss Battle Loop #2",
+    "urheber": "Sirkoto51",
+    "lizenz": "CC BY 4.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by/4.0/deed.de",
+    "quelleUrl": "https://freesound.org/people/Sirkoto51/sounds/367504/",
+    "hinweis": "Bosskampf."
+   },
+   {
+    "titel": "8-bit Brisk Music Loop",
+    "urheber": "EVRetro",
+    "lizenz": "CC0 1.0",
+    "lizenzUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.de",
+    "quelleUrl": "https://freesound.org/people/EVRetro/sounds/583613/",
+    "hinweis": "Kampfplatz Wiese."
+   },
+   {
+    "titel": "8-bit Music for GameDev – 02. Perilous Dungeon",
+    "urheber": "HydroGene",
+    "lizenz": "CC0 1.0",
+    "lizenzUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.de",
+    "quelleUrl": "https://www.youtube.com/watch?v=ByegrI0fEek",
+    "hinweis": "Kampfplatz Kerker."
+   },
+   {
+    "titel": "8-bit Music for GameDev – 04. Mechanical Complex",
+    "urheber": "HydroGene",
+    "lizenz": "CC0 1.0",
+    "lizenzUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.de",
+    "quelleUrl": "https://www.youtube.com/watch?v=9i_VvuHPLZI",
+    "hinweis": "Kampfplatz Kristallhöhle."
+   },
+   {
+    "titel": "8-bit Music for GameDev – 03. Boss Battle",
+    "urheber": "HydroGene",
+    "lizenz": "CC0 1.0",
+    "lizenzUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.de",
+    "quelleUrl": "https://www.youtube.com/watch?v=DEJ_Y1Fn3BE",
+    "hinweis": "Kampfplatz Vulkan."
+   },
+   {
+    "titel": "BlockTheme01",
+    "urheber": "toxicityspb",
+    "lizenz": "CC0 1.0",
+    "lizenzUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.de",
+    "quelleUrl": "https://freesound.org/people/toxicityspb/sounds/493572/",
+    "hinweis": "Kampfplatz Friedhof."
+   }
+  ],
+  "icon": "music",
+  "farbe": "lila",
+  "notiz": "Alle Stücke sind verkleinert und in der Lautstärke angeglichen."
+ },
+ {
+  "gruppe": "Klänge",
+  "eintraege": [
+   {
+    "titel": "Sword Slash 1",
+    "urheber": "smokebomb99",
+    "lizenz": "CC0 1.0",
+    "lizenzUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.de",
+    "quelleUrl": "https://freesound.org/people/smokebomb99/sounds/147288/",
+    "hinweis": "Der Held trifft."
+   },
+   {
+    "titel": "Hurt_C_04",
+    "urheber": "cabled_mess",
+    "lizenz": "CC0 1.0",
+    "lizenzUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.de",
+    "quelleUrl": "https://freesound.org/people/cabled_mess/sounds/350922/",
+    "hinweis": "Der Held wird getroffen."
+   },
+   {
+    "titel": "Alle übrigen Klänge",
+    "urheber": "Eigene Klänge der App",
+    "lizenz": "",
+    "lizenzUrl": "",
+    "quelleUrl": "",
+    "hinweis": "Entstehen beim Spielen direkt im Gerät."
+   }
+  ],
+  "icon": "speaker",
+  "farbe": "rosa",
+  "notiz": "Beide Aufnahmen sind verkleinert und in der Lautstärke angeglichen."
+ },
+ {
+  "gruppe": "Schrift",
+  "eintraege": [
+   {
+    "titel": "Nunito",
+    "urheber": "The Nunito Project Authors",
+    "lizenz": "SIL Open Font License 1.1",
+    "lizenzUrl": "https://openfontlicense.org",
+    "quelleUrl": "https://github.com/googlefonts/nunito",
+    "hinweis": ""
+   }
+  ],
+  "icon": "pencil",
+  "farbe": "amber"
+ },
+ {
+  "gruppe": "Wörter und Übersetzung",
+  "eintraege": [
+   {
+    "titel": "WikDict Deutsch–Englisch",
+    "urheber": "WikDict (Karl Bartel), Autorinnen und Autoren des Wiktionary, DBnary (Gilles Sérasset)",
+    "lizenz": "CC BY-SA 4.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.de",
+    "quelleUrl": "https://www.wikdict.com",
+    "hinweis": "Stand 23.06.2026. Gekürzt, neu sortiert und umgepackt. Die bearbeiteten Wörterbuchdateien stehen ebenfalls unter CC BY-SA 4.0."
+   },
+   {
+    "titel": "SCOWL, englische Wortliste",
+    "urheber": "Kevin Atkinson und andere",
+    "lizenz": "SCOWL-Lizenz",
+    "lizenzUrl": "https://github.com/en-wl/wordlist/blob/master/scowl/Copyright",
+    "quelleUrl": "http://wordlist.aspell.net/",
+    "hinweis": "Größen 35, 50 und 60. Sortiert, umgepackt und mit Häufigkeitsstufen ergänzt. Enthält Daten aus WordNet 1.6, © 1997 Princeton University."
+   },
+   {
+    "titel": "german-wordlist",
+    "urheber": "enz",
+    "lizenz": "CC0 1.0",
+    "lizenzUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.de",
+    "quelleUrl": "https://github.com/enz/german-wordlist",
+    "hinweis": "Umgepackt, zwei Wörter ergänzt."
+   },
+   {
+    "titel": "LDNOOBW, Wortliste für die Namensprüfung",
+    "urheber": "© 2012–2020 Shutterstock, Inc.",
+    "lizenz": "CC BY 4.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by/4.0/deed.de",
+    "quelleUrl": "https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words",
+    "hinweis": "Listen Englisch und Deutsch umgepackt, um eine daraus berechnete Liste ergänzt."
+   }
+  ],
+  "icon": "book",
+  "farbe": "mint"
+ },
+ {
+  "gruppe": "Spracherkennung",
+  "eintraege": [
+   {
+    "titel": "Vosk-Sprachmodell small-en-us 0.15",
+    "urheber": "Alpha Cephei Inc.",
+    "lizenz": "Apache License 2.0",
+    "lizenzUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "quelleUrl": "https://alphacephei.com/vosk/models",
+    "hinweis": ""
+   },
+   {
+    "titel": "vosk-browser 0.0.8",
+    "urheber": "Ciaran O’Reilly, Denis Treskunov, Alpha Cephei Inc.",
+    "lizenz": "Apache License 2.0",
+    "lizenzUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "quelleUrl": "https://github.com/ccoreilly/vosk-browser",
+    "hinweis": ""
+   },
+   {
+    "titel": "Kaldi",
+    "urheber": "Die Kaldi-Mitwirkenden",
+    "lizenz": "Apache License 2.0",
+    "lizenzUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "quelleUrl": "https://github.com/kaldi-asr/kaldi",
+    "hinweis": "Teil von Vosk.",
+    "teil": true
+   },
+   {
+    "titel": "OpenFst 1.8.0",
+    "urheber": "Google Inc.",
+    "lizenz": "Apache License 2.0",
+    "lizenzUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "quelleUrl": "https://www.openfst.org",
+    "hinweis": "Teil von Vosk.",
+    "teil": true
+   },
+   {
+    "titel": "CLAPACK 3.2.1",
+    "urheber": "The University of Tennessee",
+    "lizenz": "BSD-Lizenz",
+    "lizenzUrl": "https://opensource.org/license/bsd-3-clause",
+    "quelleUrl": "https://www.netlib.org/clapack/",
+    "hinweis": "Teil von Vosk.",
+    "teil": true
+   },
+   {
+    "titel": "clapack-wasm",
+    "urheber": "Mathieu Hu, Laurent Pierron, Emmanuel Vincent, Denis Jouvet (INRIA)",
+    "lizenz": "Apache License 2.0",
+    "lizenzUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "quelleUrl": "https://gitlab.inria.fr/kaldi.web/clapack-wasm",
+    "hinweis": "Teil von Vosk.",
+    "teil": true
+   },
+   {
+    "titel": "libarchive 3.5.1",
+    "urheber": "Tim Kientzle und andere",
+    "lizenz": "BSD-Lizenz",
+    "lizenzUrl": "https://opensource.org/license/bsd-2-clause",
+    "quelleUrl": "https://www.libarchive.org",
+    "hinweis": "Teil von Vosk.",
+    "teil": true
+   },
+   {
+    "titel": "zlib",
+    "urheber": "Jean-loup Gailly und Mark Adler",
+    "lizenz": "zlib-Lizenz",
+    "lizenzUrl": "https://opensource.org/license/zlib",
+    "quelleUrl": "https://zlib.net",
+    "hinweis": "Teil von Vosk.",
+    "teil": true
+   },
+   {
+    "titel": "Emscripten und musl",
+    "urheber": "Die Emscripten-Autoren, Rich Felker und andere",
+    "lizenz": "MIT-Lizenz",
+    "lizenzUrl": "https://opensource.org/license/mit",
+    "quelleUrl": "https://github.com/emscripten-core/emscripten",
+    "hinweis": "Teil von Vosk und ONNX Runtime Web.",
+    "teil": true
+   },
+   {
+    "titel": "uuid 9.0.0",
+    "urheber": "Robert Kieffer und andere",
+    "lizenz": "MIT-Lizenz",
+    "lizenzUrl": "https://opensource.org/license/mit",
+    "quelleUrl": "https://github.com/uuidjs/uuid",
+    "hinweis": "Teil von vosk-browser.",
+    "teil": true
+   },
+   {
+    "titel": "JavaScript-MD5",
+    "urheber": "Sebastian Tschan, Paul Johnston",
+    "lizenz": "MIT-Lizenz und BSD-Lizenz",
+    "lizenzUrl": "https://opensource.org/license/mit",
+    "quelleUrl": "https://github.com/blueimp/JavaScript-MD5",
+    "hinweis": "Teil von uuid.",
+    "teil": true
+   }
+  ],
+  "icon": "mic",
+  "farbe": "rosa"
+ },
+ {
+  "gruppe": "Texterkennung",
+  "eintraege": [
+   {
+    "titel": "PP-OCRv5, Modelle det mobile und latin rec mobile",
+    "urheber": "PaddlePaddle Authors (Baidu)",
+    "lizenz": "Apache License 2.0",
+    "lizenzUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "quelleUrl": "https://github.com/PaddlePaddle/PaddleOCR",
+    "hinweis": "Von RapidOCR ins ONNX-Format umgewandelt."
+   },
+   {
+    "titel": "RapidOCR 3.10.0",
+    "urheber": "RapidOCR Authors",
+    "lizenz": "Apache License 2.0",
+    "lizenzUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "quelleUrl": "https://github.com/RapidAI/RapidOCR",
+    "hinweis": "Umwandlung der Modelle."
+   },
+   {
+    "titel": "ONNX Runtime Web 1.31.1",
+    "urheber": "Microsoft Corporation",
+    "lizenz": "MIT-Lizenz",
+    "lizenzUrl": "https://opensource.org/license/mit",
+    "quelleUrl": "https://github.com/microsoft/onnxruntime",
+    "hinweis": "Enthält weitere freie Bausteine, siehe Lizenztexte."
+   },
+   {
+    "titel": "Eigen",
+    "urheber": "Die Eigen-Autoren",
+    "lizenz": "Mozilla Public License 2.0",
+    "lizenzUrl": "https://www.mozilla.org/en-US/MPL/2.0/",
+    "quelleUrl": "https://gitlab.com/libeigen/eigen",
+    "hinweis": "Teil von ONNX Runtime Web, dort steht der Quelltext.",
+    "teil": true
+   },
+   {
+    "titel": "Tesseract.js 5",
+    "urheber": "Die Tesseract.js-Mitwirkenden",
+    "lizenz": "Apache License 2.0",
+    "lizenzUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "quelleUrl": "https://github.com/naptha/tesseract.js",
+    "hinweis": "Ersatz, falls die eingebaute Texterkennung nicht startet. Wird erst dann geladen."
+   }
+  ],
+  "icon": "kamera",
+  "farbe": "blau"
+ },
+ {
+  "gruppe": "Technik",
+  "eintraege": [
+   {
+    "titel": "supabase-js 2.106.0",
+    "urheber": "Supabase",
+    "lizenz": "MIT-Lizenz",
+    "lizenzUrl": "https://opensource.org/license/mit",
+    "quelleUrl": "https://github.com/supabase/supabase-js",
+    "hinweis": "Konto und Speichern. Mit auth-js, functions-js, postgrest-js, realtime-js und storage-js."
+   },
+   {
+    "titel": "phoenix",
+    "urheber": "Chris McCord",
+    "lizenz": "MIT-Lizenz",
+    "lizenzUrl": "https://opensource.org/license/mit",
+    "quelleUrl": "https://github.com/supabase/phoenix",
+    "hinweis": "Teil von supabase-js.",
+    "teil": true
+   },
+   {
+    "titel": "iceberg-js 0.8.1",
+    "urheber": "Supabase",
+    "lizenz": "MIT-Lizenz",
+    "lizenzUrl": "https://opensource.org/license/mit",
+    "quelleUrl": "https://github.com/supabase/iceberg-js",
+    "hinweis": "Teil von supabase-js.",
+    "teil": true
+   },
+   {
+    "titel": "Capacitor 9.2.1",
+    "urheber": "Drifty Co.",
+    "lizenz": "MIT-Lizenz",
+    "lizenzUrl": "https://opensource.org/license/mit",
+    "quelleUrl": "https://github.com/ionic-team/capacitor",
+    "hinweis": "Nur in den Apps für Android, iPhone und iPad."
+   },
+   {
+    "titel": "Capacitor-Plugins App und Browser 9.0.3",
+    "urheber": "Ionic",
+    "lizenz": "MIT-Lizenz",
+    "lizenzUrl": "https://opensource.org/license/mit",
+    "quelleUrl": "https://github.com/ionic-team/capacitor-plugins",
+    "hinweis": "Nur in den Apps für Android, iPhone und iPad."
+   },
+   {
+    "titel": "AndroidX",
+    "urheber": "The Android Open Source Project",
+    "lizenz": "Apache License 2.0",
+    "lizenzUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "quelleUrl": "https://github.com/androidx/androidx",
+    "hinweis": "Nur in der Android-App."
+   },
+   {
+    "titel": "Kotlin 2.2.10, Coroutines 1.9.0 und Serialization 1.7.3",
+    "urheber": "JetBrains s.r.o. und Mitwirkende",
+    "lizenz": "Apache License 2.0",
+    "lizenzUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "quelleUrl": "https://github.com/JetBrains/kotlin",
+    "hinweis": "Nur in der Android-App."
+   }
+  ],
+  "icon": "gear",
+  "farbe": "pfirsich"
+ }
+]

@@ -5,6 +5,8 @@
 <style>@keyframes spin{to{transform:rotate(360deg)}}@keyframes initBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}</style>
 <!-- Nur in der Store-App (dort ist window.Capacitor schon da): Brücke und Hülle vor der App laden -->
 <script>if (window.Capacitor) document.write('<script src="capacitor.js"><\/script><script src="app/huelle/huelle.js"><\/script>')</script>
+<!-- Link aus der Mail „E-Mail-Adresse ändern“: nur bestätigen, die Anmeldung auf diesem Gerät nicht anfassen -->
+<script>(function(h){ if (!/[#&](type=email_change|message=Confirmation)/.test(h)) return; history.replaceState(null, '', location.pathname); location.replace('bestaetigt.html' + h); })(location.hash)</script>
 <script type="module" src="src/main.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Vondu</title>
@@ -99,7 +101,8 @@
     </div>
     <div class="p-oder"><span>oder</span></div>
     <button id="auth-google-btn" onclick="authGoogleSignIn()" class="p-btn p-btn--sekundaer p-google">
-      <span class="p-google-slot"><canvas data-icon="key" width="14" height="14" style="width:14px;height:14px;image-rendering:pixelated;flex:none"></canvas></span>Mit Google anmelden
+      <!-- Googles eigenes Bild aus signin-assets.zip (12/2026): Google erlaubt kein anderes „G“, weder das alte flache noch ein verpixeltes -->
+      <span class="p-google-slot"><img src="icons/google-g.png" width="20" height="20" alt=""></span>Mit Google anmelden
     </button>
     <!-- Nur in der iPhone-App (style.css „Store-App“): Apple verlangt ihn, sobald es Google gibt -->
     <button id="auth-apple-btn" onclick="authAppleSignIn()" class="p-btn p-google p-apple"><span class="p-apple-logo" aria-hidden="true">&#xF8FF;</span>Mit Apple anmelden</button>
@@ -194,8 +197,8 @@
       <div class="p-blase">Hi, ich bin Vondu. Und du?</div>
       <div class="p-h1">Wie heißt du?</div>
       <input class="p-feld p-feld--name" id="name-input" type="text" placeholder="Dein Name…"
-        maxlength="20" style="margin-top:16px" onkeydown="if(event.key==='Enter')saveName()">
-      <button class="p-btn p-btn--akzent" style="margin-top:12px;height:60px;background:var(--p-gold);font-size:15px" onclick="saveName()">Los geht's!</button>
+        maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" style="margin-top:16px" onkeydown="if(event.key==='Enter')saveName()">
+      <button id="name-btn" class="p-btn p-btn--akzent" style="margin-top:12px;height:60px;background:var(--p-gold);font-size:15px" onclick="saveName()">Los geht's!</button>
     </div>
   </div>
   <div class="p-version"></div>
@@ -325,6 +328,9 @@
   <!-- SCHULE ODER EINFACH SO (14.12.2026) — gefüllt durch schuljahr-ansicht.js -->
   <div class="pf-tour pf-ton" id="pf-schule"></div>
 
+  <!-- FREUNDE FINDEN (25.12.2026): Schalter für die Suche — gefüllt durch friends.js -->
+  <div class="pf-tour pf-ton" id="pf-suche" style="display:none"></div>
+
   <!-- APP INSTALLIEREN (8.1, F-61): nur im Browser — Dialog des Browsers oder Anleitung 9.2 -->
   <div class="pf-tour pf-install" id="pf-install" style="display:none">
     <div class="pf-tour-kachel pf-install-kachel"><canvas data-icon="install" width="14" height="14" style="width:28px;height:28px;image-rendering:pixelated;flex:none"></canvas></div>
@@ -342,7 +348,13 @@
     <label class="pf-ton-zeile"><span class="pf-ton-name">Gesamt</span><span class="pf-ton-balken"><span class="pf-ton-spur"><span class="pf-ton-fuell"></span></span><input type="range" min="0" max="100" step="5" data-ton="gesamt" aria-label="Gesamt"></span><span class="pf-ton-wert"></span></label>
     <label class="pf-ton-zeile"><span class="pf-ton-name">Musik Menü</span><span class="pf-ton-balken"><span class="pf-ton-spur"><span class="pf-ton-fuell"></span></span><input type="range" min="0" max="100" step="5" data-ton="menue" aria-label="Musik Menü"></span><span class="pf-ton-wert"></span></label>
     <label class="pf-ton-zeile"><span class="pf-ton-name">Musik Kampf</span><span class="pf-ton-balken"><span class="pf-ton-spur"><span class="pf-ton-fuell"></span></span><input type="range" min="0" max="100" step="5" data-ton="kampf" aria-label="Musik Kampf"></span><span class="pf-ton-wert"></span></label>
-    <a class="vm-lizenz pf-ton-lizenz" href="music/LIZENZEN.txt" target="_blank" rel="noopener">Musik: Rolemusic, Andrey Avkhimovich, Sirkoto51 (CC BY), HydroGene u. a. (CC0) – Lizenzen</a>
+  </div>
+
+  <!-- ÜBER VONDU (25.12.2026): Credits mit allen Lizenzen; credits.html baut scripts/seiten-bauen.mjs -->
+  <div class="pf-tour">
+    <div class="pf-tour-kachel pf-ueber-kachel"><canvas data-icon="heart" width="14" height="14" style="width:28px;height:28px;image-rendering:pixelated;flex:none"></canvas></div>
+    <div class="p-wachs"><div class="pf-tour-titel">Über Vondu</div><div class="pf-tour-sub">Musik, Wörter und Programme von vielen Leuten</div></div>
+    <a class="pf-tour-knopf" href="credits.html" target="_blank" rel="noopener">Credits</a>
   </div>
 
   <!-- CLOUD-KONTO — gefüllt durch showEinstellungen() -->
@@ -445,10 +457,8 @@
       <div id="vm-add-pruef" class="rv-meldungen"></div>
       <button onclick="vmAddManual()" class="p-btn p-btn--akzent vm-neu-knopf">+ Vokabel hinzufügen</button>
     </div>
-    <!-- Herkunft der Wortlisten für die Wortprüfung (Lizenzpflicht SCOWL, CC BY 4.0) -->
-    <a class="vm-lizenz" href="models/woerter-v1/LIZENZEN.txt" target="_blank" rel="noopener">Wortprüfung mit SCOWL, enz und LDNOOBW – Lizenzen</a>
-    <!-- Live-Übersetzung: Wörterbuch aus WikDict (CC BY-SA 4.0, Hinweispflicht) -->
-    <a class="vm-lizenz" href="models/woerterbuch-v1/LIZENZ.txt" target="_blank" rel="noopener">Übersetzung mit WikDict (CC BY-SA 4.0) – Lizenz</a>
+    <!-- Hinweispflicht: Wortlisten (SCOWL, enz, LDNOOBW) und Wörterbuch (WikDict, CC BY-SA 4.0) -->
+    <a class="vm-lizenz" href="credits.html" target="_blank" rel="noopener">Übersetzung mit WikDict (CC BY-SA 4.0), Wortprüfung mit SCOWL, enz und LDNOOBW – Credits</a>
   </div>
 
   <!-- Tab: Scannen (3.4) -->

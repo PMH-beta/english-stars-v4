@@ -13,7 +13,15 @@ let _startupComplete = false;
 let _pendingRecovery = (window.location.hash || '').includes('type=recovery');
 // U-10: Link aus der Mail abgelaufen oder schon benutzt (Supabase hängt den Grund an die Adresse)
 let _linkAbgelaufen = /error_code=otp_expired/.test((window.location.hash || '') + (window.location.search || ''));
+// Zurück von Google, aber neue Konten sind in Supabase gerade gesperrt (25.12.2026)
+let _neuGesperrt = /signups(\+|%20)not(\+|%20)allowed/i.test((window.location.hash || '') + (window.location.search || ''));
 function _linkHinweis() {
+  if (_neuGesperrt) {
+    _neuGesperrt = false;
+    try { history.replaceState(history.state, '', window.location.pathname); } catch (e) {}
+    window.esAlert({ icon: '🔒', title: 'Gerade keine neuen Konten', body: 'Zu diesem Google-Konto gibt es hier noch kein Konto, und neue gibt es gerade nicht. Bald geht es wieder.' });
+    return;
+  }
   if (!_linkAbgelaufen) return;
   _linkAbgelaufen = false;
   try { history.replaceState(history.state, '', window.location.pathname); } catch (e) {}   // nach dem Neuladen nicht noch einmal
@@ -240,7 +248,7 @@ async function resolveSession() {
       console.warn('[startup] getSession fehlgeschlagen:', e && e.message);
     }
   }
-  console.log('[Startup] Auth-Resolved:', performance.now().toFixed(0) + 'ms —', window.currentUser ? 'eingeloggt als ' + window.currentUser.email : 'nicht eingeloggt');
+  console.log('[Startup] Auth-Resolved:', performance.now().toFixed(0) + 'ms —', window.currentUser ? 'eingeloggt' : 'nicht eingeloggt');
 }
 
 export async function finishStartup() {

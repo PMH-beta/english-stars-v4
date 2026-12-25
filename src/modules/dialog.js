@@ -17,7 +17,7 @@ const CLS_CARD     = 'p-dlg-karte';
 // ploetzlich ohne Zeichen dasteht.
 const DLG_ICON = {
   '⚠️': 'bulb', 'ℹ️': 'bulb', '❓': 'bulb', '💡': 'bulb',
-  '✏️': 'pencil', '⚔️': 'sword', '⚒️': 'hammer', '⚡': 'flame',
+  '✏️': 'pencil', '✉️': 'mail', '👥':'friends', '⚔️': 'sword', '⚒️': 'hammer', '⚡': 'flame',
   '❌': 'close', '✅': 'check', '✓': 'check',
   '❤️': 'potion', '✨': 'star', '🎉': 'star', '🏆': 'trophy',
   '🐾': 'paw', '🗑️': 'trash', '🔑': 'key', '🔒': 'lock',
@@ -208,6 +208,77 @@ export function esPrompt2(opts) {
   });
 }
 
+// Formular im Fenster (25.12.2026, Anmeldedaten ändern). Bleibt offen, bis es geklappt hat:
+// senden(werte) gibt einen Fehlertext zurück (steht dann unter den Feldern) oder null.
+// Resolved die Werte (geklappt) bzw. null (Abbrechen). felder: [{ name, label, type,
+// autocomplete, value }]; konto = E-Mail-Adresse für den Passwortspeicher des Geräts;
+// link = { text, tun }: Textlink unter den Feldern, tun() bekommt eine Funktion zum Schließen;
+// bereit(eingaben) läuft, sobald das Fenster steht. Fehlertext ' ' = offen bleiben, Meldung steht schon da.
+export function esFormular(opts) {
+  return new Promise(resolve => {
+    const { overlay, card } = _scaffold({ ...opts, zurueck: '.p-dlg-btn--ab' });
+    const form = document.createElement('form');
+    form.className = 'p-dlg-form';
+    form.noValidate = true;
+    if (opts.konto) {
+      const k = document.createElement('input');
+      k.type = 'email'; k.autocomplete = 'username'; k.value = opts.konto; k.readOnly = true;
+      k.className = 'p-dlg-konto'; k.tabIndex = -1; k.setAttribute('aria-hidden', 'true');
+      form.appendChild(k);
+    }
+    const eingaben = opts.felder.map(f => {
+      const lab = document.createElement('label');
+      const name = document.createElement('span');
+      name.className = 'p-dlg-feldlabel'; name.textContent = f.label;
+      const inp = document.createElement('input');
+      inp.type = f.type || 'text'; inp.name = f.name; inp.className = 'p-dlg-feld';
+      inp.autocomplete = f.autocomplete || 'off'; inp.value = f.value || '';
+      inp.autocapitalize = 'none'; inp.spellcheck = false;
+      lab.append(name, inp);
+      form.appendChild(lab);
+      return inp;
+    });
+    const fehler = document.createElement('div');
+    fehler.className = 'p-fehler'; fehler.setAttribute('role', 'alert'); fehler.style.display = 'none';
+    form.appendChild(fehler);
+    const zu = (wert) => { overlay.remove(); resolve(wert); };
+    if (opts.link) {
+      const l = document.createElement('button');
+      l.type = 'button'; l.className = 'p-link'; l.textContent = opts.link.text;
+      l.addEventListener('click', () => { if (!laeuft) opts.link.tun(() => zu(null)); });
+      form.appendChild(l);
+    }
+    const row = _btnRow();
+    const ab = document.createElement('button');
+    ab.type = 'button'; ab.className = 'p-dlg-btn p-dlg-btn--ab'; ab.textContent = opts.cancel || 'Abbrechen';
+    ab.addEventListener('click', () => zu(null));
+    const ok = document.createElement('button');
+    ok.type = 'submit'; ok.className = 'p-dlg-btn p-dlg-btn--ok'; ok.textContent = opts.ok || 'OK';
+    row.append(ab, ok);
+    form.appendChild(row);
+    let laeuft = false;
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (laeuft) return;
+      const werte = Object.fromEntries(eingaben.map(i => [i.name, i.value]));
+      laeuft = true; fehler.style.display = 'none';
+      ab.disabled = ok.disabled = true; ok.textContent = '…';
+      let text;
+      try { text = await opts.senden(werte); } catch (err) { text = 'Das hat nicht geklappt. Versuch es gleich noch einmal.'; }
+      laeuft = false;
+      if (!text) { zu(werte); return; }
+      ab.disabled = ok.disabled = false; ok.textContent = opts.ok || 'OK';
+      if (!text.trim()) return;
+      fehler.textContent = text; fehler.style.display = 'block';
+      card.scrollTop = card.scrollHeight;   // kleine Handys: Meldung und Knöpfe zusammen im Bild
+    });
+    card.appendChild(form);
+    _mount(overlay);
+    (eingaben.find(i => !i.value) || eingaben[0]).focus();
+    opts.bereit?.(eingaben);
+  });
+}
+
 // ────────────────────────────────────────────────
 //  SPEICHER-INDIKATOR (drei Punkte oben rechts) + withSaving
 // ────────────────────────────────────────────────
@@ -322,6 +393,7 @@ if (typeof window !== 'undefined') {
   window.esConfirm = esConfirm;
   window.esPrompt = esPrompt;
   window.esPrompt2 = esPrompt2;
+  window.esFormular = esFormular;
   window.esToast = esToast;
   window.withSaving = withSaving;
   window.commitDirty = commitDirty;

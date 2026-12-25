@@ -9,6 +9,7 @@ import { buildPool, startGame, testFortsetzen, confirmHome, goHomeSaving, nextQu
 import { syncMirrorFromActiveDeck, activeDeck, switchDeck, createDeck, deleteDeck, renameDeck, deckProgress, renderDecks, deckIdGetauscht, toggleDeck, toggleSchuljahr, activateDeck, startGameWithDeck, newDeckPrompt, renameDeckPrompt, confirmDeleteDeck, resetDeckProgress, vmDeleteWord, vmEditWord, vmAddManual, vmAddEingabe, vmAddVerlassen, vmAddRueckgaengig, openDeckStats } from './modules/decks.js';
 import { charReiter, charOption, charSchritt, charFarbe } from './modules/avatar.js';
 import { tourAnsehen } from './modules/tour.js';
+import { mailAendern, passwortAendern } from './modules/konto.js';
 import { zielTon, showScreen, saveName, showMenu, showProfile, showEinstellungen, editPlayerName, showCharacter, showCharacterOnboarding, finishCharacterOnboarding, closeCharacter, charSpeichern, charNameBearbeiten, charZurSchmiede, showStats, showFriendStats, closeFriendStats, confirmReset, showFeedback, hideFeedback, exportData, importData, showAuth, authToggleMode, authSubmit, authResend, authLogout, kontoLoeschen, authGoogleSignIn, authAppleSignIn, handleLogin, handleLogout, showPasswordReset, submitPasswordReset, showNewPasswordScreen, submitNewPassword, cancelNewPassword, setActiveMode, renderModeContent, openProbetestPicker, toggleProbetestHistory, deleteProbetestEntry, uvFlip, uvInfo, uvWaffenInfo, uvTeilFertig, uvOpenFill, uvTestForge, uvTestForgeRandom, toggleUvTraining, uvTrainOpenCreate, uvTrainDelete, uvTrainToggleDeck, uvTrainChooseForms, uvTrainReset, uvTrainOpenStats, uvTrainRename, onAppResume, resumeNachholen, checkForRemoteChange, softRefresh, softRefreshMoeglich } from './modules/ui.js';
 import { pwaInstall } from './modules/pwa.js';
 import { tonVorab, tonVorabEnde } from './modules/screen-shell.js';
@@ -16,7 +17,7 @@ import { zeigeWochenkarte } from './modules/lernwoche.js';
 import { renderWochenBanner, fortschrittJahr, schuljahrWechseln, schuljahrEinstellen, kapitelNeu, kapitelStift, deckVerschieben, startProbetestWeiter, deleteProbetestPause } from './modules/ui.js';
 import { startConstellationStar, startConstellationForm, startUvTraining, uvProgress, uvTeilMeldung } from './modules/irregular-game.js';
 import { openVocabManager, openPresetDeckStats, vmTab, renderVocabList, parsePastedText, onScanFile, scanBildWeg, scanZsLos, scanBildTipp, scanPlus, rvBildOeffnen, rvBildPlus, rvZurueck, showReview, renderReviewList, removeReviewItem, addReviewItem, confirmAddVocab, rvEingabe, rvGeaendert, rvRueckgaengig, renderPresetsTab, togglePresetCategory, vmBack, vmRenameActiveDeck, newDeckFlow, newDeckPreset, newDeckCustom, confirmAbortDraft } from './modules/vocab.js';
-import { onFriendSearchInput, onFriendSearchEnter, sendFriendRequest, respondFriendRequest, cancelFriendRequest, confirmRemoveFriend, openFriendStats, refreshFriendBadge, refreshFriendsLive, friendRealtimeOrt } from './modules/friends.js';
+import { onFriendSearchInput, onFriendSearchEnter, sendFriendRequest, respondFriendRequest, cancelFriendRequest, confirmRemoveFriend, openFriendStats, sucheSchalten, refreshFriendBadge, refreshFriendsLive, friendRealtimeOrt } from './modules/friends.js';
 import { startCampaignRun, campaignNode, campPotionInfo, talerTest, talerDeckTest } from './modules/campaign.js';
 import './modules/dialog.js'; // registriert window.esAlert/esConfirm/esPrompt (App-Overlays statt nativer Dialoge)
 import { startupSequence, finishStartup, showStartGate } from './modules/startup.js';
@@ -218,6 +219,9 @@ window.authSubmit = authSubmit;
 window.authResend = authResend;
 window.authLogout = authLogout;
 window.kontoLoeschen = kontoLoeschen;
+window.sucheSchalten = sucheSchalten;
+window.mailAendern = mailAendern;
+window.passwortAendern = passwortAendern;
 window.authGoogleSignIn = authGoogleSignIn;
 window.authAppleSignIn = authAppleSignIn;
 window.handleLogin = handleLogin;

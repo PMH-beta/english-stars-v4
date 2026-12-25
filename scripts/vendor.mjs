@@ -44,4 +44,7 @@ if (!res.ok) throw new Error(`vosk.js Download fehlgeschlagen: ${res.status}`);
 await writeFile('vendor/vosk.js', Buffer.from(await res.arrayBuffer()));
 console.log(`[vendor] vosk-browser ${VOSK_VERSION} → vendor/vosk.js`);
 
+// Beim Bündeln gehen die Lizenztexte verloren, deshalb liegen sie als eigene Dateien daneben.
+await import('./lizenzen.mjs');
+
 console.log('[vendor] Fertig. Danach APP_VERSION in src/modules/config.js hochziehen.');

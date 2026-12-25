@@ -48,6 +48,55 @@ export async function friendProgress(friendId) {
   return data || null;
 }
 
+// ── Schalter „In der Suche gefunden werden“ (Nutzer 25.12.2026) ──
+// Zu Beginn bei allen aus. Nur wer ihn einschaltet, findet andere und wird gefunden; das
+// prüft der Server (search_users, send_friend_request). Freunde bleiben Freunde.
+let _suche = { uid: null, an: undefined };   // zuletzt bekannter Stand dieses Kontos
+
+/** true/false; null = Datenbank kennt den Schalter noch nicht (Suche wie früher); undefined = kein Netz. */
+async function sucheAnLesen() {
+  const uid = window.currentUser?.id;
+  if (!uid) return undefined;
+  if (_suche.uid !== uid) _suche = { uid, an: undefined };
+  try {
+    const { data, error } = await supabase.from('profiles').select('auffindbar').eq('id', uid).maybeSingle();
+    if (error?.code === '42703') _suche.an = null;
+    else if (!error && data && uid === _suche.uid) _suche.an = data.auffindbar === true;
+  } catch (e) { console.warn('[friends] Schalter:', e.message); }
+  return _suche.an;
+}
+
+/** Karte „Freunde finden“ in den Einstellungen. */
+export async function suchKarteZeigen() {
+  const el = document.getElementById('pf-suche');
+  if (!el) return;
+  const malen = () => {
+    const an = window.currentUser?.id === _suche.uid ? _suche.an : undefined;
+    el.style.display = typeof an === 'boolean' ? '' : 'none';
+    if (typeof an !== 'boolean') return;
+    const knopf = (wert, text) => `<button type="button" class="pf-wahl-knopf${an === wert ? ' is-an' : ''}" aria-pressed="${an === wert}" onclick="sucheSchalten(${wert})">${text}</button>`;
+    el.innerHTML = `<div class="pf-ton-kopf"><div class="pf-tour-kachel pf-suche-kachel">${iconHTML('friends', 28)}</div>
+      <div class="p-wachs"><div class="pf-tour-titel">Freunde finden</div><div class="pf-tour-sub">${an ? 'Andere finden dich über deinen Namen.' : 'Niemand findet dich, und du findest niemanden.'}</div></div></div>
+      <div class="pf-wahl">${knopf(true, 'An')}${knopf(false, 'Aus')}</div>`;
+  };
+  malen();
+  await sucheAnLesen();
+  malen();
+}
+
+export async function sucheSchalten(an) {
+  const uid = window.currentUser?.id;
+  if (!uid || _suche.an === an) return;
+  if (an && !await window.esConfirm({
+    icon: '👥', title: 'Suche einschalten?', ok: 'Einschalten', cancel: 'Abbrechen',
+    body: 'Andere sehen dann deinen Namen und deine Figur und können dir eine Anfrage schicken.\n\nNimmst du sie an, sieht der Freund auch deine Sammlungen, Punkte und Noten. Nimm nur Freunde an, die du wirklich kennst.',
+  })) return;
+  const { data, error } = await supabase.from('profiles').update({ auffindbar: an }).eq('id', uid).select('auffindbar');
+  if (error || !data?.length) { window.esAlert?.({ icon: '⚠️', title: 'Das hat nicht geklappt', body: 'Bitte prüfe dein Internet und versuch es noch einmal.' }); return; }
+  if (_suche.uid === uid) _suche.an = an;
+  suchKarteZeigen();
+}
+
 // ── Bausteine nach 8.1 ──
 // Knoepfe (Anfrage Flieder, Annehmen Mint) und Marken (Angefragt mit Sanduhr,
 // Freunde mit Haken). Entfernen / Ablehnen / Zurueckziehen zeigt der Entwurf
@@ -187,13 +236,22 @@ export async function renderFriendsSection() {
     return;
   }
   host.innerHTML = kopf + `
-    <label class="fr-suche">${iconHTML('lupe', 14)}<input id="friend-search" type="text" placeholder="Nach Namen suchen…" maxlength="20"
+    <div id="friend-suche-aus" class="fr-aus" style="display:none"><div>Willst du Freunde suchen und gefunden werden? Schalte zuerst „Freunde finden“ in den Einstellungen ein.</div>
+      <button class="fr-knopf fr-knopf--lila" onclick="showEinstellungen()">Einstellungen</button></div>
+    <label class="fr-suche" id="friend-suche-an" style="display:none">${iconHTML('lupe', 14)}<input id="friend-search" type="text" placeholder="Nach Namen suchen…" maxlength="20"
       oninput="onFriendSearchInput(this.value)" autocomplete="off"
       onkeydown="if(event.key==='Enter'){event.preventDefault();onFriendSearchEnter();}"></label>
     <div id="friend-search-results" class="fr-liste" style="display:none;"></div>
     <div id="friend-list" class="fr-liste"><div class="fr-hinweis">Freunde werden geladen…</div></div>
     <div id="friend-requests" style="display:none;"></div>
     <div id="friend-outgoing" style="display:none;"></div>`;
+  const sucheMalen = (an) => {
+    const feld = document.getElementById('friend-suche-an'), hinweis = document.getElementById('friend-suche-aus');
+    if (feld) feld.style.display = an === false ? 'none' : '';
+    if (hinweis) hinweis.style.display = an === false ? '' : 'none';
+  };
+  if (_suche.uid === window.currentUser.id && _suche.an !== undefined) sucheMalen(_suche.an);
+  sucheAnLesen().then(sucheMalen);
   // Drei Listen, drei parallele Abfragen — das Badge kommt aus dem Ergebnis der
   // Anfragen-Liste statt aus einer vierten Abfrage.
   const [nReq] = await Promise.all([_loadRequests(), _loadFriends(), _loadOutgoing()]);
